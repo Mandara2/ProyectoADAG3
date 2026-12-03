@@ -9,6 +9,8 @@
 \usepackage{booktabs,array}
 \usepackage[table]{xcolor}
 \usepackage{tikz}
+\usepackage{graphicx}
+\graphicspath{{../figuras/}{figuras/}}
 \usetikzlibrary{calc,positioning,arrows.meta}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
@@ -466,8 +468,11 @@ El algoritmo \textsc{Aceleración-DP} es el \textsc{Mochila-DP} con $(w,v,W)$ re
 \For{$i\gets n$ \textbf{hasta} $1$ \textbf{descendiendo}}
   \If{$\DP{i}{b}\ne\DP{i-1}{b}$} \State $A^*\gets A^*\cup\{i\}$;\quad $b\gets b-c_i$ \EndIf
 \EndFor
-\State \Return $\bigl(\sum_i t_i-\DP{n}{B},\;A^*\bigr)$
+\State $T\gets 0$
+\For{$i\gets 1$ \textbf{hasta} $n$} \State $T\gets T+t_i$ \EndFor
+\State \Return $\bigl(T-\DP{n}{B},\;A^*\bigr)$
 \end{algorithmic}
+\label{alg:acel-dp}
 \end{algorithm}
 
 \textbf{Cómo leer la recurrencia.} La etapa $i$ solo tiene dos opciones:
@@ -543,13 +548,75 @@ En la aceleración se suma además $O(n)$ para calcular $\sum t_i$, lo que no ca
 \]
 que al desarrollarse da $T(n)=(d+c)\,2^n-c=O(2^n)$. Se gana el factor $n$, pero sigue siendo exponencial.
 
-\textbf{Programación dinámica.} La inicialización escribe $(n+1)(B+1)$ casillas. Los dos ciclos evalúan $n(B+1)$ casillas con un número constante de operaciones cada una. La reconstrucción da $n$ pasos constantes. Con constantes $a$, $e$ y $r$:
-\begin{equation}
-  T_{DP}(n,B)=a\,(n+1)(B+1)+e\,n\,(B+1)+r\,n=O(n\cdot B).
-\end{equation}
-Esta última igualdad vale para $n\ge 1$ y $B\ge 1$. Para $n=0$ o $B=0$, el costo se expresa como $O\bigl((n+1)(B+1)\bigr)$. La memoria también es $O(n\cdot B)$, porque la reconstrucción necesita la tabla completa. En la mochila es $O(n\cdot W)$ por la misma cuenta.
+\textbf{Programación dinámica: conteo línea por línea.} Se cuenta sobre el Algoritmo~\ref{alg:acel-dp} con tres reglas:
+\begin{itemize}
+  \item cada línea ejecutada vale 1;
+  \item la condición de un \textbf{para} que da $m$ vueltas se evalúa $m+1$ veces, porque la última evaluación es la que sale del ciclo;
+  \item las líneas \textbf{fin para} y \textbf{fin si} (3, 9, 10, 11, 16, 17 y 21) no cuentan.
+\end{itemize}
+Hay dos cantidades que dependen de los datos y no solo del tamaño:
+\begin{itemize}
+  \item $s$: las veces que se ejecuta la línea 8, es decir, las casillas en las que acelerar la etapa $i$ mejora el valor;
+  \item $k$: las etapas aceleradas, que son las veces que se ejecuta la línea 15.
+\end{itemize}
 
-La memoria se puede reducir: como cada fila solo depende de la anterior, basta guardar dos filas de valores, $O(B)$, si además se guarda en una tabla de un bit por casilla si el objeto se tomó, $O(n\cdot B)$ bits, para poder reconstruir. El orden sigue siendo $O(n\cdot B)$, pero con bits en lugar de enteros. Esta variante se comparará experimentalmente en una entrega posterior.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rlr}
+\toprule
+Línea & Instrucción & Veces \\
+\midrule
+1 & \textbf{para} $b\gets 0$ \textbf{hasta} $B$ & $B+2$ \\
+2 & $\DP{0}{b}\gets 0$ & $B+1$ \\
+4 & \textbf{para} $i\gets 1$ \textbf{hasta} $n$ & $n+1$ \\
+5 & \quad\textbf{para} $b\gets 0$ \textbf{hasta} $B$ & $n(B+2)$ \\
+6 & \quad\quad$\DP{i}{b}\gets\DP{i-1}{b}$ & $n(B+1)$ \\
+7 & \quad\quad\textbf{si} $c_i\le b$ \textbf{y} $\DP{i-1}{b-c_i}+d_i>\DP{i-1}{b}$ & $n(B+1)$ \\
+8 & \quad\quad\quad$\DP{i}{b}\gets\DP{i-1}{b-c_i}+d_i$ & $s$ \\
+12 & $b\gets B$;\ $A^*\gets\emptyset$ & $1$ \\
+13 & \textbf{para} $i\gets n$ \textbf{hasta} $1$ \textbf{descendiendo} & $n+1$ \\
+14 & \quad\textbf{si} $\DP{i}{b}\ne\DP{i-1}{b}$ & $n$ \\
+15 & \quad\quad$A^*\gets A^*\cup\{i\}$;\ $b\gets b-c_i$ & $k$ \\
+18 & $T\gets 0$ & $1$ \\
+19 & \textbf{para} $i\gets 1$ \textbf{hasta} $n$ & $n+1$ \\
+20 & \quad$T\gets T+t_i$ & $n$ \\
+22 & \textbf{devolver} $(T-\DP{n}{B},\,A^*)$ & $1$ \\
+\bottomrule
+\end{tabular}
+\caption{Veces que se ejecuta cada línea del Algoritmo~\ref{alg:acel-dp}.}
+\label{tab:conteo}
+\end{table}
+
+Sumando por bloques:
+\begin{align*}
+  \text{fila 0 (líneas 1--2):}\quad & (B+2)+(B+1)=2B+3,\\
+  \text{llenado (líneas 4--8):}\quad & (n+1)+n(B+2)+2n(B+1)+s=3nB+5n+1+s,\\
+  \text{reconstrucción (líneas 12--15):}\quad & 1+(n+1)+n+k=2n+2+k,\\
+  \text{duración (líneas 18--22):}\quad & 1+(n+1)+n+1=2n+3.
+\end{align*}
+En total:
+\begin{equation}
+  T_{DP}(n,B)=3nB+9n+2B+9+s+k.
+  \label{eq:tdp}
+\end{equation}
+La inicialización solo escribe la fila 0, que tiene $B+1$ casillas; las demás filas las escribe el llenado.
+
+Como $0\le s\le n(B+1)$ y $0\le k\le n$, $T_{DP}$ queda entre dos cotas:
+\begin{itemize}
+  \item \textit{Mejor caso}, cuando ninguna etapa cabe ($c_i>B$ para todo $i$): $s=k=0$ y $T_{DP}=3nB+9n+2B+9$.
+  \item \textit{Peor caso}, cuando todos los costos son 0 y todos los ahorros son al menos 1: la línea 8 se ejecuta en todas las casillas, así que $s=n(B+1)$ y $k=n$, y $T_{DP}=4nB+11n+2B+9$.
+\end{itemize}
+Las dos cotas son $\Theta(n\cdot B)$ para $n,B\ge 1$, y por eso $T_{DP}(n,B)=\Theta(n\cdot B)$. Con $n=0$ o $B=0$ se escribe $\Theta\bigl((n+1)(B+1)\bigr)$.
+
+En el ejemplo ($n=3$, $B=10$) la línea 8 se ejecuta $s=17$ veces y se aceleran $k=2$ etapas, así que
+\[
+T_{DP}=3\cdot 3\cdot 10+9\cdot 3+2\cdot 10+9+17+2=165.
+\]
+El programa cuenta las líneas mientras ejecuta el algoritmo y compara el total con la ecuación~\eqref{eq:tdp} (sección~\ref{sec:evid}).
+
+La memoria es $O(n\cdot B)$, porque la reconstrucción usa la tabla completa. En la mochila es $O(n\cdot W)$ por la misma cuenta.
+
+La memoria se puede reducir. Cada fila solo depende de la anterior, así que basta guardar dos filas de valores, $O(B)$ enteros. Para poder reconstruir se guarda además, en un bit por casilla, si la línea 8 se ejecutó, que es lo mismo que $\DP{i}{b}\ne\DP{i-1}{b}$. Eso ocupa $n(B+1)$ bits. El tiempo sigue siendo $O(n\cdot B)$, pero la tabla de enteros se cambia por una de bits. La subsección~\ref{sub:experimentos} compara las dos variantes.
 
 \begin{table}[h]
 \centering\small
@@ -560,6 +627,7 @@ Algoritmo & Tiempo & Memoria & Conviene cuando \\
 Fuerza bruta (iterativa) & $O(n\cdot 2^n)$ & $O(1)$ & $n$ muy pequeño \\
 Fuerza bruta (recursiva) & $O(2^n)$ & $O(n)$ & $n$ muy pequeño \\
 Programación dinámica & $O(n\cdot B)$ & $O(n\cdot B)$ & $B$ moderado \\
+PD con dos filas & $O(n\cdot B)$ & $O(B)$ enteros $+\ n(B+1)$ bits & $B$ grande \\
 \bottomrule
 \end{tabular}
 \caption{Resumen de eficiencias. Para la mochila, $B$ se reemplaza por $W$.}
@@ -581,7 +649,7 @@ Esto también limita la ventaja sobre la fuerza bruta. Con $n=20$ y $B=10^{6}$ l
 \section{Evidencia de ejecución}
 \label{sec:evid}
 
-\textbf{Qué se probó.} La solución pasó las 19 pruebas automatizadas, incluidos 300 casos aleatorios comparados contra fuerza bruta (probar todas las combinaciones). Los casos de evaluación del curso no se comparten, así que el grupo creó sus propios casos, y su respuesta esperada se calculó por fuerza bruta, sin usar la programación dinámica. El monitor compartió un caso de referencia de 20 etapas en un formato que incluye también datos de auditoría y de variantes de entregas posteriores. Como esta entrega cubre solo la aceleración, se mantuvo el formato propio y los casos del grupo.
+\textbf{Qué se probó.} La solución pasó las 23 pruebas automatizadas, incluidos 300 casos aleatorios comparados contra fuerza bruta (probar todas las combinaciones). En 500 casos aleatorios, el conteo de líneas da exactamente la ecuación~\eqref{eq:tdp}. En 300 casos, la variante de dos filas da la misma solución que la tabla completa. Los casos de evaluación del curso no se comparten, así que el grupo creó sus propios casos, y su respuesta esperada se calculó por fuerza bruta, sin usar la programación dinámica. El monitor compartió un caso de referencia de 20 etapas en un formato que incluye también datos de auditoría y de variantes de entregas posteriores. Como esta entrega cubre solo la aceleración, se mantuvo el formato propio y los casos del grupo.
 
 \textbf{Comprobación por fuerza bruta de cada caso.} Además de las pruebas, cada caso de hasta 20 etapas se comprueba contra la fuerza bruta: el programa revisa una por una las $2^n$ combinaciones de etapas, registra de cada una el costo, si cabe en el presupuesto y el ahorro, y verifica que la programación dinámica haya elegido una de las soluciones óptimas. Los 9 casos que se pueden comprobar coinciden; el de 200 etapas no se comprueba, porque tendría $2^{200}$ combinaciones. El registro de cada caso queda en \texttt{resultados/comprobacion/<id>.log}.
 
@@ -637,6 +705,85 @@ Etapa $i$ & $b$ & $\DP{i}{b}$ & $\DP{i-1}{b}$ & Decisión & Presupuesto restante
 \end{table}
 
 Cómo se lee: en la etapa 3, $\DP{3}{10}=7$ es distinto de $\DP{2}{10}=5$, así que se acelera y el presupuesto baja de 10 a 5. En la etapa 2 los dos valores coinciden (3), así que no se acelera. En la etapa 1, 3 es distinto de 0, así que se acelera.
+
+\subsection{Conteo de operaciones en cada caso}
+\label{sub:conteo-casos}
+
+Al correr un caso, el programa cuenta cuántas veces se ejecuta cada línea del Algoritmo~\ref{alg:acel-dp} y lo compara con la fórmula de esa línea (Tabla~\ref{tab:conteo}). Al final compara el total con la ecuación~\eqref{eq:tdp}. El bloque queda en \texttt{resultados/comprobacion/<id>.log}. En los 10 casos coinciden todas las líneas y el total (Tabla~\ref{tab:conteo-casos}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}>{\ttfamily}lrrrrrrc@{}}
+\toprule
+\normalfont Caso & $n$ & $B$ & $s$ & $k$ & Contado & $3nB+9n+2B+9+s+k$ & ¿Coincide? \\
+\midrule
+ejemplo\_tres\_etapas & 3 & 10 & 17 & 2 & 165 & 165 & sí \\
+ejemplo\_almuerzo & 3 & 5 & 11 & 2 & 104 & 104 & sí \\
+voraz\_por\_razon\_falla & 3 & 50 & 83 & 2 & 671 & 671 & sí \\
+borde\_presupuesto\_cero & 2 & 0 & 0 & 0 & 27 & 27 & sí \\
+borde\_costo\_cero & 2 & 0 & 1 & 1 & 29 & 29 & sí \\
+borde\_nada\_cabe & 2 & 2 & 0 & 0 & 43 & 43 & sí \\
+borde\_todo\_cabe & 3 & 100 & 296 & 3 & 1\,435 & 1\,435 & sí \\
+borde\_sin\_reduccion & 2 & 5 & 4 & 1 & 72 & 72 & sí \\
+aleatorio\_n15\_s7 & 15 & 33 & 325 & 11 & 2\,031 & 2\,031 & sí \\
+aleatorio\_n200\_s1 & 200 & 824 & 82\,797 & 113 & 580\,767 & 580\,767 & sí \\
+\bottomrule
+\end{tabular}
+\caption{Operaciones contadas por el programa en cada caso, comparadas con la ecuación~\eqref{eq:tdp}.}
+\label{tab:conteo-casos}
+\end{table}
+
+\subsection{Validación experimental}
+\label{sub:experimentos}
+
+\textbf{Cómo se midió.} Los experimentos están en \texttt{src/experimentos.py} y se corren con \texttt{python src/experimentos.py --parte1}. Las reglas de medición son:
+\begin{itemize}
+  \item los casos se generan con semillas fijas y antes de medir, así que la generación no entra en el tiempo;
+  \item el tiempo se mide con \texttt{time.perf\_counter}, con el recolector de basura desactivado;
+  \item cada medida tiene 1 ejecución de calentamiento y 7 repeticiones, de las que se reporta la mediana;
+  \item la memoria pico se mide con \texttt{tracemalloc} en una ejecución aparte.
+\end{itemize}
+Los datos quedan en \texttt{resultados/experimentos/} y las gráficas en \texttt{figuras/}.
+
+Para comparar con la teoría se usa el \textit{cociente}: la mediana del tiempo dividida entre la función teórica. Si la función describe bien el crecimiento, el cociente se mantiene casi constante. También se ajusta una recta en escala log-log; su pendiente es el exponente observado.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Experimento & Tamaños & Función teórica & Resultado \\
+\midrule
+E1: PD, $B=1000$ & $n=50,\dots,800$ & $n\cdot B$ & cociente 72--75 ns; pendiente 0,99 \\
+E2: PD, $n=200$ & $B=250,\dots,4000$ & $n\cdot B$ & cociente 51--83 ns; pendiente 1,18 \\
+E3: fuerza bruta & $n=10,\dots,20$ & $n\cdot 2^n$ & cociente 38,5--39,9 ns \\
+E4: tabla vs.\ dos filas & $B=1000,\dots,16000$ & $n\cdot B$ & pendientes 1,10 y 1,19 \\
+\bottomrule
+\end{tabular}
+\caption{Resumen de los experimentos. El cociente es la mediana del tiempo dividida entre la función teórica.}
+\label{tab:experimentos}
+\end{table}
+
+\textbf{E1: tiempo contra $n$.} Con $B=1000$, el tiempo de la programación dinámica pasa de 0,0038~s con $n=50$ a 0,0584~s con $n=800$. El cociente se mantiene entre 72 y 75 ns por casilla y la pendiente log-log es 0,99, así que el crecimiento es lineal en $n$. En los cinco tamaños, las operaciones contadas son exactamente las de la ecuación~\eqref{eq:tdp} (Figura~\ref{fig:experimentos}a).
+
+\textbf{E2: tiempo contra $B$.} Con $n=200$, la pendiente es 1,18 y el cociente sube de 51 a 83 ns. Las operaciones siguen la fórmula exacta, así que el algoritmo no hace trabajo extra. La causa probable de la subida es la memoria de Python: las filas son más largas y hay más números grandes que crear, lo que hace más lento cada acceso. El crecimiento sigue siendo casi lineal en $B$.
+
+\textbf{E3: fuerza bruta contra programación dinámica.} El tiempo de la fuerza bruta se multiplica por algo más de 4 cada vez que $n$ sube en 2, y su cociente con $n\cdot 2^n$ se mantiene entre 38,5 y 39,9 ns. Con $n=20$ tarda 0,809~s, contra 0,00067~s de la programación dinámica: unas 1200 veces más (Figura~\ref{fig:experimentos}b). En este experimento $B$ es la mitad de la suma de los costos y crece con $n$; por eso la pendiente log-log de la programación dinámica es 2,12.
+
+\textbf{E4: tabla completa contra dos filas.} Con $n=200$, las dos variantes crecen casi linealmente con $B$, con pendientes 1,10 y 1,19. La de dos filas es un poco más lenta, porque además marca un bit por casilla. La diferencia está en la memoria: con $B=16000$, la tabla completa usa 103,89~MiB y la de dos filas 1,60~MiB, unas 65 veces menos (Figura~\ref{fig:experimentos}d).
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{@{}cc@{}}
+\includegraphics[width=0.48\textwidth]{E1_operaciones.png} &
+\includegraphics[width=0.48\textwidth]{E3_tiempo.png} \\
+\small (a) E1: operaciones contadas y fórmula & \small (b) E3: fuerza bruta y PD (escala log) \\[6pt]
+\includegraphics[width=0.48\textwidth]{E1_cociente.png} &
+\includegraphics[width=0.48\textwidth]{E4_memoria.png} \\
+\small (c) E1: tiempo / $(n\cdot B)$ & \small (d) E4: memoria pico \\
+\end{tabular}
+\caption{Validación experimental de la Parte~1. Las demás gráficas (tiempo, cociente y log-log de cada experimento) están en \texttt{figuras/}.}
+\label{fig:experimentos}
+\end{figure}
 
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}

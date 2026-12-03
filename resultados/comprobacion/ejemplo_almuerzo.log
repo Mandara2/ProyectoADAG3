@@ -4,6 +4,33 @@ n = 3 etapas, presupuesto B = 5, duración sin acelerar = 28
   etapa 2: t = 10, c = 2, d = 10
   etapa 3: t = 12, c = 3, d = 12
 
+--- Conteo por línea (Algoritmo 4) ---
+Cada línea ejecutada cuenta 1; la condición de un 'para' de m vueltas cuenta m+1.
+Las líneas 'fin para' y 'fin si' (3, 9, 10, 11, 16, 17, 21) no cuentan.
+
+Línea  Instrucción                                    Fórmula   Esperado   Contado  ¿Coincide?
+    1  para b <- 0 hasta B                            B+2              7         7  sí
+    2  DP[0][b] <- 0                                  B+1              6         6  sí
+    4  para i <- 1 hasta n                            n+1              4         4  sí
+    5  para b <- 0 hasta B                            n(B+2)          21        21  sí
+    6  DP[i][b] <- DP[i-1][b]                         n(B+1)          18        18  sí
+    7  si c_i <= b y DP[i-1][b-c_i]+d_i > DP[i-1][b]  n(B+1)          18        18  sí
+    8  DP[i][b] <- DP[i-1][b-c_i] + d_i               s               11        11  sí
+   12  b <- B; A* <- {}                               1                1         1  sí
+   13  para i <- n hasta 1 descendiendo               n+1              4         4  sí
+   14  si DP[i][b] != DP[i-1][b]                      n                3         3  sí
+   15  A* <- A* U {i}; b <- b - c_i                   k                2         2  sí
+   18  T <- 0                                         1                1         1  sí
+   19  para i <- 1 hasta n                            n+1              4         4  sí
+   20  T <- T + t_i                                   n                3         3  sí
+   22  devolver (T - DP[n][B], A*)                    1                1         1  sí
+
+s = 11 (veces de la línea 8), k = 2 (etapas aceleradas), n = 3, B = 5
+Total contado: 104
+3nB + 9n + 2B + 9 + s + k = 104
+Veredicto del conteo: coincide
+
+--- Comprobación por fuerza bruta ---
 Se revisan 2^3 = 8 combinaciones.
 
     #  Etapas aceleradas       Costo  Cabe Reducción Duración  Nota

@@ -1,0 +1,6 @@
+experimento,variante,tamano,n,B,repeticiones,mediana_s,min_s,max_s,funcion_teorica,cociente_ns
+E1,dp_tabla_completa,50,50,1000,7,0.003770,0.003681,0.004338,50000,75.3900
+E1,dp_tabla_completa,100,100,1000,7,0.007242,0.007092,0.007829,100000,72.4180
+E1,dp_tabla_completa,200,200,1000,7,0.014373,0.013950,0.014512,200000,71.8650
+E1,dp_tabla_completa,400,400,1000,7,0.028776,0.028406,0.028943,400000,71.9412
+E1,dp_tabla_completa,800,800,1000,7,0.058414,0.057980,0.059815,800000,73.0181

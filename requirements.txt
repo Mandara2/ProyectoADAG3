@@ -1,0 +1,4 @@
+# El programa principal (src/main.py), las pruebas y la comprobación solo usan
+# la biblioteca estándar de Python 3.10 o superior.
+# matplotlib solo se necesita para dibujar las gráficas de src/experimentos.py.
+matplotlib>=3.8

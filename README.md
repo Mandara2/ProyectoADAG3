@@ -54,11 +54,12 @@ El costo es **pseudo-polinomial**: depende del valor de $B$, así que es exponen
 
 ## Instalación
 
-Requiere Python 3.10 o superior. No usa librerías externas.
+Requiere Python 3.10 o superior. El programa, las pruebas y la comprobación solo usan la biblioteca estándar. Las gráficas de los experimentos necesitan `matplotlib`, que está en `requirements.txt`.
 
 ```bash
 git clone <url-de-este-repositorio>
 cd <carpeta-del-repositorio>
+pip install -r requirements.txt   # solo para src/experimentos.py
 ```
 
 ## Uso
@@ -75,14 +76,15 @@ Correr un solo caso:
 python src/main.py pruebas/casos/ejemplo_tres_etapas.json
 ```
 
-Con un solo archivo, la terminal muestra además el detalle del caso en cuatro bloques separados:
+Con un solo archivo, la terminal muestra además el detalle del caso en cinco bloques separados:
 
 1. **Datos del caso.**
 2. **Programación dinámica:** la tabla DP, con las casillas de la reconstrucción entre corchetes, y la reconstrucción paso a paso. La tabla se dibuja si tiene hasta 31 columnas (B ≤ 30).
-3. **Comprobación por fuerza bruta:** cada combinación revisada, independiente de la DP. Solo con hasta 20 etapas.
-4. **Veredicto:** `COINCIDE` si la DP eligió una solución óptima, `NO COINCIDE` si no, o `SIN COMPROBAR` si el caso es demasiado grande.
+3. **Conteo por línea:** cuántas veces se ejecutó cada línea del Algoritmo 4 del informe, comparado con su fórmula, y el total comparado con $T(n,B) = 3nB + 9n + 2B + 9 + s + k$.
+4. **Comprobación por fuerza bruta:** cada combinación revisada, independiente de la DP. Solo con hasta 20 etapas.
+5. **Veredicto:** `COINCIDE` si la DP eligió una solución óptima, `NO COINCIDE` si no, o `SIN COMPROBAR` si el caso es demasiado grande.
 
-La comprobación también se guarda en `resultados/comprobacion/<id>.log`. Con una carpeta, el detalle solo aparece si se agrega `--detalle`:
+Los bloques 1, 3, 4 y 5 también se guardan en `resultados/comprobacion/<id>.log`. Con una carpeta, el detalle solo aparece si se agrega `--detalle`:
 
 ```bash
 python src/main.py pruebas/casos --detalle
@@ -104,6 +106,12 @@ Generar un caso aleatorio reproducible con `n` etapas y una semilla:
 
 ```bash
 python src/generar_casos.py 50 3
+```
+
+Correr la validación experimental (E1–E4: tiempo contra $n$, contra $B$, fuerza bruta contra DP y tabla completa contra dos filas). Deja los CSV en `resultados/experimentos/` y las gráficas en `figuras/`:
+
+```bash
+python src/experimentos.py --parte1
 ```
 
 Ejemplo de salida en pantalla (el tiempo varía según el equipo):
@@ -159,7 +167,7 @@ Por cada caso se crea `resultados/<id>.json`, y además `resultados/resumen.json
 python -m unittest discover -s pruebas
 ```
 
-Las 19 pruebas cubren:
+Las 23 pruebas cubren:
 
 - Los ejemplos con respuesta conocida.
 - Los casos borde: presupuesto 0, sin etapas, costo mayor que el presupuesto y costo 0.
@@ -168,6 +176,8 @@ Las 19 pruebas cubren:
 - 300 casos aleatorios con semilla fija, comparados contra fuerza bruta.
 - La comprobación por fuerza bruta: coincide con la DP en los casos propios y registra cada combinación.
 - La vista de la tabla en la terminal: marca el camino de la reconstrucción y no dibuja tablas demasiado anchas.
+- El conteo de operaciones: en 500 casos aleatorios el total contado es $3nB + 9n + 2B + 9 + s + k$; con todos los costos en 0 da $4nB + 11n + 2B + 9$ y con ningún costo que quepa da $3nB + 9n + 2B + 9$.
+- La variante de dos filas: da la misma reducción y las mismas etapas que la tabla completa en 300 casos aleatorios.
 
 La lista de casos propios y qué prueba cada uno está en el [manual técnico](docs/MANUAL_TECNICO.md#8-casos-de-prueba-propios).
 
@@ -176,17 +186,23 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 ```text
 ├── src/
 │   ├── lectura.py       lee y valida los casos
-│   ├── aceleracion.py   tabla DP, reconstrucción y traza
+│   ├── aceleracion.py   tabla DP, reconstrucción, traza, conteo por línea y variante de dos filas
 │   ├── main.py          corre los casos, mide el tiempo y guarda las salidas
 │   ├── tabla.py         dibuja en la terminal la tabla DP y la reconstrucción
+│   ├── conteo.py        bloque «Conteo por línea» del detalle de cada caso
 │   ├── comprobar.py     comprueba por fuerza bruta y compara con la DP
+│   ├── experimentos.py  validación experimental E1–E4 (CSV y gráficas)
 │   └── generar_casos.py crea casos aleatorios reproducibles
 ├── pruebas/
 │   ├── test_aceleracion.py
 │   └── casos/           casos propios con respuesta conocida
 ├── casos/               caso base que entregue el monitor
-├── resultados/          salidas del programa; comprobacion/ guarda los registros de fuerza bruta
+├── resultados/          salidas del programa; comprobacion/ guarda los registros de conteo y fuerza bruta,
+│                        experimentos/ los CSV de E1–E4
+├── figuras/             gráficas de los experimentos
+├── requirements.txt     matplotlib, solo para las gráficas
 ├── docs/
+│   ├── REPORTE_CONTEO_Y_EXPERIMENTOS.md qué cambió con el conteo por línea y los experimentos
 │   ├── manual_tecnico.tex manual técnico en LaTeX (mismo estilo que el informe)
 │   ├── MANUAL_TECNICO.md  manual técnico en Markdown
 │   └── MANUAL_TECNICO.pdf manual técnico en PDF

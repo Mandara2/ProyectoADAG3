@@ -2,9 +2,9 @@
 
 Uso: python src/main.py <archivo.json | carpeta> [carpeta_de_salida] [--detalle]
 
-Con un solo archivo se muestra el detalle completo del caso en cuatro bloques:
-datos, programación dinámica (tabla y reconstrucción), comprobación por
-fuerza bruta y veredicto. Con una carpeta solo se muestra una línea por caso,
+Con un solo archivo se muestra el detalle completo del caso en cinco bloques:
+datos, programación dinámica (tabla y reconstrucción), conteo por línea del
+Algoritmo 4, comprobación por fuerza bruta y veredicto. Con una carpeta solo se muestra una línea por caso,
 salvo que se agregue --detalle.
 """
 
@@ -15,6 +15,7 @@ from pathlib import Path
 
 from aceleracion import resolver
 from comprobar import comprobar, escribir_datos, veredicto
+from conteo import escribir_conteo
 from lectura import CasoInvalido, leer_caso, listar_casos
 from tabla import formatear
 
@@ -24,7 +25,7 @@ ANCHO = 72
 
 
 def mostrar_detalle(id_caso, presupuesto, etapas, resultado, salida):
-    """Imprime el caso en cuatro bloques y guarda el registro de la comprobación."""
+    """Imprime el caso en cinco bloques y guarda el registro de la comprobación."""
     registro = [f"=== Comprobación por fuerza bruta: {id_caso} ==="]
 
     def bloque(numero, titulo):
@@ -46,11 +47,17 @@ def mostrar_detalle(id_caso, presupuesto, etapas, resultado, salida):
     bloque(2, "PROGRAMACIÓN DINÁMICA: la solución")
     print("\n".join(formatear(etapas, resultado)))
 
-    bloque(3, "COMPROBACIÓN POR FUERZA BRUTA: independiente de la DP")
+    bloque(3, "CONTEO POR LÍNEA: operaciones del Algoritmo 4")
     registro.append("")
+    registro.append("--- Conteo por línea (Algoritmo 4) ---")
+    escribir_conteo(etapas, presupuesto, escribir)
+
+    bloque(4, "COMPROBACIÓN POR FUERZA BRUTA: independiente de la DP")
+    registro.append("")
+    registro.append("--- Comprobación por fuerza bruta ---")
     fuerza = comprobar(etapas, presupuesto, escribir)
 
-    bloque(4, "VEREDICTO")
+    bloque(5, "VEREDICTO")
     registro.append("")
     coincide = veredicto(resultado, fuerza, escribir)
     print("=" * ANCHO)

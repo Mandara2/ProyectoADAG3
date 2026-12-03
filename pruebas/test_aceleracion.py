@@ -161,6 +161,69 @@ class VistaDeTabla(unittest.TestCase):
         self.assertIn("demasiado ancha", lineas[0])
 
 
+def caso_aleatorio(rng, max_n=12, max_b=40):
+    lista = []
+    for _ in range(rng.randint(0, max_n)):
+        t = rng.randint(0, 20)
+        lista.append({"t": t, "c": rng.randint(0, 15), "d": rng.randint(0, t)})
+    return lista, rng.randint(0, max_b)
+
+
+class ConteoDeOperaciones(unittest.TestCase):
+    """El conteo línea por línea del Algoritmo 4 cumple T = 3nB+9n+2B+9+s+k."""
+
+    def test_formula_en_500_casos_aleatorios(self):
+        from aceleracion import contar_operaciones
+
+        rng = random.Random(4242)
+        for _ in range(500):
+            lista, B = caso_aleatorio(rng)
+            n = len(lista)
+            ops, s, k = contar_operaciones(lista, B)
+            with self.subTest(n=n, B=B):
+                self.assertEqual(ops, 3 * n * B + 9 * n + 2 * B + 9 + s + k)
+                self.assertEqual(k, len(resolver(lista, B)["etapas_aceleradas"]))
+
+    def test_todos_los_costos_cero(self):
+        from aceleracion import contar_operaciones
+
+        rng = random.Random(7)
+        for _ in range(50):
+            n, B = rng.randint(0, 10), rng.randint(0, 30)
+            lista = [{"t": 9, "c": 0, "d": rng.randint(1, 9)} for _ in range(n)]
+            ops, s, k = contar_operaciones(lista, B)
+            self.assertEqual((s, k), (n * (B + 1), n))
+            self.assertEqual(ops, 4 * n * B + 11 * n + 2 * B + 9)
+
+    def test_ningun_costo_cabe(self):
+        from aceleracion import contar_operaciones
+
+        rng = random.Random(8)
+        for _ in range(50):
+            n, B = rng.randint(0, 10), rng.randint(0, 30)
+            lista = [{"t": 5, "c": B + rng.randint(1, 5), "d": 3} for _ in range(n)]
+            ops, s, k = contar_operaciones(lista, B)
+            self.assertEqual((s, k), (0, 0))
+            self.assertEqual(ops, 3 * n * B + 9 * n + 2 * B + 9)
+
+
+class DosFilas(unittest.TestCase):
+    """La variante de dos filas da la misma solución que la tabla completa."""
+
+    def test_igual_a_resolver_en_300_casos(self):
+        from aceleracion import resolver_dos_filas
+
+        rng = random.Random(99)
+        for _ in range(300):
+            lista, B = caso_aleatorio(rng, max_n=15, max_b=60)
+            completa = resolver(lista, B)
+            dos = resolver_dos_filas(lista, B)
+            with self.subTest(n=len(lista), B=B):
+                self.assertEqual(dos["reduccion"], completa["reduccion"])
+                self.assertEqual(dos["etapas_aceleradas"], completa["etapas_aceleradas"])
+                self.assertEqual(dos["costo_usado"], completa["costo_usado"])
+
+
 class Validacion(unittest.TestCase):
     def test_d_mayor_que_t(self):
         caso = {"id": "x", "B": 5, "etapas": [{"t": 2, "c": 1, "d": 3}]}

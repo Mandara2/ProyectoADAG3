@@ -20,7 +20,7 @@
     ],
     "costo_usado": 29,
     "duracion_final": 69,
-    "tiempo_ms": 0.042359999497421086,
+    "tiempo_ms": 0.07911999991847551,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -146,7 +146,7 @@
     ],
     "costo_usado": 824,
     "duracion_final": 1188,
-    "tiempo_ms": 12.533179999445565,
+    "tiempo_ms": 12.586180000016611,
     "coincide_con_fuerza_bruta": null
   },
   {
@@ -160,7 +160,7 @@
     ],
     "costo_usado": 0,
     "duracion_final": 7,
-    "tiempo_ms": 0.0034199998481199145,
+    "tiempo_ms": 0.0031800000215298496,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -172,7 +172,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.0028000009479001164,
+    "tiempo_ms": 0.0027599999157246202,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -184,7 +184,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.002579999272711575,
+    "tiempo_ms": 0.0025999999706982635,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -198,7 +198,7 @@
     ],
     "costo_usado": 2,
     "duracion_final": 5,
-    "tiempo_ms": 0.003500000457279384,
+    "tiempo_ms": 0.003400000059627928,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -214,7 +214,7 @@
     ],
     "costo_usado": 6,
     "duracion_final": 5,
-    "tiempo_ms": 0.024480000138282776,
+    "tiempo_ms": 0.024279999979626155,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -229,7 +229,7 @@
     ],
     "costo_usado": 5,
     "duracion_final": 6,
-    "tiempo_ms": 0.004159999662078917,
+    "tiempo_ms": 0.003999999989900971,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -244,7 +244,7 @@
     ],
     "costo_usado": 9,
     "duracion_final": 15,
-    "tiempo_ms": 0.004919999628327787,
+    "tiempo_ms": 0.004759999956149841,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -259,7 +259,7 @@
     ],
     "costo_usado": 50,
     "duracion_final": 60,
-    "tiempo_ms": 0.011580000864341855,
+    "tiempo_ms": 0.011379999978089472,
     "coincide_con_fuerza_bruta": true
   }
 ]
