@@ -6,6 +6,17 @@ Con un solo archivo se muestra el detalle completo del caso en cinco bloques:
 datos, programación dinámica (tabla y reconstrucción), conteo por línea del
 Algoritmo 4, comprobación por fuerza bruta y veredicto. Con una carpeta solo se muestra una línea por caso,
 salvo que se agregue --detalle.
+
+Si el caso es de auditoría ("tipo": "auditoria"), el detalle tiene seis
+bloques: datos, factibilidad, voraz paso a paso, conteo por línea del voraz,
+fuerza bruta con la razón voraz/óptimo contra H(d), y veredicto. Si además
+las interacciones traen "costo" (variante ponderada), se agregan el voraz
+ponderado, su conteo y la fuerza bruta ponderada, y el veredicto es el [9].
+
+Si el caso es combinado ("tipo": "combinado", presupuesto conjunto), el
+detalle tiene siete bloques: datos, auditoría exacta (a*), auditoría voraz
+(a_v), presupuesto que sobra en cada una, etapas aceleradas y duración final,
+pérdida real contra pérdida máxima teórica, y veredicto.
 """
 
 import json
@@ -13,10 +24,23 @@ import sys
 import time
 from pathlib import Path
 
+import detalle_auditoria as da
+import detalle_combinado as dc
 from aceleracion import resolver
+from auditoria import (
+    MAX_INTERACCIONES_FUERZA_BRUTA,
+    cota,
+    cota_ponderada,
+    factibilidad,
+    fuerza_bruta,
+    fuerza_bruta_ponderada,
+    voraz,
+    voraz_ponderado,
+)
+from combinado import comparar
 from comprobar import comprobar, escribir_datos, veredicto
 from conteo import escribir_conteo
-from lectura import CasoInvalido, leer_caso, listar_casos
+from lectura import CasoInvalido, leer_cualquiera, listar_casos, tiene_costos
 from tabla import formatear
 
 # Un caso pequeño tarda microsegundos: se repite y se promedia el tiempo.
@@ -78,13 +102,240 @@ def medir(etapas, presupuesto):
     return resultado, total / REPETICIONES * 1000
 
 
+# ---------------------------------------------------------------------------
+# Casos de auditoría (Parte 2)
+# ---------------------------------------------------------------------------
+
+def mostrar_detalle_auditoria(id_caso, categorias, interacciones, salida):
+    """Imprime el caso de auditoría en seis bloques (nueve si trae costos) y
+    guarda el registro."""
+    registro = [f"=== Auditoría: {id_caso} ==="]
+
+    def bloque(numero, titulo):
+        print("-" * ANCHO)
+        print(f"[{numero}] {titulo}")
+        print("-" * ANCHO)
+        registro.append("")
+        registro.append(f"--- [{numero}] {titulo} ---")
+
+    def escribir(texto):
+        print(texto)
+        registro.append(texto)
+
+    print("=" * ANCHO)
+    print(f"CASO DE AUDITORÍA: {id_caso}")
+    print("=" * ANCHO)
+
+    bloque(1, "DATOS DEL CASO")
+    da.escribir_datos(categorias, interacciones, escribir)
+
+    bloque(2, "FACTIBILIDAD")
+    faltantes = da.escribir_factibilidad(categorias, interacciones, escribir)
+
+    resultado = conteo = comparacion = None
+    if not faltantes:
+        bloque(3, "VORAZ PASO A PASO")
+        resultado = voraz(categorias, interacciones)
+        da.escribir_voraz(resultado, escribir)
+
+        bloque(4, "CONTEO POR LÍNEA: operaciones del voraz")
+        conteo = da.escribir_conteo(categorias, interacciones, escribir)
+
+        bloque(5, "FUERZA BRUTA: óptimo real y cota H(d)")
+        comparacion = da.escribir_fuerza_bruta(categorias, interacciones, len(resultado["elegidas"]), escribir)
+
+    ponderada = not faltantes and tiene_costos(interacciones)
+    if ponderada:
+        bloque(6, "VORAZ PONDERADO PASO A PASO: menor costo por categoría nueva")
+        resultado_p = voraz_ponderado(categorias, interacciones)
+        da.escribir_voraz_ponderado(resultado_p, interacciones, resultado["elegidas"], escribir)
+
+        bloque(7, "CONTEO POR LÍNEA: operaciones del voraz ponderado")
+        conteo_p = da.escribir_conteo(categorias, interacciones, escribir, ponderado=True)
+
+        bloque(8, "FUERZA BRUTA PONDERADA: costo óptimo real y cota H(d)")
+        comparacion_p = da.escribir_fuerza_bruta_ponderada(
+            categorias, interacciones, resultado_p["costo_total"], escribir)
+
+    bloque(9 if ponderada else 6, "VEREDICTO")
+    ok = da.escribir_veredicto(categorias, interacciones, faltantes, resultado, conteo, comparacion, escribir)
+    if ponderada:
+        ok_p = da.escribir_veredicto_ponderado(
+            categorias, interacciones, resultado_p, conteo_p, comparacion_p, escribir)
+        if ok is False or ok_p is False:
+            ok = False
+        elif ok is None or ok_p is None:
+            ok = None
+    print("=" * ANCHO)
+    print()
+
+    carpeta = salida / "comprobacion"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / f"{id_caso}.log").write_text("\n".join(registro) + "\n", encoding="utf-8")
+    return ok
+
+
+def correr_ponderado(id_caso, categorias, interacciones, fila):
+    """Corre la variante ponderada (el caso ya es factible) y devuelve su registro."""
+    n = len(interacciones)
+    inicio = time.perf_counter()
+    for _ in range(REPETICIONES):
+        resultado = voraz_ponderado(categorias, interacciones)
+    tiempo_ms = (time.perf_counter() - inicio) / REPETICIONES * 1000
+    registro = {"voraz": resultado["elegidas"], "costo_voraz": resultado["costo_total"], "tiempo_ms": tiempo_ms}
+    fila.update({"voraz_ponderado": resultado["elegidas"], "costo_voraz_ponderado": resultado["costo_total"]})
+    texto = f"{id_caso} (ponderado): auditar {resultado['elegidas']}, costo {resultado['costo_total']}"
+    if n <= MAX_INTERACCIONES_FUERZA_BRUTA:
+        fuerza = fuerza_bruta_ponderada(categorias, interacciones)
+        c = cota_ponderada(interacciones, resultado["costo_total"], fuerza["costo_optimo"])
+        registro.update({"costo_optimo": fuerza["costo_optimo"], "optimo_elegidas": fuerza["elegidas"],
+                         "d": c["d"], "H_d": float(c["H_d"]), "razon": float(c["razon"]),
+                         "cumple_cota": c["cumple"]})
+        fila.update({"costo_optimo_ponderado": fuerza["costo_optimo"], "cumple_cota_ponderada": c["cumple"]})
+        texto += (f", óptimo {fuerza['costo_optimo']}, razón {float(c['razon']):.3f} "
+                  f"<= H({c['d']}) = {float(c['H_d']):.3f}")
+    print(f"{texto}, {tiempo_ms:.3f} ms")
+    registro["traza"] = resultado["pasos"]
+    return registro
+
+
+def correr_auditoria(ruta, id_caso, categorias, interacciones, salida, detalle):
+    """Procesa un caso de auditoría y devuelve su fila para el resumen."""
+    n, r = len(interacciones), len(categorias)
+    faltantes = factibilidad(categorias, interacciones)
+    registro = {"id": id_caso, "tipo": "auditoria", "n": n, "r": r,
+                "factible": not faltantes, "faltantes": faltantes}
+    fila = {"archivo": ruta.name, "estado": "ok", "id": id_caso, "tipo": "auditoria", "n": n, "r": r,
+            "factible": not faltantes}
+
+    if faltantes:
+        print(f"{id_caso}: NO FACTIBLE, nadie cubre {faltantes}")
+    else:
+        inicio = time.perf_counter()
+        for _ in range(REPETICIONES):
+            resultado = voraz(categorias, interacciones)
+        tiempo_ms = (time.perf_counter() - inicio) / REPETICIONES * 1000
+        k = len(resultado["elegidas"])
+        registro.update({"voraz": resultado["elegidas"], "tamano_voraz": k, "tiempo_ms": tiempo_ms})
+        fila.update({"voraz": resultado["elegidas"], "tamano_voraz": k, "tiempo_ms": tiempo_ms})
+        texto = f"{id_caso}: auditar {resultado['elegidas']} ({k} de {n})"
+        if n <= MAX_INTERACCIONES_FUERZA_BRUTA:
+            fuerza = fuerza_bruta(categorias, interacciones)
+            c = cota(interacciones, k, fuerza["optimo"])
+            datos_cota = {"optimo": fuerza["optimo"], "optimo_elegidas": fuerza["elegidas"], "d": c["d"],
+                          "H_d": float(c["H_d"]), "razon": float(c["razon"]), "cumple_cota": c["cumple"]}
+            registro.update(datos_cota)
+            fila.update({"optimo": fuerza["optimo"], "cumple_cota": c["cumple"]})
+            texto += f", óptimo {fuerza['optimo']}, razón {float(c['razon']):.3f} <= H({c['d']}) = {float(c['H_d']):.3f}"
+        print(f"{texto}, {tiempo_ms:.3f} ms")
+        registro["traza"] = resultado["pasos"]
+        if tiene_costos(interacciones):
+            registro["ponderado"] = correr_ponderado(id_caso, categorias, interacciones, fila)
+
+    with open(salida / f"{id_caso}.json", "w", encoding="utf-8") as archivo:
+        json.dump(registro, archivo, ensure_ascii=False, indent=2)
+
+    if detalle:
+        print()
+        fila["comprobacion_ok"] = mostrar_detalle_auditoria(id_caso, categorias, interacciones, salida)
+    return fila
+
+
+# ---------------------------------------------------------------------------
+# Casos combinados (variante «presupuesto conjunto»)
+# ---------------------------------------------------------------------------
+
+def mostrar_detalle_combinado(caso, comparacion, salida):
+    """Imprime el caso combinado en siete bloques y guarda el registro."""
+    registro = [f"=== Presupuesto conjunto: {caso['id']} ==="]
+
+    def bloque(numero, titulo):
+        print("-" * ANCHO)
+        print(f"[{numero}] {titulo}")
+        print("-" * ANCHO)
+        registro.append("")
+        registro.append(f"--- [{numero}] {titulo} ---")
+
+    def escribir(texto):
+        print(texto)
+        registro.append(texto)
+
+    print("=" * ANCHO)
+    print(f"CASO COMBINADO (presupuesto conjunto): {caso['id']}")
+    print("=" * ANCHO)
+    bloque(1, "DATOS DEL CASO")
+    dc.escribir_datos(caso, escribir)
+    bloque(2, "AUDITORÍA EXACTA: cobertura de costo mínimo a*")
+    dc.escribir_exacta(comparacion, escribir)
+    bloque(3, "AUDITORÍA VORAZ: costo a_v <= H(d)·a*")
+    dc.escribir_voraz(caso, comparacion, escribir)
+    bloque(4, "PRESUPUESTO QUE SOBRA PARA ACELERAR")
+    dc.escribir_presupuesto(caso, comparacion, escribir)
+    bloque(5, "ACELERACIÓN: etapas aceleradas y duración final (una sola tabla)")
+    dc.escribir_aceleracion(caso, comparacion, escribir)
+    bloque(6, "PÉRDIDA: real contra máxima teórica")
+    dc.escribir_perdida(caso, comparacion, escribir)
+    bloque(7, "VEREDICTO")
+    ok = dc.escribir_veredicto(caso, comparacion, escribir)
+    print("=" * ANCHO)
+    print()
+
+    carpeta = salida / "comprobacion"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / f"{caso['id']}.log").write_text("\n".join(registro) + "\n", encoding="utf-8")
+    return ok
+
+
+def correr_combinado(ruta, caso, salida, detalle):
+    """Procesa un caso combinado y devuelve su fila para el resumen."""
+    inicio = time.perf_counter()
+    for _ in range(REPETICIONES):
+        comparacion = comparar(caso)
+    tiempo_ms = (time.perf_counter() - inicio) / REPETICIONES * 1000
+    e, v = comparacion["exacta"], comparacion["voraz"]
+    registro = {
+        "id": caso["id"], "tipo": "combinado", "B": caso["B"], "n": len(caso["etapas"]),
+        "m": len(caso["interacciones"]), "r": len(caso["categorias"]),
+        "exacta": e, "voraz": v,
+        "d": comparacion["d"], "H_d": float(comparacion["H_d"]), "tope": comparacion["tope"],
+        "perdida": comparacion["perdida"], "perdida_teorica_max": comparacion["perdida_teorica_max"],
+        "tiempo_ms": tiempo_ms,
+    }
+    with open(salida / f"{caso['id']}.json", "w", encoding="utf-8") as archivo:
+        json.dump(registro, archivo, ensure_ascii=False, indent=2)
+
+    def texto(nombre, r, simbolo):
+        if r["estado"] != "ok":
+            return f"{nombre} {r['estado']}"
+        return (f"{nombre} {simbolo} = {r['a']}, acelerar {r['etapas_aceleradas']}, "
+                f"duración {r['duracion_original']} -> {r['duracion_final']}")
+    print(f"{caso['id']}: {texto('exacta', e, 'a*')}; {texto('voraz', v, 'a_v')}; "
+          f"pérdida {comparacion['perdida']} (máx. teórica {comparacion['perdida_teorica_max']}), "
+          f"{tiempo_ms:.3f} ms")
+    fila = {"archivo": ruta.name, "estado": "ok", "id": caso["id"], "tipo": "combinado", "B": caso["B"],
+            "estado_exacta": e["estado"], "estado_voraz": v["estado"],
+            "a_exacta": e.get("a"), "a_voraz": v.get("a"),
+            "duracion_final_exacta": e.get("duracion_final"), "duracion_final_voraz": v.get("duracion_final"),
+            "perdida": comparacion["perdida"], "perdida_teorica_max": comparacion["perdida_teorica_max"],
+            "tiempo_ms": tiempo_ms}
+    if detalle:
+        print()
+        fila["comprobacion_ok"] = mostrar_detalle_combinado(caso, comparacion, salida)
+    return fila
+
+
 def correr_caso(ruta, salida, detalle=False):
     """Procesa un caso y devuelve su fila para el resumen."""
     try:
-        id_caso, presupuesto, etapas = leer_caso(ruta)
+        tipo, datos = leer_cualquiera(ruta)
     except CasoInvalido as error:
         print(f"{ruta.name}: INVÁLIDO, {error}")
         return {"archivo": ruta.name, "estado": f"inválido: {error}"}
+    if tipo == "auditoria":
+        return correr_auditoria(ruta, *datos, salida, detalle)
+    if tipo == "combinado":
+        return correr_combinado(ruta, datos, salida, detalle)
+    id_caso, presupuesto, etapas = datos
 
     resultado, tiempo_ms = medir(etapas, presupuesto)
     registro = {"id": id_caso, "n": len(etapas), "tiempo_ms": tiempo_ms, **resultado}
@@ -126,7 +377,7 @@ def main():
     salida = Path(argumentos[1]) if len(argumentos) > 1 else Path("resultados")
     salida.mkdir(parents=True, exist_ok=True)
 
-    casos = listar_casos(entrada)
+    casos = listar_casos(entrada, incluir_auditoria=True)
     if not casos:
         print(f"No se encontraron casos .json en {entrada}")
         return 1

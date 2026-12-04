@@ -1,0 +1,164 @@
+{
+  "id": "ponderada_ejemplo",
+  "tipo": "auditoria",
+  "n": 5,
+  "r": 5,
+  "factible": true,
+  "faltantes": [],
+  "voraz": [
+    "I1",
+    "I4"
+  ],
+  "tamano_voraz": 2,
+  "tiempo_ms": 0.004579999949783087,
+  "optimo": 2,
+  "optimo_elegidas": [
+    "I1",
+    "I4"
+  ],
+  "d": 3,
+  "H_d": 1.8333333333333333,
+  "razon": 1.0,
+  "cumple_cota": true,
+  "traza": [
+    {
+      "paso": 1,
+      "faltan": [
+        "S",
+        "P",
+        "F",
+        "A",
+        "T"
+      ],
+      "aportes": {
+        "I1": 3,
+        "I2": 2,
+        "I3": 2,
+        "I4": 2,
+        "I5": 1
+      },
+      "elegida": "I1",
+      "aporte": 3,
+      "empate": false,
+      "empatadas": []
+    },
+    {
+      "paso": 2,
+      "faltan": [
+        "A",
+        "T"
+      ],
+      "aportes": {
+        "I2": 1,
+        "I3": 1,
+        "I4": 2,
+        "I5": 0
+      },
+      "elegida": "I4",
+      "aporte": 2,
+      "empate": false,
+      "empatadas": []
+    }
+  ],
+  "ponderado": {
+    "voraz": [
+      "I2",
+      "I3",
+      "I5"
+    ],
+    "costo_voraz": 5,
+    "tiempo_ms": 0.007700000060140155,
+    "costo_optimo": 5,
+    "optimo_elegidas": [
+      "I2",
+      "I3",
+      "I5"
+    ],
+    "d": 3,
+    "H_d": 1.8333333333333333,
+    "razon": 1.0,
+    "cumple_cota": true,
+    "traza": [
+      {
+        "paso": 1,
+        "faltan": [
+          "S",
+          "P",
+          "F",
+          "A",
+          "T"
+        ],
+        "aportes": {
+          "I1": 3,
+          "I2": 2,
+          "I3": 2,
+          "I4": 2,
+          "I5": 1
+        },
+        "elegida": "I2",
+        "aporte": 2,
+        "empate": true,
+        "empatadas": [
+          "I3",
+          "I5"
+        ],
+        "razones": {
+          "I1": "6/3",
+          "I2": "2/2",
+          "I3": "2/2",
+          "I4": "5/2",
+          "I5": "1/1"
+        },
+        "costo": 2
+      },
+      {
+        "paso": 2,
+        "faltan": [
+          "S",
+          "F",
+          "T"
+        ],
+        "aportes": {
+          "I1": 2,
+          "I3": 2,
+          "I4": 1,
+          "I5": 1
+        },
+        "elegida": "I3",
+        "aporte": 2,
+        "empate": true,
+        "empatadas": [
+          "I5"
+        ],
+        "razones": {
+          "I1": "6/2",
+          "I3": "2/2",
+          "I4": "5/1",
+          "I5": "1/1"
+        },
+        "costo": 2
+      },
+      {
+        "paso": 3,
+        "faltan": [
+          "S"
+        ],
+        "aportes": {
+          "I1": 1,
+          "I4": 0,
+          "I5": 1
+        },
+        "elegida": "I5",
+        "aporte": 1,
+        "empate": false,
+        "empatadas": [],
+        "razones": {
+          "I1": "6/1",
+          "I4": "-",
+          "I5": "1/1"
+        },
+        "costo": 1
+      }
+    ]
+  }
+}

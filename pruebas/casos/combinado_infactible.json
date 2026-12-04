@@ -1,0 +1,62 @@
+{
+  "id": "combinado_infactible",
+  "tipo": "combinado",
+  "B": 40,
+  "etapas": [
+    {
+      "t": 10,
+      "c": 6,
+      "d": 6
+    },
+    {
+      "t": 8,
+      "c": 5,
+      "d": 4
+    },
+    {
+      "t": 7,
+      "c": 1,
+      "d": 1
+    }
+  ],
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A"
+  ],
+  "interacciones": [
+    {
+      "id": "X",
+      "cubre": [
+        "S",
+        "P",
+        "F",
+        "A"
+      ],
+      "costo": 44
+    },
+    {
+      "id": "Y",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ],
+      "costo": 30
+    },
+    {
+      "id": "W",
+      "cubre": [
+        "A"
+      ],
+      "costo": 15
+    }
+  ],
+  "esperado": {
+    "estado_exacta": "infactible",
+    "estado_voraz": "infactible con el voraz",
+    "a_exacta": 44,
+    "a_voraz": 45
+  }
+}

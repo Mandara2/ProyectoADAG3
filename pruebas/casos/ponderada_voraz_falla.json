@@ -1,0 +1,55 @@
+{
+  "id": "ponderada_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A"
+  ],
+  "interacciones": [
+    {
+      "id": "X",
+      "cubre": [
+        "S",
+        "P",
+        "F",
+        "A"
+      ],
+      "costo": 44
+    },
+    {
+      "id": "Y",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ],
+      "costo": 30
+    },
+    {
+      "id": "W",
+      "cubre": [
+        "A"
+      ],
+      "costo": 15
+    }
+  ],
+  "esperado": {
+    "factible": true,
+    "voraz": [
+      "X"
+    ],
+    "optimo": 1,
+    "voraz_ponderado": [
+      "Y",
+      "W"
+    ],
+    "costo_voraz": 45,
+    "costo_optimo": 44,
+    "optimo_elegidas_ponderado": [
+      "X"
+    ],
+    "d": 4
+  }
+}

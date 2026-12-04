@@ -1,0 +1,39 @@
+=== Presupuesto conjunto: combinado_infactible ===
+
+--- [1] DATOS DEL CASO ---
+Presupuesto único B = 40 para auditar y acelerar.
+n = 3 etapas, duración sin acelerar = 25
+  etapa 1: t = 10, c = 6, d = 6
+  etapa 2: t = 8, c = 5, d = 4
+  etapa 3: t = 7, c = 1, d = 1
+m = 3 interacciones, r = 4 categorías: {S, P, F, A}
+   1. X: cubre {S, P, F, A}, costo 44
+   2. Y: cubre {S, P, F}, costo 30
+   3. W: cubre {A}, costo 15
+
+--- [2] AUDITORÍA EXACTA: cobertura de costo mínimo a* ---
+Cobertura de costo mínimo por fuerza bruta ponderada (las 2^m auditorías posibles).
+Auditar {X}: a* = 44 (8 subconjuntos revisados).
+INFACTIBLE: la auditoría mínima cuesta a* = 44 > B = 40. No queda forma de cubrir todo con B.
+
+--- [3] AUDITORÍA VORAZ: costo a_v <= H(d)·a* ---
+Voraz ponderado: en cada paso, la interacción de menor costo por categoría nueva.
+  paso 1: faltan {S, P, F, A}; razones {'X': '44/4', 'Y': '30/3', 'W': '15/1'}; elige Y (costo 30, 3 nuevas)
+  paso 2: faltan {A}; razones {'X': '44/1', 'W': '15/1'}; elige W (costo 15, 1 nuevas)
+Auditar {Y, W}: a_v = 45.
+a_v / a* = 45/44 = 1.0227 <= H(4) = 25/12 = 2.0833: True
+INFACTIBLE CON EL VORAZ: el voraz audita con a_v = 45 > B = 40.
+
+--- [4] PRESUPUESTO QUE SOBRA PARA ACELERAR ---
+  exacta: no sobra nada (infactible)
+  voraz : no sobra nada (infactible con el voraz)
+
+--- [5] ACELERACIÓN: etapas aceleradas y duración final (una sola tabla) ---
+No se llenó la tabla: ninguna de las dos auditorías cabe en B.
+
+--- [6] PÉRDIDA: real contra máxima teórica ---
+No aplica: el caso es infactible.
+
+--- [7] VEREDICTO ---
+Fuerza bruta conjunta: ninguna auditoría cabe en B; la exacta dice 'infactible': True
+VEREDICTO: CORRECTO. El caso es infactible y la fuerza bruta lo confirma.

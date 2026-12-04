@@ -1,0 +1,17 @@
+=== Auditoría: auditoria_no_factible ===
+
+--- [1] DATOS DEL CASO ---
+n = 5 interacciones, r = 5 categorías: {S, P, F, A, T}
+   1. I1: cubre {S, P, F} (3)
+   2. I2: cubre {P, A} (2)
+   3. I3: cubre {F} (1)
+   4. I4: cubre {A} (1)
+   5. I5: cubre {S} (1)
+
+--- [2] FACTIBILIDAD ---
+Se revisa que la unión de todas las interacciones cubra las r categorías (O(n·r)).
+NO FACTIBLE: ninguna interacción cubre {T}.
+No existe ninguna auditoría que cubra todo; no se corre el voraz.
+
+--- [6] VEREDICTO ---
+Resultado: NO FACTIBLE. Falta cubrir {T}.

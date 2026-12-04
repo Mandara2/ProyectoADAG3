@@ -1,0 +1,91 @@
+{
+  "id": "combinado_sin_perdida",
+  "tipo": "combinado",
+  "B": 15,
+  "etapas": [
+    {
+      "t": 10,
+      "c": 6,
+      "d": 6
+    },
+    {
+      "t": 8,
+      "c": 5,
+      "d": 4
+    },
+    {
+      "t": 7,
+      "c": 1,
+      "d": 1
+    }
+  ],
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ],
+      "costo": 6
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "P",
+        "A"
+      ],
+      "costo": 2
+    },
+    {
+      "id": "I3",
+      "cubre": [
+        "F",
+        "T"
+      ],
+      "costo": 2
+    },
+    {
+      "id": "I4",
+      "cubre": [
+        "A",
+        "T"
+      ],
+      "costo": 5
+    },
+    {
+      "id": "I5",
+      "cubre": [
+        "S"
+      ],
+      "costo": 1
+    }
+  ],
+  "esperado": {
+    "estado_exacta": "ok",
+    "estado_voraz": "ok",
+    "a_exacta": 5,
+    "a_voraz": 5,
+    "etapas_exacta": [
+      1,
+      3
+    ],
+    "etapas_voraz": [
+      1,
+      3
+    ],
+    "reduccion_exacta": 7,
+    "reduccion_voraz": 7,
+    "duracion_final_exacta": 18,
+    "duracion_final_voraz": 18,
+    "perdida": 0,
+    "perdida_teorica_max": 1
+  }
+}

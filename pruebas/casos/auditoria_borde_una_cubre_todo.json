@@ -1,0 +1,44 @@
+{
+  "id": "auditoria_borde_una_cubre_todo",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P"
+      ]
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "S",
+        "P",
+        "F",
+        "A",
+        "T"
+      ]
+    },
+    {
+      "id": "I3",
+      "cubre": [
+        "F",
+        "T"
+      ]
+    }
+  ],
+  "esperado": {
+    "factible": true,
+    "voraz": [
+      "I2"
+    ],
+    "optimo": 1
+  }
+}

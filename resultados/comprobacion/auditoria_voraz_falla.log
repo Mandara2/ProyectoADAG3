@@ -1,0 +1,75 @@
+=== Auditoría: auditoria_voraz_falla ===
+
+--- [1] DATOS DEL CASO ---
+n = 3 interacciones, r = 6 categorías: {S, P, F, A, T, L}
+   1. Ana: cubre {S, P, F} (3)
+   2. Beto: cubre {A, T, L} (3)
+   3. Caro: cubre {S, P, A, T} (4)
+
+--- [2] FACTIBILIDAD ---
+Se revisa que la unión de todas las interacciones cubra las r categorías (O(n·r)).
+Factible: cada categoría la cubre al menos una interacción.
+
+--- [3] VORAZ PASO A PASO ---
+En cada paso se elige la interacción que cubre más categorías que todavía faltan;
+en un empate gana la de menor índice.
+
+Paso 1: faltan {S, P, F, A, T, L}
+  categorías nuevas que aportaría cada una: Ana = 3, Beto = 3, Caro = 4
+  se elige Caro (aporta 4)
+
+Paso 2: faltan {F, L}
+  categorías nuevas que aportaría cada una: Ana = 1, Beto = 1
+  se elige Ana (aporta 1); empata con Beto y gana por menor índice
+
+Paso 3: faltan {L}
+  categorías nuevas que aportaría cada una: Beto = 1
+  se elige Beto (aporta 1)
+
+Voraz: auditar {Caro, Ana, Beto}, 3 interacciones.
+
+--- [4] CONTEO POR LÍNEA: operaciones del voraz ---
+Cada línea ejecutada cuenta 1; la condición de un 'para' o 'mientras' de m vueltas cuenta m+1.
+Numeración de docs/PSEUDOCODIGO.md, sección 4 (líneas 1-20).
+
+Línea  Instrucción                                Fórmula  Esperado   Contado  ¿Coincide?
+    1  faltan <- r; E <- lista vacía              1               1         1  sí
+    2  para c <- 1 hasta r                        r+1             7         7  sí
+    3  falta[c] <- verdadero                      r               6         6  sí
+    4  para j <- 1 hasta n                        n+1             4         4  sí
+    5  elegida[j] <- falso                        n               3         3  sí
+    6  mientras faltan > 0                        k+1             4         4  sí
+    7  mejor <- 0; mejor_aporte <- 0              k               3         3  sí
+    8  para j <- 1 hasta n                        k(n+1)         12        12  sí
+    9  si no elegida[j]                           kn              9         9  sí
+   10  aporte <- 0                                N               6         6  sí
+   11  para cada c en cubre[j]                    P+N            25        25  sí
+   12  si falta[c]                                P              19        19  sí
+   13  aporte <- aporte + 1                       Q              13        13  sí
+   14  si aporte > mejor_aporte                   N               6         6  sí
+   15  mejor <- j; mejor_aporte <- aporte         U               4         4  sí
+   16  elegida[mejor] <- verdadero; agregar a E   k               3         3  sí
+   17  para cada c en cubre[mejor]                S+k            13        13  sí
+   18  si falta[c]                                S              10        10  sí
+   19  falta[c] <- falso; faltan <- faltan - 1    r               6         6  sí
+   20  devolver E                                 1               1         1  sí
+
+n = 3, r = 6, k = 3, N = 6, P = 19, Q = 13, U = 4, S = 10
+N = kn - k(k-1)/2 = 6: sí
+Total contado: 155
+3r + 2n + 5 + 2kn + 5k + 3N + 2P + Q + U + 2S = 155
+Veredicto del conteo: coincide
+
+--- [5] FUERZA BRUTA: óptimo real y cota H(d) ---
+Se revisan los subconjuntos por tamaño creciente; el primero que cubre todo es mínimo.
+Subconjuntos revisados: 5 de 2^3 = 8.
+Óptimo: 2 interacciones, por ejemplo {Ana, Beto}.
+
+d = máximo |cubre| de una interacción = 4; H(4) = 25/12 = 2.0833
+Razón voraz / óptimo = 3/2 = 1.5000
+¿Razón <= H(d)? sí
+
+--- [6] VEREDICTO ---
+La selección del voraz cubre todas las categorías: sí.
+El conteo por línea coincide con la fórmula: sí.
+Resultado: DENTRO DE LA COTA. El voraz usa 3 y el óptimo 2; 3/2 <= H(4).

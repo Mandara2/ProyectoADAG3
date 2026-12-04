@@ -1,0 +1,102 @@
+{
+  "id": "ponderada_voraz_falla",
+  "tipo": "auditoria",
+  "n": 3,
+  "r": 4,
+  "factible": true,
+  "faltantes": [],
+  "voraz": [
+    "X"
+  ],
+  "tamano_voraz": 1,
+  "tiempo_ms": 0.002739999763434753,
+  "optimo": 1,
+  "optimo_elegidas": [
+    "X"
+  ],
+  "d": 4,
+  "H_d": 2.0833333333333335,
+  "razon": 1.0,
+  "cumple_cota": true,
+  "traza": [
+    {
+      "paso": 1,
+      "faltan": [
+        "S",
+        "P",
+        "F",
+        "A"
+      ],
+      "aportes": {
+        "X": 4,
+        "Y": 3,
+        "W": 1
+      },
+      "elegida": "X",
+      "aporte": 4,
+      "empate": false,
+      "empatadas": []
+    }
+  ],
+  "ponderado": {
+    "voraz": [
+      "Y",
+      "W"
+    ],
+    "costo_voraz": 45,
+    "tiempo_ms": 0.004939999780617654,
+    "costo_optimo": 44,
+    "optimo_elegidas": [
+      "X"
+    ],
+    "d": 4,
+    "H_d": 2.0833333333333335,
+    "razon": 1.0227272727272727,
+    "cumple_cota": true,
+    "traza": [
+      {
+        "paso": 1,
+        "faltan": [
+          "S",
+          "P",
+          "F",
+          "A"
+        ],
+        "aportes": {
+          "X": 4,
+          "Y": 3,
+          "W": 1
+        },
+        "elegida": "Y",
+        "aporte": 3,
+        "empate": false,
+        "empatadas": [],
+        "razones": {
+          "X": "44/4",
+          "Y": "30/3",
+          "W": "15/1"
+        },
+        "costo": 30
+      },
+      {
+        "paso": 2,
+        "faltan": [
+          "A"
+        ],
+        "aportes": {
+          "X": 1,
+          "W": 1
+        },
+        "elegida": "W",
+        "aporte": 1,
+        "empate": false,
+        "empatadas": [],
+        "razones": {
+          "X": "44/1",
+          "W": "15/1"
+        },
+        "costo": 15
+      }
+    ]
+  }
+}

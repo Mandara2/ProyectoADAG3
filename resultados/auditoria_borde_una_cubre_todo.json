@@ -1,0 +1,42 @@
+{
+  "id": "auditoria_borde_una_cubre_todo",
+  "tipo": "auditoria",
+  "n": 3,
+  "r": 5,
+  "factible": true,
+  "faltantes": [],
+  "voraz": [
+    "I2"
+  ],
+  "tamano_voraz": 1,
+  "tiempo_ms": 0.004199999966658652,
+  "optimo": 1,
+  "optimo_elegidas": [
+    "I2"
+  ],
+  "d": 5,
+  "H_d": 2.283333333333333,
+  "razon": 1.0,
+  "cumple_cota": true,
+  "traza": [
+    {
+      "paso": 1,
+      "faltan": [
+        "S",
+        "P",
+        "F",
+        "A",
+        "T"
+      ],
+      "aportes": {
+        "I1": 2,
+        "I2": 5,
+        "I3": 2
+      },
+      "elegida": "I2",
+      "aporte": 5,
+      "empate": false,
+      "empatadas": []
+    }
+  ]
+}

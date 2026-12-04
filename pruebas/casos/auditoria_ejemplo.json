@@ -1,0 +1,56 @@
+{
+  "id": "auditoria_ejemplo",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ]
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "P",
+        "A"
+      ]
+    },
+    {
+      "id": "I3",
+      "cubre": [
+        "F",
+        "T"
+      ]
+    },
+    {
+      "id": "I4",
+      "cubre": [
+        "A",
+        "T"
+      ]
+    },
+    {
+      "id": "I5",
+      "cubre": [
+        "S"
+      ]
+    }
+  ],
+  "esperado": {
+    "factible": true,
+    "voraz": [
+      "I1",
+      "I4"
+    ],
+    "optimo": 2
+  }
+}

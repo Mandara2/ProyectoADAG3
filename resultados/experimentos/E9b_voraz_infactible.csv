@@ -1,0 +1,7 @@
+n,generados,saltados_a_v_igual_a_a,usados,exacta_cabe,voraz_infactible,exacta_cabe_y_voraz_infactible,reduccion_exacta_prom,reduccion_exacta_max
+5,200,98,102,102,102,102,7.9216,78
+10,200,113,87,87,87,87,14.9655,91
+20,200,116,84,84,84,84,20.0714,159
+40,200,109,91,91,91,91,35.8681,177
+80,200,117,83,83,83,83,70.1205,284
+160,200,109,91,91,91,91,79.0879,461

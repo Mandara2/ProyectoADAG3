@@ -42,19 +42,22 @@
 \newcommand{\AcelDec}{\textsc{Acel-Dec}}
 \newcommand{\DP}[2]{\mathrm{DP}[#1][#2]}
 \newcommand{\sh}{\cellcolor{celda}}
+\newcommand{\VCDec}{\textsc{CV-Dec}}
+\newcommand{\AudDec}{\textsc{Aud-Dec}}
 
 % ---------- teoremas ----------
 \newtheoremstyle{plano}{8pt}{8pt}{\upshape}{}{\bfseries}{.}{ }{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
 \theoremstyle{plano}
 \newtheorem{definicion}{Definición}[section]
 \newtheorem{proposicion}{Proposición}[section]
+\newtheorem{teorema}{Teorema}[section]
 \renewcommand{\qedsymbol}{$\blacksquare$}
 
 % ---------- encabezados ----------
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{Análisis y Diseño de Algoritmos \,$\cdot$\, 2026-B}
-\rhead{Grupo 3 \,$\cdot$\, Primera entrega}
+\rhead{Grupo 3 \,$\cdot$\, Entrega final}
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -89,7 +92,7 @@
       {\scshape Universidad de Caldas}\\[2pt]
       {\small Análisis y Diseño de Algoritmos \,$\cdot$\, 2026-B}\\[26pt]
       {\fontsize{26}{33}\selectfont\bfseries Aceleración de la cadena\\bajo presupuesto}\\[8pt]
-      {\normalsize Primera entrega \,$\cdot$\, Subproyecto 3 (Grupo 3)}
+      {\normalsize Entrega final \,$\cdot$\, Subproyecto 3 (Grupo 3)}
     \end{minipage}};
 \end{tikzpicture}
 \vspace*{10.2cm}
@@ -112,7 +115,7 @@
 \section{Alcance}
 \label{sec:alcance}
 
-Este informe resuelve la primera parte del Subproyecto 3: decidir qué etapas de una cadena conviene acelerar con un presupuesto limitado. La cobertura mínima de auditoría (la segunda parte) queda fuera de esta entrega, por indicación de la profesora.
+Este informe resuelve las dos partes del Subproyecto 3. La primera decide qué etapas de una cadena conviene acelerar con un presupuesto limitado (secciones~\ref{sec:np} a~\ref{sec:evid}). La segunda, la cobertura mínima de auditoría, elige el menor número de interacciones que hay que auditar para revisar todas las categorías de riesgo (sección~\ref{sec:auditoria}). Al final se tratan dos variantes: la cobertura ponderada (Subsección~\ref{sub:ponderada}) y el presupuesto conjunto, donde un solo presupuesto paga la auditoría y la aceleración (Subsección~\ref{sub:conjunto}).
 
 El código está en el repositorio \url{https://github.com/Mandara2/ProyectoADAG3.git}.
 
@@ -785,11 +788,533 @@ E4: tabla vs.\ dos filas & $B=1000,\dots,16000$ & $n\cdot B$ & pendientes 1,10 y
 \label{fig:experimentos}
 \end{figure}
 
+
+% ======================= PARTE 2: AUDITORÍA =======================
+\section{Parte 2: cobertura mínima de auditoría}
+\label{sec:auditoria}
+
+\textbf{En palabras simples.} Cada solicitud que atraviesa el flujo puede necesitar una revisión de cumplimiento normativo a fondo, y como revisarlas todas es demasiado costoso, solo se audita un subconjunto (sección~4.1 y Definición~4.3.1 del enunciado). Cada interacción candidata, si se audita, cubre ciertas categorías de riesgo: sesgo, fuga de datos personales, fallas de formato, entre otras. La pregunta es cuál es el grupo más pequeño de interacciones que, entre todas, cubre cada categoría de riesgo al menos una vez.
+
+\subsection{Formalización}
+
+\textbf{Tamaño de la entrada.} Crecen dos cosas: $n$, el número de interacciones candidatas, y $r$, el número de categorías de riesgo. Se usan las dos porque la entrada es, para cada una de las $n$ interacciones, un subconjunto de las $r$ categorías: en el peor caso ocupa $n\cdot r$ marcas (una tabla de $n$ filas y $r$ columnas que dice si la interacción $j$ cubre la categoría $c$). Ninguna de las dos se puede dejar fija sin perder casos: con $r$ fijo el problema se vuelve fácil (hay a lo sumo $2^r$ tipos distintos de interacción), y con $n$ fijo también (hay $2^n$ grupos posibles). A diferencia de la Parte~1, aquí no hay números grandes como $B$: el tamaño cuenta objetos, no valores.
+
+\begin{definicion}[Cobertura mínima de auditoría, Definición 4.3.1 del enunciado]
+\textbf{Entrada:} un conjunto de categorías $C=\{1,\dots,r\}$ y, para cada interacción $j=1,\dots,n$, el subconjunto $\mathit{cubre}_j\subseteq C$ de categorías que cubre si se audita.\\
+\textbf{Salida:} un conjunto de interacciones $E\subseteq\{1,\dots,n\}$.\\
+\textbf{Restricción:} $\bigcup_{j\in E}\mathit{cubre}_j=C$, es decir, cada categoría queda cubierta al menos una vez.\\
+\textbf{Objetivo:} minimizar $|E|$.
+\end{definicion}
+
+\textbf{Factibilidad.} El enunciado supone que la unión de todas las interacciones cubre las $r$ categorías y exige verificarlo en $O(n\cdot r)$ antes de correr cualquier algoritmo. Si alguna categoría no la cubre nadie, no existe ninguna auditoría válida y el programa lo reporta y se detiene. El Algoritmo~\ref{alg:factibilidad} marca las categorías cubiertas: las líneas 1--2 y 6--9 hacen $O(r)$ pasos, y las líneas 3--5 recorren cada lista una vez, $\sum_j|\mathit{cubre}_j|\le n\cdot r$ pasos. Total: $O(n+r+\sum_j|\mathit{cubre}_j|)\subseteq O(n\cdot r)$.
+
+% Desde aquí los algoritmos no escriben líneas «fin» (no cuentan en el conteo).
+\algrenewcommand\algorithmicforall{\textbf{para cada}}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algtext*{EndFor}\algtext*{EndIf}\algtext*{EndWhile}
+\begin{algorithm}[h]
+\caption{\textsc{Factibilidad}$(\mathit{cubre}_1,\dots,\mathit{cubre}_n,\,r)$}
+\begin{algorithmic}[1]
+\For{$c\gets 1$ \textbf{hasta} $r$} \State $\mathit{cubierta}[c]\gets$ falso \EndFor
+\For{$j\gets 1$ \textbf{hasta} $n$}
+  \ForAll{$c\in\mathit{cubre}_j$} \State $\mathit{cubierta}[c]\gets$ verdadero \EndFor
+\EndFor
+\State $F\gets$ lista vacía
+\For{$c\gets 1$ \textbf{hasta} $r$}
+  \If{\textbf{no} $\mathit{cubierta}[c]$} \State agregar $c$ a $F$ \EndIf
+\EndFor
+\State \Return $F$ \Comment{vacía si el caso es factible}
+\end{algorithmic}
+\label{alg:factibilidad}
+\end{algorithm}
+
+\subsection{NP-dureza: reducción desde Cobertura de Vértices}
+
+El problema es el clásico \textit{Set Cover} (Cobertura de Conjuntos), cuya versión de decisión es NP-completa (Karp, 1972). El enunciado pide la reducción estándar desde Cobertura de Vértices, que también está en la lista de Karp.
+
+\textbf{Las dos versiones de decisión.}
+\begin{itemize}
+  \item \VCDec{}: dado un grafo $G=(V,E)$ y un entero $k$, ¿existe $V'\subseteq V$ con $|V'|\le k$ tal que toda arista tenga al menos un extremo en $V'$?
+  \item \AudDec{}: dadas las categorías $C$, las listas $\mathit{cubre}_j$ y un entero $k$, ¿existe una auditoría de a lo sumo $k$ interacciones que cubra todas las categorías?
+\end{itemize}
+
+\textbf{Construcción.} Dado $(G,k)$ se arma el caso de auditoría así:
+\begin{itemize}
+  \item cada arista $e\in E$ es una categoría de riesgo, así que $r=|E|$;
+  \item cada vértice $v\in V$ es una interacción, así que $n=|V|$, y cubre las aristas que tocan a $v$: $\mathit{cubre}_v=\{e\in E: v\in e\}$;
+  \item el umbral es el mismo $k$.
+\end{itemize}
+Por ejemplo, en el triángulo con vértices $a,b,c$ y aristas $ab,bc,ca$, la interacción $a$ cubre $\{ab,ca\}$, la $b$ cubre $\{ab,bc\}$ y la $c$ cubre $\{bc,ca\}$. Elegir $\{a,b\}$ cubre las tres aristas en los dos problemas.
+
+\textbf{Tiempo de la construcción.} Se recorre cada arista una vez y se agrega a las listas de sus dos extremos: $O(|V|+|E|)$ pasos, polinomial en el tamaño del grafo. Las listas resultantes suman $2|E|$ elementos.
+
+\begin{proposicion}[NP-dureza, Proposición 4.3.1 del enunciado]
+$\VCDec\le_p\AudDec$. En consecuencia, \AudDec{} es NP-difícil.
+\end{proposicion}
+\begin{proof}
+La clave es que, con esta construcción, «el vértice $v$ toca la arista $e$» y «la interacción $v$ cubre la categoría $e$» son la misma frase.
+
+$(\Rightarrow)$ \textit{Si el grafo tiene una cobertura de vértices de tamaño $\le k$, hay una auditoría de tamaño $\le k$.} Sea $V'$ la cobertura y se audita $E'=V'$. Toda arista $e=uv$ tiene un extremo en $V'$, digamos $u$, y entonces $e\in\mathit{cubre}_u$ con $u\in E'$: la categoría $e$ queda cubierta. Además $|E'|=|V'|\le k$.
+
+$(\Leftarrow)$ \textit{Si hay una auditoría de tamaño $\le k$, el grafo tiene una cobertura de vértices de tamaño $\le k$.} Sea $E'$ la auditoría y se toma $V'=E'$. Cada categoría $e=uv$ está en algún $\mathit{cubre}_w$ con $w\in E'$, y por construcción eso significa que $w$ es un extremo de $e$, o sea $w\in\{u,v\}$. Así que toda arista tiene un extremo en $V'$, y $|V'|=|E'|\le k$.
+
+Como la construcción toma tiempo $O(|V|+|E|)$, la reducción es polinomial.
+\end{proof}
+
+\textbf{Pertenencia a NP.} El certificado es la lista de interacciones elegidas. Se verifica contando que sean a lo sumo $k$ y marcando las categorías que cubren, igual que en el Algoritmo~\ref{alg:factibilidad}: $O(n\cdot r)$. Por tanto, \AudDec{} es NP-completo, y la versión de optimización (encontrar el mínimo) es NP-difícil: si se resolviera en tiempo polinomial, \AudDec{} se respondería comparando el mínimo con $k$.
+
+\textbf{Consecuencia.} Si P $\ne$ NP no hay un algoritmo exacto polinomial. Por eso se usa un algoritmo voraz con garantía de calidad (el Teorema~\ref{teo:voraz}), y el óptimo exacto solo se calcula por fuerza bruta en casos pequeños para comparar.
+
+\subsection{El algoritmo voraz y su función de eficiencia}
+
+\textbf{Idea.} Mientras falten categorías, se audita la interacción que cubre más categorías que todavía no están cubiertas. En un empate se queda la de menor índice. El Algoritmo~\ref{alg:voraz} es el que está en \texttt{src/auditoria.py}; la numeración es la de \texttt{docs/PSEUDOCODIGO.md}.
+
+\begin{algorithm}[h]
+\caption{\textsc{Voraz-Auditoría}$(\mathit{cubre}_1,\dots,\mathit{cubre}_n,\,r)$, con el caso ya factible}
+\begin{algorithmic}[1]
+\State $\mathit{faltan}\gets r$;\quad $E\gets$ lista vacía
+\For{$c\gets 1$ \textbf{hasta} $r$} \State $\mathit{falta}[c]\gets$ verdadero \EndFor
+\For{$j\gets 1$ \textbf{hasta} $n$} \State $\mathit{elegida}[j]\gets$ falso \EndFor
+\While{$\mathit{faltan}>0$}
+  \State $\mathit{mejor}\gets 0$;\quad $\mathit{mejor\_aporte}\gets 0$
+  \For{$j\gets 1$ \textbf{hasta} $n$}
+    \If{\textbf{no} $\mathit{elegida}[j]$}
+      \State $\mathit{aporte}\gets 0$
+      \ForAll{$c\in\mathit{cubre}_j$}
+        \If{$\mathit{falta}[c]$} \State $\mathit{aporte}\gets\mathit{aporte}+1$ \EndIf
+      \EndFor
+      \If{$\mathit{aporte}>\mathit{mejor\_aporte}$} \State $\mathit{mejor}\gets j$;\quad $\mathit{mejor\_aporte}\gets\mathit{aporte}$ \EndIf
+    \EndIf
+  \EndFor
+  \State $\mathit{elegida}[\mathit{mejor}]\gets$ verdadero;\quad agregar $\mathit{mejor}$ a $E$
+  \ForAll{$c\in\mathit{cubre}_{\mathit{mejor}}$}
+    \If{$\mathit{falta}[c]$} \State $\mathit{falta}[c]\gets$ falso;\quad $\mathit{faltan}\gets\mathit{faltan}-1$ \EndIf
+  \EndFor
+\EndWhile
+\State \Return $E$
+\end{algorithmic}
+\label{alg:voraz}
+\end{algorithm}
+
+\textbf{Conteo línea por línea.} Se usan las mismas reglas que en la Parte~1: cada línea ejecutada vale 1, y la condición de un ciclo que da $m$ vueltas se evalúa $m+1$ veces. Aquí no hay líneas \textbf{fin}. Seis cantidades dependen de los datos:
+\begin{itemize}
+  \item $k$: interacciones elegidas, que son las vueltas del \textbf{mientras} (línea 16);
+  \item $N$: interacciones no elegidas que se revisan, sumando todas las vueltas (línea 10);
+  \item $P$: categorías revisadas al calcular los aportes (línea 12), y $Q$: de esas, las que todavía faltaban (línea 13);
+  \item $U$: veces que cambia la mejor interacción de una vuelta (línea 15);
+  \item $S=\sum_{j\in E}|\mathit{cubre}_j|$: categorías de las interacciones elegidas (línea 18).
+\end{itemize}
+En la vuelta $t$ ($t=0,\dots,k-1$) ya hay $t$ elegidas, así que se revisan $n-t$ interacciones y
+\begin{equation}
+  N=\sum_{t=0}^{k-1}(n-t)=kn-\frac{k(k-1)}{2}.
+\end{equation}
+La línea 19 se ejecuta exactamente $r$ veces: cada categoría se tacha una sola vez y, como el caso es factible, todas se tachan.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rlr}
+\toprule
+Línea & Instrucción & Veces \\
+\midrule
+1 & $\mathit{faltan}\gets r$;\ $E\gets$ lista vacía & $1$ \\
+2 & \textbf{para} $c\gets 1$ \textbf{hasta} $r$ & $r+1$ \\
+3 & \quad$\mathit{falta}[c]\gets$ verdadero & $r$ \\
+4 & \textbf{para} $j\gets 1$ \textbf{hasta} $n$ & $n+1$ \\
+5 & \quad$\mathit{elegida}[j]\gets$ falso & $n$ \\
+6 & \textbf{mientras} $\mathit{faltan}>0$ & $k+1$ \\
+7 & \quad$\mathit{mejor}\gets 0$;\ $\mathit{mejor\_aporte}\gets 0$ & $k$ \\
+8 & \quad\textbf{para} $j\gets 1$ \textbf{hasta} $n$ & $k(n+1)$ \\
+9 & \quad\quad\textbf{si no} $\mathit{elegida}[j]$ & $kn$ \\
+10 & \quad\quad\quad$\mathit{aporte}\gets 0$ & $N$ \\
+11 & \quad\quad\quad\textbf{para cada} $c\in\mathit{cubre}_j$ & $P+N$ \\
+12 & \quad\quad\quad\quad\textbf{si} $\mathit{falta}[c]$ & $P$ \\
+13 & \quad\quad\quad\quad\quad$\mathit{aporte}\gets\mathit{aporte}+1$ & $Q$ \\
+14 & \quad\quad\quad\textbf{si} $\mathit{aporte}>\mathit{mejor\_aporte}$ & $N$ \\
+15 & \quad\quad\quad\quad$\mathit{mejor}\gets j$;\ $\mathit{mejor\_aporte}\gets\mathit{aporte}$ & $U$ \\
+16 & \quad$\mathit{elegida}[\mathit{mejor}]\gets$ verdadero;\ agregar a $E$ & $k$ \\
+17 & \quad\textbf{para cada} $c\in\mathit{cubre}_{\mathit{mejor}}$ & $S+k$ \\
+18 & \quad\quad\textbf{si} $\mathit{falta}[c]$ & $S$ \\
+19 & \quad\quad\quad$\mathit{falta}[c]\gets$ falso;\ $\mathit{faltan}\gets\mathit{faltan}-1$ & $r$ \\
+20 & \textbf{devolver} $E$ & $1$ \\
+\bottomrule
+\end{tabular}
+\caption{Veces que se ejecuta cada línea del Algoritmo~\ref{alg:voraz}.}
+\label{tab:conteo-voraz}
+\end{table}
+
+Sumando por bloques:
+\begin{align*}
+  \text{inicio (líneas 1--5):}\quad & 1+(r+1)+r+(n+1)+n=2r+2n+3,\\
+  \text{control del ciclo (líneas 6--7, 16):}\quad & (k+1)+k+k=3k+1,\\
+  \text{revisión (líneas 8--15):}\quad & k(n+1)+kn+N+(P+N)+P+Q+N+U\\
+  & \quad=2kn+k+3N+2P+Q+U,\\
+  \text{tachado (líneas 17--19):}\quad & (S+k)+S+r=r+k+2S,\\
+  \text{fin (línea 20):}\quad & 1.
+\end{align*}
+En total:
+\begin{equation}
+  T_{V}(n,r)=3r+2n+5+2kn+5k+3N+2P+Q+U+2S.
+  \label{eq:tvoraz}
+\end{equation}
+
+\textbf{Cota $O(n\cdot r\cdot\min(n,r))$.} Cada vuelta elige una interacción distinta y tacha al menos una categoría nueva (el caso es factible, así que alguna interacción aporta algo), luego $k\le\min(n,r)$. En cada vuelta se revisan a lo sumo $n$ interacciones con a lo sumo $r$ categorías cada una, así que $N\le kn$, $Q\le P\le k\,n\,r$, $U\le N$ y $S\le k\,r$. Reemplazando en~\eqref{eq:tvoraz}, todos los términos son $O(r+n+k\,n\,r)$, y con $k\le\min(n,r)$:
+\[
+  T_V(n,r)=O\bigl(n\cdot r\cdot\min(n,r)\bigr).
+\]
+Es la función del enunciado. Es una cota de peor caso: con datos aleatorios $k$ suele ser mucho menor que $\min(n,r)$, pero hay casos que la alcanzan (experimentos E6 y E6b, subsección~\ref{sub:exp-auditoria}).
+
+\textbf{Ejemplo a mano.} En el caso \texttt{auditoria\_ejemplo} ($n=5$, $r=5$, con $I_1=\{S,P,F\}$, $I_2=\{P,A\}$, $I_3=\{F,T\}$, $I_4=\{A,T\}$, $I_5=\{S\}$), en la primera vuelta los aportes son $3,2,2,2,1$ y se elige $I_1$. Faltan $A$ y $T$; en la segunda vuelta los aportes de $I_2,\dots,I_5$ son $1,1,2,0$ y se elige $I_4$. Entonces $k=2$, $N=5+4=9$, $P=10+7=17$, $Q=10+4=14$, $U=3$, $S=3+2=5$, y
+\[
+T_V=3\cdot 5+2\cdot 5+5+2\cdot 2\cdot 5+5\cdot 2+3\cdot 9+2\cdot 17+14+3+2\cdot 5=148,
+\]
+que es lo que cuenta el programa.
+
+\subsection{Cota de aproximación}
+
+\begin{teorema}[Cota del voraz, Teorema 4.3.1 del enunciado; Johnson, 1974; Chvátal, 1979]
+\label{teo:voraz}
+Sea $d=\max_j|\mathit{cubre}_j|$ el máximo de categorías que cubre una sola interacción, y sea $H(d)=1+\frac12+\dots+\frac1d$. El voraz nunca usa más de $H(d)$ veces el número mínimo de interacciones:
+\[
+  |E_{\text{voraz}}|\le H(d)\cdot|E_{\text{óptimo}}|.
+\]
+Como $d\le r$, además $H(d)\le H(r)\le\ln r+1$.
+\end{teorema}
+
+No se demuestra aquí; se cita de Johnson (1974) y Chvátal (1979). La idea de la prueba es repartir el costo: cada vez que el voraz elige una interacción que tacha $a$ categorías nuevas, se le cobra $1/a$ a cada una. El total cobrado es $|E_{\text{voraz}}|$. Dentro de las categorías de una misma interacción $J$ del óptimo, cuando faltan $m$ de ellas el voraz elige algo que tacha al menos $m$ (porque $J$ sola tacharía $m$), así que a cada una se le cobra a lo sumo $1/m$. Sumando, a las de $J$ se les cobra a lo sumo $\frac1{|J|}+\dots+\frac11=H(|J|)\le H(d)$, y como el óptimo tiene $|E_{\text{óptimo}}|$ interacciones, el total es a lo sumo $H(d)\cdot|E_{\text{óptimo}}|$.
+
+\textbf{Un caso donde el voraz no es óptimo.} En \texttt{auditoria\_voraz\_falla} hay seis categorías $S,P,F,A,T,L$ y tres interacciones: Ana $=\{S,P,F\}$, Beto $=\{A,T,L\}$ y Caro $=\{S,P,A,T\}$. Ana y Beto juntos cubren todo, así que el óptimo es 2. El voraz hace esto (Tabla~\ref{tab:abc}):
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{clcccl}
+\toprule
+Paso & Faltan & Ana & Beto & Caro & Elige \\
+\midrule
+1 & $\{S,P,F,A,T,L\}$ & 3 & 3 & \textbf{4} & Caro \\
+2 & $\{F,L\}$ & \textbf{1} & 1 & -- & Ana (empate, menor índice) \\
+3 & $\{L\}$ & -- & \textbf{1} & -- & Beto \\
+\bottomrule
+\end{tabular}
+\caption{Voraz en el caso de Ana, Beto y Caro: categorías nuevas que aportaría cada una en cada paso.}
+\label{tab:abc}
+\end{table}
+
+Caro parece la mejor al principio porque cubre 4, pero deja sueltas $F$ y $L$, que están en interacciones distintas. El voraz usa 3 y el óptimo 2: la razón es $3/2=1{,}5$. Aquí $d=4$ y $H(4)=\frac{25}{12}\approx 2{,}08$, así que se cumple $1{,}5\le H(4)$.
+
+\textbf{Fuerza bruta para el óptimo real.} Para comparar se calcula el mínimo exacto revisando los subconjuntos de interacciones por tamaño creciente: el primero que cubre todo es mínimo. En el peor caso son $2^n$ subconjuntos y revisar cada uno cuesta $O(n\cdot r)$, es decir $O(2^n\cdot n\cdot r)$; por eso solo se usa con $n\le 20$. En el programa cada interacción se guarda como una máscara de bits y la unión es un \textsc{or} de enteros.
+
+\subsection{Evidencia y validación experimental}
+\label{sub:exp-auditoria}
+
+\textbf{Casos propios.} Al correr \texttt{python src/main.py pruebas/casos/<caso>.json}, el programa muestra seis bloques: datos, factibilidad, voraz paso a paso, conteo por línea, fuerza bruta con la razón contra $H(d)$ y veredicto. El registro queda en \texttt{resultados/comprobacion/<caso>.log}. La Tabla~\ref{tab:conteo-auditoria} resume el conteo; en los tres casos factibles coinciden todas las líneas, el total y $N=kn-k(k-1)/2$. El caso \texttt{auditoria\_no\_factible} se detiene en la factibilidad e informa que nadie cubre la categoría $T$.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}>{\ttfamily}lrrrrrrrrrrc@{}}
+\toprule
+\normalfont Caso & $n$ & $r$ & $k$ & $N$ & $P$ & $Q$ & $U$ & $S$ & Contado & Fórmula & Voraz / óptimo \\
+\midrule
+auditoria\_ejemplo & 5 & 5 & 2 & 9 & 17 & 14 & 3 & 5 & 148 & 148 & 2 / 2 \\
+auditoria\_voraz\_falla & 3 & 6 & 3 & 6 & 19 & 13 & 4 & 10 & 155 & 155 & 3 / 2 \\
+auditoria\_borde\_una\_cubre\_todo & 3 & 5 & 1 & 3 & 9 & 9 & 2 & 5 & 85 & 85 & 1 / 1 \\
+\bottomrule
+\end{tabular}
+\caption{Operaciones contadas en los casos de auditoría, comparadas con la ecuación~\eqref{eq:tvoraz}.}
+\label{tab:conteo-auditoria}
+\end{table}
+
+\textbf{Cómo se midió.} Con \texttt{python src/experimentos.py --parte2} (E6b también se puede correr sola con \texttt{--e6b}) y las mismas reglas de la Parte~1: semillas fijas, casos generados antes de medir, recolector de basura desactivado, 1 calentamiento y 7 repeticiones con mediana, mínimo y máximo. Cada interacción cubre entre 1 y $\max(1,\lfloor r/5\rfloor)$ categorías al azar, y si alguna categoría queda sin cubrir se le agrega a una interacción al azar para que el caso sea factible. Se mide el voraz sin guardar la traza.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ & $r$ & $k$ & Mediana (s) & Tiempo$/(n\,r\min(n,r))$ (ns) & Operaciones contadas & ns por operación \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{E5: $r=50$ fijo}} \\
+200 & 50 & 7 & 0,000240 & 0,48 & 26\,870 & 8,92 \\
+400 & 50 & 7 & 0,000472 & 0,47 & 54\,035 & 8,74 \\
+800 & 50 & 8 & 0,001065 & 0,53 & 118\,689 & 8,97 \\
+1600 & 50 & 7 & 0,001661 & 0,42 & 208\,569 & 7,96 \\
+3200 & 50 & 7 & 0,003387 & 0,42 & 420\,515 & 8,05 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{E6: $n=500$ fijo}} \\
+500 & 25 & 6 & 0,000325 & 1,04 & 39\,371 & 8,25 \\
+500 & 50 & 8 & 0,000639 & 0,51 & 73\,883 & 8,65 \\
+500 & 100 & 10 & 0,001075 & 0,22 & 146\,091 & 7,36 \\
+500 & 200 & 12 & 0,002283 & 0,11 & 316\,807 & 7,20 \\
+500 & 400 & 15 & 0,004738 & 0,06 & 659\,359 & 7,19 \\
+\bottomrule
+\end{tabular}
+\caption{E5 y E6: tiempo del voraz. En los diez tamaños las operaciones contadas son exactamente las de la ecuación~\eqref{eq:tvoraz}.}
+\label{tab:e5e6}
+\end{table}
+
+\textbf{E5: tiempo contra $n$.} Con $r=50$, el tiempo pasa de 0,000240~s a 0,003387~s cuando $n$ va de 200 a 3200, y la pendiente log-log es 0,95: crece de forma casi lineal en $n$. Como $\min(n,r)=50$ es fijo, la función teórica también es lineal en $n$, y el cociente se mantiene entre 0,42 y 0,53~ns. El número de elecciones se queda en $k=7$ u 8.
+
+\textbf{E6: tiempo contra $r$.} Con $n=500$, la función teórica $n\cdot r\cdot\min(n,r)=500\,r^2$ crece con $r^2$, pero el tiempo medido crece casi linealmente (pendiente 0,96) y el cociente baja de 1,04 a 0,06~ns. No es un error: la cota supone el peor caso, $k=\min(n,r)$ elecciones, y aquí el voraz necesita solo entre 6 y 15. El tiempo dividido entre las operaciones contadas se mantiene entre 7,2 y 9,0~ns en E5 y E6, así que la ecuación~\eqref{eq:tvoraz} sí describe el trabajo real; lo que es holgado es la cota $O(n\cdot r\cdot\min(n,r))$ para estos casos.
+
+\textbf{E6b: el peor caso.} Para ver que la cota sí se alcanza se construyó una familia sin azar, con $n=500$ y los mismos valores de $r$. Las categorías se parten en $C_1$, con $a=r-\lfloor r/2\rfloor$ categorías, y $C_2$, con $\lfloor r/2\rfloor$. La interacción 1 cubre todo $C_1$; cada una de las demás cubre $a-1$ categorías de $C_1$ y una de $C_2$. En la primera vuelta todas aportan $a$ y gana la 1 por menor índice; después cada vuelta tacha exactamente una categoría de $C_2$. Así el voraz hace $k=\lfloor r/2\rfloor+1$ elecciones y en cada una revisa interacciones de unas $r/2$ categorías, de modo que $P\approx k\,n\,r/2=\Theta(n\cdot r^2)$. No se puede pedir a la vez $k=r$ y trabajo máximo: en la primera vuelta faltan todas las categorías, así que, para tachar solo una por vuelta, todas las interacciones tendrían que cubrir una sola ($d=1$) y el trabajo sería apenas $\Theta(n\cdot r)$; el producto $k\cdot d$ es máximo con $k\approx d\approx r/2$.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$r$ & $k$ & Mediana (s) & Tiempo$/(n\,r\min(n,r))$ (ns) & Operaciones contadas & Operaciones$/(n\,r\min(n,r))$ \\
+\midrule
+25 & 13 & 0,001284 & 4,11 & 210\,460 & 0,67 \\
+50 & 26 & 0,004497 & 3,60 & 719\,361 & 0,58 \\
+100 & 51 & 0,013801 & 2,76 & 2\,590\,586 & 0,52 \\
+200 & 101 & 0,046248 & 2,31 & 9\,424\,911 & 0,47 \\
+400 & 201 & 0,158476 & 1,98 & 32\,831\,161 & 0,41 \\
+\bottomrule
+\end{tabular}
+\caption{E6b: voraz en la familia de peor caso, $n=500$. En los cinco tamaños las operaciones contadas son exactamente las de la ecuación~\eqref{eq:tvoraz}.}
+\label{tab:e6b}
+\end{table}
+
+$n\cdot r\cdot\min(n,r)$ es la cota del peor caso. En E6, con datos aleatorios, el tiempo queda muy por debajo porque $k$ es pequeño (de 6 a 15) y las operaciones divididas entre $n\cdot r\cdot\min(n,r)$ bajan de 0,13 a 0,008. En E6b, en cambio, ese cociente se queda entre 0,41 y 0,67 y el tiempo pasa de 0,0013~s a 0,158~s (pendiente log-log 1,73, contra 0,96 en E6): el voraz alcanza el orden de la cota. El cociente baja algo con $r$ porque $N=kn-k(k-1)/2$ resta más cuando $k$ se acerca a $n$, y porque con $r$ pequeño pesan los términos de orden menor (Figura~\ref{fig:auditoria}b).
+
+\textbf{E7: calidad del voraz.} Se generaron 300 casos con $4\le n\le 18$ y $4\le r\le 12$, y se comparó el voraz con el óptimo de la fuerza bruta. El voraz encontró el óptimo en 254 casos; en los otros 46 usó más interacciones, con razones entre 1,14 y 1,5. Los 300 casos cumplen razón $\le H(d)$, y en todos el voraz dio una cobertura válida. En 4 casos con $d=2$ la razón fue exactamente $1{,}5=H(2)$: la cota se alcanza, no es solo teórica (Figura~\ref{fig:auditoria}c).
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{@{}cc@{}}
+\includegraphics[width=0.48\textwidth]{E5_operaciones.png} &
+\includegraphics[width=0.48\textwidth]{E6b_cociente.png} \\
+\small (a) E5: operaciones contadas y fórmula & \small (b) E6 y E6b: tiempo / $(n\cdot r\cdot\min(n,r))$ \\[6pt]
+\multicolumn{2}{c}{\includegraphics[width=0.9\textwidth]{E7_razon.png}} \\
+\multicolumn{2}{c}{\small (c) E7: histograma de la razón voraz/óptimo y razón contra $H(d)$} \\
+\end{tabular}
+\caption{Validación experimental de la Parte~2. Las demás gráficas (tiempo, cociente, log-log y operaciones de E5, E6 y E6b) están en \texttt{figuras/}.}
+\label{fig:auditoria}
+\end{figure}
+
+\subsection{Variante: cobertura ponderada}
+\label{sub:ponderada}
+
+\textbf{En palabras simples.} Auditar no cuesta lo mismo en todas las interacciones: auditar la interacción $j$ tiene un costo $a_j\ge 0$, por ejemplo según su longitud (enunciado, sección~4.4, variante~1). Ahora lo que se minimiza ya no es cuántas interacciones se auditan, sino cuánto cuesta en total auditarlas.
+
+\textbf{Formalización.} Misma entrada que la Definición de la Parte~2 más los costos $a_1,\dots,a_n$ (enteros $\ge 0$). Se busca $E$ con $\bigcup_{j\in E}\mathit{cubre}_j=C$ que minimice $\sum_{j\in E}a_j$. Con todos los costos iguales a 1 es el problema anterior, así que la variante es al menos igual de difícil: también es NP-difícil.
+
+\textbf{El voraz ponderado.} En cada vuelta se audita la interacción que cubre categorías nuevas al menor costo por categoría, es decir, la de menor $a_j/\mathit{nuevas}_j$. Es el Algoritmo~\ref{alg:voraz} con una sola línea distinta, la 14 (con $\mathit{aporte}=\mathit{nuevas}$ y $\mathit{mejor\_aporte}=\mathit{maxNuevas}$):
+\begin{center}
+\begin{tabular}{rl}
+14 & \textbf{si} $\mathit{nuevas}>0$ \textbf{y} $\bigl(\mathit{mejor}=0$ \textbf{o}\\
+   & \quad $a_j\cdot\mathit{maxNuevas}<a_{\mathit{mejor}}\cdot\mathit{nuevas}\bigr)$ \textbf{entonces}\\
+15 & \quad $\mathit{mejor}\gets j$;\quad $\mathit{maxNuevas}\gets\mathit{nuevas}$
+\end{tabular}
+\end{center}
+La comparación
+\begin{equation}
+  \frac{a_j}{\mathit{nuevas}}<\frac{a_{\mathit{mejor}}}{\mathit{maxNuevas}}
+  \iff
+  a_j\cdot\mathit{maxNuevas}<a_{\mathit{mejor}}\cdot\mathit{nuevas}
+\end{equation}
+se hace con productos cruzados (las dos cantidades de categorías son positivas), así que no hay decimales ni errores de redondeo. La condición $\mathit{nuevas}>0$ descarta las interacciones que ya no aportan nada (su razón sería infinita), y como la desigualdad es estricta, en un empate se queda la de menor índice. Al final el costo total es $\sum_{j\in E}a_j$. El código es \texttt{voraz\_ponderado} en \texttt{src/auditoria.py}, y el pseudocódigo completo está en las secciones~6 y~7 de \texttt{docs/PSEUDOCODIGO.md}.
+
+\textbf{Función de eficiencia.} La línea 14 se sigue ejecutando una vez por cada interacción revisada y en tiempo constante (dos multiplicaciones y una comparación), así que la Tabla~\ref{tab:conteo-voraz} no cambia y el conteo es el mismo de la ecuación~\eqref{eq:tvoraz}:
+\[
+T_{VP}(n,r)=3r+2n+5+2kn+5k+3N+2P+Q+U+2S,\qquad N=kn-\frac{k(k-1)}{2}.
+\]
+Lo que cambia son los valores de $k,N,P,Q,U,S$ en cada caso, no la fórmula. La cota también se mantiene: cada vuelta elige una interacción distinta y, por la condición $\mathit{nuevas}>0$, tacha al menos una categoría nueva, así que $k\le\min(n,r)$; cada vuelta revisa a lo sumo $n$ interacciones con a lo sumo $r$ categorías, $O(n\cdot r)$. En total,
+\[
+T_{VP}(n,r)=O\bigl(n\cdot r\cdot\min(n,r)\bigr).
+\]
+
+\begin{teorema}[Cota del voraz ponderado; Chvátal, 1979]
+Con $d=\max_j|\mathit{cubre}_j|$, el voraz ponderado cumple
+\[
+  \text{costo}(E_{\text{voraz}})\le H(d)\cdot\text{costo}(E_{\text{óptimo}}).
+\]
+\end{teorema}
+No se demuestra aquí; se cita de Chvátal (1979). La idea es la misma del Teorema~\ref{teo:voraz}, pero en lugar de cobrar $1/a$ a cada categoría nueva se le cobra $a_j/\mathit{nuevas}_j$, el costo por categoría de la interacción elegida. Dentro de una interacción $J$ del óptimo, cuando faltan $m$ de sus categorías, $J$ sola las cubriría a $a_J/m$ cada una, así que el voraz cobra a lo sumo eso; sumando, a las categorías de $J$ se les cobra a lo sumo $a_J\,H(|J|)\le a_J\,H(d)$.
+
+\textbf{Óptimo real por fuerza bruta.} A diferencia del caso sin costos, no basta con parar en el primer subconjunto que cubre: uno más grande puede ser más barato. Por eso se revisan los $2^n$ subconjuntos y se queda el más barato que cubre todo; entre dos del mismo costo, el de menos interacciones (sección~7 de \texttt{docs/PSEUDOCODIGO.md}). El pseudocódigo, tal como está escrito, revisa cada subconjunto por separado: armar su unión y sumar su costo toma $O(n\cdot r)$, así que cuesta $O(2^n\cdot n\cdot r)$. El programa lo baja a $O(2^n)$ pasos, con $O(2^n)$ de memoria: recorre los subconjuntos en orden de máscara y calcula la unión y el costo de cada uno a partir del mismo subconjunto sin su interacción de menor índice, que ya se calculó antes, con un \textsc{or} y una suma. Solo se usa con $n\le 20$.
+
+\textbf{Ejemplo 1: los costos cambian la respuesta.} En \texttt{ponderada\_ejemplo} se usan las interacciones de \texttt{auditoria\_ejemplo} con costos $I_1=6$, $I_2=2$, $I_3=2$, $I_4=5$ e $I_5=1$. Sin costos el voraz elige $I_1$ e $I_4$, que costarían $11$. Con costos (Tabla~\ref{tab:pond-ej}):
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{clcccccl}
+\toprule
+Paso & Faltan & $I_1$ & $I_2$ & $I_3$ & $I_4$ & $I_5$ & Elige \\
+\midrule
+1 & $\{S,P,F,A,T\}$ & 6/3 & \textbf{2/2} & 2/2 & 5/2 & 1/1 & $I_2$ (empate, menor índice) \\
+2 & $\{S,F,T\}$ & 6/2 & -- & \textbf{2/2} & 5/1 & 1/1 & $I_3$ (empate, menor índice) \\
+3 & $\{S\}$ & 6/1 & -- & -- & -- & \textbf{1/1} & $I_5$ \\
+\bottomrule
+\end{tabular}
+\caption{Voraz ponderado en \texttt{ponderada\_ejemplo}: costo/categorías nuevas de cada candidata ($-$ = ya elegida; $I_4$ no aporta nada en el paso 3).}
+\label{tab:pond-ej}
+\end{table}
+
+El voraz ponderado elige $I_2,I_3,I_5$ con costo $5$, que es el óptimo de la fuerza bruta. Usa tres interacciones en lugar de dos, pero cuesta menos de la mitad que la solución sin costos. El conteo da $k=3$, $N=12$, $P=24$, $Q=18$, $U=6$, $S=5$ y un total de $193$, igual a la fórmula.
+
+\textbf{Ejemplo 2: el voraz ponderado no es óptimo.} En \texttt{ponderada\_voraz\_falla} hay cuatro categorías $S,P,F,A$ y tres interacciones: $X=\{S,P,F,A\}$ con costo 44, $Y=\{S,P,F\}$ con costo 30 y $W=\{A\}$ con costo 15. En el primer paso las razones son $44/4=11$, $30/3=10$ y $15/1=15$, y gana $Y$. Solo falta $A$: $X$ cuesta 44 por esa categoría y $W$ cuesta 15, así que gana $W$. El voraz paga $30+15=45$, pero auditar solo $X$ cuesta 44. La razón es $45/44\approx 1{,}023$, con $d=4$ y $H(4)\approx 2{,}08$: se cumple la cota. El conteo da $k=2$, $N=5$, $P=13$, $Q=10$, $U=4$, $S=4$ y un total de $108$, igual a la fórmula.
+
+\textbf{E8: validación experimental.} Con \texttt{python src/experimentos.py --parte2} (o solo esta parte con \texttt{--e8}) y las mismas reglas de medición, se generaron casos como los de E5 con costos al azar entre 1 y 100.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $k$ & Mediana (s) & Tiempo$/(n\,r\min(n,r))$ (ns) & Operaciones contadas & ns por operación \\
+\midrule
+200 & 12 & 0,000467 & 0,93 & 42\,432 & 11,01 \\
+400 & 14 & 0,001071 & 1,07 & 99\,830 & 10,73 \\
+800 & 13 & 0,002015 & 1,01 & 190\,247 & 10,59 \\
+1600 & 14 & 0,004554 & 1,14 & 404\,575 & 11,26 \\
+3200 & 12 & 0,007984 & 1,00 & 696\,840 & 11,46 \\
+\bottomrule
+\end{tabular}
+\caption{E8: tiempo del voraz ponderado con $r=50$. En los cinco tamaños las operaciones contadas son exactamente las de la ecuación~\eqref{eq:tvoraz}.}
+\label{tab:e8}
+\end{table}
+
+Con $r=50$ fijo, el tiempo crece linealmente con $n$ (pendiente log-log 1,03) y el cociente con $n\cdot r\cdot\min(n,r)$ se mantiene entre 0,93 y 1,14~ns. Comparado con E5, el voraz ponderado hace más elecciones (de 12 a 14 contra 7 u 8), porque a veces le conviene una interacción barata que cubre poco, y cada operación cuesta algo más (10,6 a 11,5~ns contra 8,0 a 9,0~ns) por las multiplicaciones de la línea 14.
+
+Para la calidad se generaron 300 casos con $4\le n\le 18$, $4\le r\le 12$ y costos entre 1 y 20, y se comparó con el costo óptimo de la fuerza bruta. El voraz ponderado encontró el costo óptimo en 174 casos; en los otros 126 la razón estuvo entre 1,016 y 1,522. Los 300 cumplen razón $\le H(d)$ y en todos el voraz dio una cobertura válida; el caso más cercano a su cota quedó 0,20 por debajo. Con costos el voraz falla más seguido que sin costos (126 contra 46 de 300 en E7), pero sigue lejos de la cota (Figura~\ref{fig:e8}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{E8_razon.png}
+\caption{E8: histograma de la razón costo(voraz)/costo(óptimo) en 300 casos y razón contra la cota $H(d)$. Las gráficas de tiempo, cociente, log-log y operaciones de E8 están en \texttt{figuras/}.}
+\label{fig:e8}
+\end{figure}
+
+\subsection{Variante: presupuesto conjunto}
+\label{sub:conjunto}
+
+\textbf{En palabras simples.} Ahora no hay un presupuesto para acelerar y otro para auditar, sino uno solo, $B$, para las dos cosas (enunciado, sección~4.4, viñeta~2). La auditoría es obligatoria: hay que cubrir todas las categorías. Lo que sobra después de auditar se usa para acelerar etapas. Entonces, mientras menos cueste la auditoría, más dinero queda para acelerar y más corta queda la cadena.
+
+\textbf{Formalización.} En esta subsección $n$ es el número de etapas (como en la Parte~1) y $m$ el de interacciones, cada una con costo $a_j\ge 0$; $r$ es el número de categorías y $d=\max_j|\mathit{cubre}_j|$. Se buscan una auditoría $X\subseteq\{1,\dots,m\}$ y un conjunto de etapas aceleradas $A\subseteq\{1,\dots,n\}$ tales que
+\[
+  \bigcup_{j\in X}\mathit{cubre}_j=C,\qquad \sum_{j\in X}a_j+\sum_{i\in A}c_i\le B,
+\]
+que minimicen la duración $\sum_i t_i-\sum_{i\in A}d_i$, es decir, que maximicen la reducción $\sum_{i\in A}d_i$. Si ninguna auditoría cabe en $B$, el caso es \emph{infactible}. Sea $a^*$ el costo mínimo de una auditoría que cubre todo (la cobertura ponderada de la Subsección~\ref{sub:ponderada}). El problema contiene a la cobertura ponderada (con $n=0$, decidir si es factible es decidir si $a^*\le B$) y a la aceleración (con $m=0$ y $C=\emptyset$), así que es NP-difícil.
+
+\textbf{La solución exacta.} Primero se calcula $a^*$ por fuerza bruta ponderada; si $a^*>B$ el caso es infactible. Si no, se llena la tabla del Algoritmo~\ref{alg:acel-dp} \emph{una sola vez} con presupuesto $B$ y se reconstruye desde la columna $B-a^*$ (Algoritmo~\ref{alg:comb-exacta}). Basta una tabla porque $\DP{i}{b}$ es la mejor reducción con las primeras $i$ etapas gastando \emph{como máximo} $b$, y la casilla $(i,b)$ solo usa casillas $(i-1,b')$ con $b'\le b$: la tabla llenada con $B$ contiene la respuesta para todos los presupuestos $0,\dots,B$, y reconstruir desde la columna $b$ da la solución para ese $b$. El código es \texttt{combinada\_exacta} en \texttt{src/combinado.py} (sección~8 de \texttt{docs/PSEUDOCODIGO.md}).
+
+\begin{algorithm}[h]
+\caption{\textsc{Combinada-Exacta}$(t,c,d,B,n,\mathit{cubre},a,r)$}
+\begin{algorithmic}[1]
+\State $X^*\gets$ \textsc{Auditoría-Ponderada-FB}$(\mathit{cubre},a,r)$
+\If{$X^*=$ ninguno} \State \Return ``infactible: hay categorías sin cubrir'' \EndIf
+\State $a^*\gets\sum_{j\in X^*}a_j$
+\If{$a^*>B$} \State \Return ``infactible: la auditoría mínima no cabe en $B$'' \EndIf
+\State llenar $\mathrm{DP}$ con las líneas 1--11 del Algoritmo~\ref{alg:acel-dp}, con presupuesto $B$
+\State $b\gets B-a^*$;\quad $A\gets\emptyset$
+\For{$i\gets n$ \textbf{hasta} $1$ \textbf{descendiendo}}
+  \If{$\DP{i}{b}\ne\DP{i-1}{b}$} \State $A\gets A\cup\{i\}$;\quad $b\gets b-c_i$ \EndIf
+\EndFor
+\State \Return $\bigl(X^*,\ A,\ \sum_i t_i-\DP{n}{B-a^*}\bigr)$
+\end{algorithmic}
+\label{alg:comb-exacta}
+\end{algorithm}
+
+\textsc{Combinada-Voraz} es el mismo algoritmo con la línea~1 cambiada por el voraz ponderado (precedido de la factibilidad para la línea~2). Su costo se llama $a_v$; si $a_v>B$ devuelve ``infactible con el voraz'', y si no reconstruye desde la columna $B-a_v$ de la \emph{misma} tabla.
+
+\begin{proposicion}
+$\DP{n}{b}$ no decrece en $b$, y \textsc{Combinada-Exacta} da la máxima reducción posible.
+\end{proposicion}
+\begin{proof}
+\emph{No decrece.} Por inducción en $i$. Para $i=0$ la fila es toda $0$. Si la fila $i-1$ no decrece, entonces $\DP{i-1}{b}\le\DP{i-1}{b+1}$ y, si $c_i\le b$, también $\DP{i-1}{b-c_i}+d_i\le\DP{i-1}{b+1-c_i}+d_i$ (y $c_i\le b+1$); así cada término del máximo que define $\DP{i}{b}$ está acotado por un término del máximo que define $\DP{i}{b+1}$. Dicho de otra forma: con más presupuesto el conjunto de selecciones posibles solo crece.
+
+\emph{Es óptima.} Sea $(X,A)$ cualquier solución factible. Como $X$ cubre todo, $\sum_{j\in X}a_j\ge a^*$, así que $\sum_{i\in A}c_i\le B-\sum_{j\in X}a_j\le B-a^*$. Entonces la reducción de $A$ es a lo sumo $\DP{n}{B-\sum_{j\in X}a_j}\le\DP{n}{B-a^*}$, por la definición de la tabla y porque no decrece. La solución $(X^*,A)$ del Algoritmo~\ref{alg:comb-exacta} cubre todo, gasta $a^*+\sum_{i\in A}c_i\le a^*+(B-a^*)=B$ y logra exactamente $\DP{n}{B-a^*}$. Si $a^*>B$, ninguna auditoría cabe y el caso es infactible.
+\end{proof}
+
+\textbf{Cuánto puede perder el voraz.} Por la cota de Chvátal, $a_v\le H(d)\,a^*$; como $a_v$ es entero, $a_v\le\lfloor H(d)\,a^*\rfloor$. Si el voraz cabe en $B$, se tiene $a_v\le\mathit{tope}:=\min\bigl(B,\lfloor H(d)\,a^*\rfloor\bigr)$, y como $\DP{n}{\cdot}$ no decrece,
+\[
+  0\ \le\ \underbrace{\DP{n}{B-a^*}-\DP{n}{B-a_v}}_{\text{pérdida real}}
+  \ \le\ \underbrace{\DP{n}{B-a^*}-\DP{n}{B-\mathit{tope}}}_{\text{pérdida máxima teórica}}.
+\]
+Las dos cantidades se leen de la última fila de la tabla, que ya está llena: no hace falta resolver otra mochila por cada presupuesto. (Si $\lfloor H(d)\,a^*\rfloor>B$, el voraz podría incluso no caber, y la cota teórica queda en $\DP{n}{B-a^*}-\DP{n}{0}$, casi toda la reducción.)
+
+\textbf{Costos.} La exacta cuesta $O(2^m+m\cdot r)$ de la fuerza bruta ponderada, $O(n\cdot B)$ de la tabla y $O(n)$ de la reconstrucción: $O(2^m+m\cdot r+n\cdot B)$, con $O(2^m+n\cdot B)$ de memoria, solo con $m\le 20$. La voraz cuesta $O(m\cdot r\cdot\min(m,r))$ del voraz ponderado más lo mismo de la tabla: $O(m\cdot r\cdot\min(m,r)+n\cdot B)$, polinomial en $m$ y pseudo-polinomial en $B$ como la Parte~1. La pérdida cuesta $O(d)$ para $H(d)$ y $O(1)$ para leer la fila. Cuando las dos se calculan juntas (\texttt{comparar}), la tabla se llena una sola vez para las dos.
+
+\textbf{Ejemplo con pérdida.} En \texttt{combinado\_con\_perdida} las etapas son $(t,c,d)=(10,6,6)$, $(8,5,4)$ y $(7,1,1)$, con duración 25, y la auditoría es la de \texttt{ponderada\_voraz\_falla} ($a^*=44$ auditando $X$; el voraz audita $Y,W$ con $a_v=45$), con $B=50$. La última fila de la tabla, para $b=0,\dots,11$, es $0,1,1,1,1,4,6,7,7,7,7,10$, y desde $b=12$ vale 11. La exacta acelera con $B-a^*=6$: reconstruye desde $\DP{3}{6}=6$, acelera la etapa~1 y la duración baja de 25 a 19. La voraz acelera con $B-a_v=5$: $\DP{3}{5}=4$, acelera la etapa~2 y la duración queda en 21. Una sola unidad de más en la auditoría cuesta $2$ unidades de reducción, porque la fila salta de 4 a 6 justo entre $b=5$ y $b=6$. La cota teórica: $d=4$, $H(4)=25/12$, $\lfloor 25/12\cdot 44\rfloor=91>50$, así que $\mathit{tope}=50$ y la pérdida máxima teórica es $\DP{3}{6}-\DP{3}{0}=6$. En \texttt{combinado\_sin\_perdida} (auditoría de \texttt{ponderada\_ejemplo}, $B=15$) las dos auditorías cuestan 5, las dos aceleran $\{1,3\}$ (duración 18) y la pérdida es 0 (máximo teórico 1). En \texttt{combinado\_infactible} ($B=40<44$) el programa responde ``infactible''. En los tres casos la fuerza bruta conjunta, que prueba todas las coberturas (no solo la más barata) con todos los subconjuntos de etapas que caben con ellas, da la misma reducción que la exacta; lo mismo en 200 casos aleatorios pequeños de las pruebas.
+
+\textbf{E9: pérdida real contra pérdida máxima teórica.} Con \texttt{python src/experimentos.py --variantes} se generaron 200 casos por cada $n\in\{5,10,20,40,80,160\}$: entre 6 y 14 interacciones con costos de 1 a 30, entre 4 y 10 categorías, etapas como en E1 con $c_i\le 30$ y $B=a_v+\lfloor\sum c_i/2\rfloor$, para que el voraz siempre quepa. En los 1200 casos la pérdida real quedó entre $0$ y la máxima teórica y $\DP{n}{\cdot}$ no decreció (Tabla~\ref{tab:e9}).
+
+\begin{table}[h]
+\centering\scriptsize
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$n$ & $a_v{>}a^*$ & Pérd.${>}0$ & Pérd.\ prom. & Pérd.\ máx. & Teór.\ prom. & Teór.\ máx. & Pérd./red. \\
+\midrule
+5 & 97 & 40 & 2,83 & 47 & 63,81 & 200 & 2,35\,\% \\
+10 & 80 & 39 & 1,75 & 35 & 57,19 & 263 & 0,82\,\% \\
+20 & 95 & 62 & 2,43 & 29 & 48,21 & 348 & 0,53\,\% \\
+40 & 93 & 80 & 2,72 & 27 & 40,49 & 204 & 0,31\,\% \\
+80 & 92 & 86 & 2,65 & 23 & 36,71 & 157 & 0,15\,\% \\
+160 & 101 & 97 & 2,67 & 26 & 34,91 & 136 & 0,07\,\% \\
+\bottomrule
+\end{tabular}
+\caption{E9: 200 casos por fila. «$a_v>a^*$» y «Pérd.~$>0$» cuentan casos; «Pérd.» es la pérdida real y «Teór.» la pérdida máxima teórica, en promedio (prom.) y máximo (máx.); «Pérd./red.» es el promedio de la pérdida real dividida entre la reducción de la exacta.}
+\label{tab:e9}
+\end{table}
+
+El voraz audita más caro que el óptimo en 558 de los 1200 casos (en promedio 5,3 de más, como mucho 27), pero eso solo se convierte en pérdida de reducción en 404: si la última fila es plana entre $B-a_v$ y $B-a^*$, pagar de más no cambia nada. Con $n$ grande la fila tiene escalones casi en cada columna, y por eso la fracción de casos con pérdida sube de 40 a 97 de 200, mientras que la pérdida promedio se mantiene entre 1,75 y 2,83 unidades y, comparada con la reducción total (que crece con $n$, de 98 en promedio con $n=5$ a 3545 con $n=160$), baja de 2,35\,\% a 0,07\,\%. La cota teórica es holgada: en los casos con pérdida, la real fue en promedio el 21\,\% de la máxima teórica, y solo en 6 de los 404 la alcanzó; en 76 casos $\lfloor H(d)\,a^*\rfloor$ pasó de $B$ y el tope fue $B$ completo (Figura~\ref{fig:conjunto}).
+
+\textbf{E9b: cuando el voraz ni siquiera cabe.} En E9 el presupuesto siempre alcanzaba para el voraz. Como complemento (\texttt{--e9b}), para los mismos $n$ se generaron 200 casos más; en los que $a_v>a^*$ se tomó $B$ al azar entre $a^*$ y $a_v-1$, y los que tenían $a_v=a^*$ se saltaron. Por construcción la exacta debe caber y el voraz no; la corrida lo confirma en los 538 casos usados (Tabla~\ref{tab:e9b}). En esos casos la pérdida es toda la reducción de la exacta, porque con el voraz no queda una solución válida. A la exacta le sobra poco para acelerar ($B-a^*$ fue 2,26 en promedio, frente a $a_v-a^*=5{,}17$), y en 271 de los 538 casos no le alcanzó para acelerar ninguna etapa.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & Usados (de 200) & Exacta cabe y voraz infactible & Reducción exacta prom. & Reducción exacta máx. \\
+\midrule
+5 & 102 & 102 & 7,92 & 78 \\
+10 & 87 & 87 & 14,97 & 91 \\
+20 & 84 & 84 & 20,07 & 159 \\
+40 & 91 & 91 & 35,87 & 177 \\
+80 & 83 & 83 & 70,12 & 284 \\
+160 & 91 & 91 & 79,09 & 461 \\
+\bottomrule
+\end{tabular}
+\caption{E9b: $B$ al azar entre $a^*$ y $a_v-1$. «Usados» son los casos con $a_v>a^*$; los demás se saltaron.}
+\label{tab:e9b}
+\end{table}
+
+\textbf{E10: tiempo de \textsc{Combinada-Voraz}.} Con $n$ etapas y $n$ interacciones, $r=50$, $c_i\le 20$ y costos de auditoría hasta 100 (Tabla~\ref{tab:e10}). Se divide el tiempo entre las líneas que cuentan los contadores ya validados: $T(n,B)$ de la ecuación~\eqref{eq:tdp} más $T_{VP}$ del voraz ponderado.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n=m$ & $B$ & $k$ & Mediana (s) & Líneas de la DP & Líneas del voraz & ns por línea \\
+\midrule
+100 & 769 & 14 & 0,006359 & 285\,574 & 23\,717 & 20,56 \\
+200 & 1159 & 17 & 0,019122 & 846\,830 & 58\,515 & 21,12 \\
+400 & 2179 & 15 & 0,076628 & 3\,150\,925 & 109\,933 & 23,50 \\
+800 & 4286 & 14 & 0,315254 & 12\,361\,264 & 200\,806 & 25,10 \\
+1600 & 8422 & 14 & 1,265508 & 48\,533\,224 & 397\,594 & 25,86 \\
+\bottomrule
+\end{tabular}
+\caption{E10: tiempo de \texttt{combinada\_voraz}; $k$ = interacciones que elige el voraz.}
+\label{tab:e10}
+\end{table}
+
+Como $B$ crece proporcional a $n$, la tabla tiene del orden de $n^2$ casillas y domina: la pendiente log-log del tiempo es 1,93, cerca de 2. El voraz aporta menos del 8\,\% de las líneas (y menos del 1\,\% con $n=1600$), porque elige solo 14 a 17 interacciones, muy por debajo de $\min(m,r)=50$. El tiempo por línea se mantiene entre 20,6 y 25,9~ns; sube un poco con $n$, probablemente porque una tabla más grande hace más lento el acceso a memoria.
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.48\textwidth]{E9_perdida.png} &
+\includegraphics[width=0.48\textwidth]{E10_cociente.png} \\
+\end{tabular}
+\caption{Izquierda, E9: pérdida real y máxima teórica (promedio y máximo de 200 casos) contra $n$. Derecha, E10: tiempo de \texttt{combinada\_voraz} entre las líneas contadas. Las gráficas de tiempo y log-log de E10 están en \texttt{figuras/}.}
+\label{fig:conjunto}
+\end{figure}
+
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}
 \begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=4pt]
   \item Bellman, R. (1957). \textit{Dynamic Programming}. Princeton University Press.
+  \item Chvátal, V. (1979). A greedy heuristic for the set-covering problem. \textit{Mathematics of Operations Research}, 4(3), 233--235.
   \item Cook, S. A. (1971). The complexity of theorem-proving procedures. En \textit{Proceedings of the Third Annual ACM Symposium on Theory of Computing} (pp. 151--158).
+  \item Johnson, D. S. (1974). Approximation algorithms for combinatorial problems. \textit{Journal of Computer and System Sciences}, 9(3), 256--278.
   \item Karp, R. M. (1972). Reducibility among combinatorial problems. En \textit{Complexity of Computer Computations} (pp. 85--103). Plenum Press.
   \item \textit{Proyecto Semestral, Análisis y Diseño de Algoritmos, 2026-B}. Universidad de Caldas.
   \item \textit{Guía de requisitos, primera entrega, ADAG 2026-B}.

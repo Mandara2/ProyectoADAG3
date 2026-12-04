@@ -1,0 +1,69 @@
+{
+  "id": "ponderada_ejemplo",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ],
+      "costo": 6
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "P",
+        "A"
+      ],
+      "costo": 2
+    },
+    {
+      "id": "I3",
+      "cubre": [
+        "F",
+        "T"
+      ],
+      "costo": 2
+    },
+    {
+      "id": "I4",
+      "cubre": [
+        "A",
+        "T"
+      ],
+      "costo": 5
+    },
+    {
+      "id": "I5",
+      "cubre": [
+        "S"
+      ],
+      "costo": 1
+    }
+  ],
+  "esperado": {
+    "factible": true,
+    "voraz": [
+      "I1",
+      "I4"
+    ],
+    "optimo": 2,
+    "voraz_ponderado": [
+      "I2",
+      "I3",
+      "I5"
+    ],
+    "costo_voraz": 5,
+    "costo_optimo": 5,
+    "costo_sin_ponderar": 11
+  }
+}

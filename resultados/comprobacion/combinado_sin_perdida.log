@@ -1,0 +1,59 @@
+=== Presupuesto conjunto: combinado_sin_perdida ===
+
+--- [1] DATOS DEL CASO ---
+Presupuesto único B = 15 para auditar y acelerar.
+n = 3 etapas, duración sin acelerar = 25
+  etapa 1: t = 10, c = 6, d = 6
+  etapa 2: t = 8, c = 5, d = 4
+  etapa 3: t = 7, c = 1, d = 1
+m = 5 interacciones, r = 5 categorías: {S, P, F, A, T}
+   1. I1: cubre {S, P, F}, costo 6
+   2. I2: cubre {P, A}, costo 2
+   3. I3: cubre {F, T}, costo 2
+   4. I4: cubre {A, T}, costo 5
+   5. I5: cubre {S}, costo 1
+
+--- [2] AUDITORÍA EXACTA: cobertura de costo mínimo a* ---
+Cobertura de costo mínimo por fuerza bruta ponderada (las 2^m auditorías posibles).
+Auditar {I2, I3, I5}: a* = 5 (32 subconjuntos revisados).
+
+--- [3] AUDITORÍA VORAZ: costo a_v <= H(d)·a* ---
+Voraz ponderado: en cada paso, la interacción de menor costo por categoría nueva.
+  paso 1: faltan {S, P, F, A, T}; razones {'I1': '6/3', 'I2': '2/2', 'I3': '2/2', 'I4': '5/2', 'I5': '1/1'}; elige I2 (costo 2, 2 nuevas)
+  paso 2: faltan {S, F, T}; razones {'I1': '6/2', 'I3': '2/2', 'I4': '5/1', 'I5': '1/1'}; elige I3 (costo 2, 2 nuevas)
+  paso 3: faltan {S}; razones {'I1': '6/1', 'I4': '-', 'I5': '1/1'}; elige I5 (costo 1, 1 nuevas)
+Auditar {I2, I3, I5}: a_v = 5.
+a_v / a* = 1 <= H(3) = 11/6 = 1.8333: True
+
+--- [4] PRESUPUESTO QUE SOBRA PARA ACELERAR ---
+  exacta: B - a* = 15 - 5 = 10 para acelerar
+  voraz : B - a_v = 15 - 5 = 10 para acelerar
+
+--- [5] ACELERACIÓN: etapas aceleradas y duración final (una sola tabla) ---
+Se llena la tabla DP UNA sola vez con presupuesto B = 15: 4 x 16 = 64 casillas.
+Las dos soluciones se reconstruyen en esa misma tabla, cada una desde su columna.
+  exacta: reconstrucción desde b = 10
+    etapa 3: DP[3][10] = 7, DP[2][10] = 6 -> acelerar
+    etapa 2: DP[2][9] = 6, DP[1][9] = 6 -> no acelerar
+    etapa 1: DP[1][9] = 6, DP[0][9] = 0 -> acelerar
+    acelerar {1, 3}, costo 7, reducción 7, duración 25 -> 18; gasto total 5 + 7 = 12 <= 15
+  voraz: reconstrucción desde b = 10
+    etapa 3: DP[3][10] = 7, DP[2][10] = 6 -> acelerar
+    etapa 2: DP[2][9] = 6, DP[1][9] = 6 -> no acelerar
+    etapa 1: DP[1][9] = 6, DP[0][9] = 0 -> acelerar
+    acelerar {1, 3}, costo 7, reducción 7, duración 25 -> 18; gasto total 5 + 7 = 12 <= 15
+
+--- [6] PÉRDIDA: real contra máxima teórica ---
+Última fila DP[n][b], b = 0..15: [0, 1, 1, 1, 1, 4, 6, 7, 7, 7, 7, 10, 11, 11, 11, 11]
+DP[n][·] no decrece en b: True
+H(d) = H(3) = 11/6 = 1.8333; tope = mín(B, piso(H(d)·a*)) = mín(15, piso(9.1667)) = 9
+Pérdida máxima teórica = DP[n][10] - DP[n][6] = 7 - 6 = 1
+Pérdida real = DP[n][B - a*] - DP[n][B - a_v] = DP[n][10] - DP[n][10] = 7 - 7 = 0
+
+--- [7] VEREDICTO ---
+Solución exacta cubre todo y cabe en B: True
+DP[n][b] no decrece en b: True
+Solución voraz cubre todo y cabe en B: True
+0 <= pérdida real (0) <= pérdida máxima teórica (1): True
+Fuerza bruta conjunta (96 pares auditoría-etapas): reducción 7 con auditar {I2, I3, I5} y acelerar {1, 3}; coincide con la exacta: True
+VEREDICTO: CORRECTO. El voraz no pierde reducción en este caso.

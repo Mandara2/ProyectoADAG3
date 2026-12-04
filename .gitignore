@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+
+# Archivos sueltos que no van al repositorio: el caso del monitor y PDF de
+# borradores o entregas anteriores.
+/casos/entrada_G3_mochila_20_nodos.json
+/casos/Informe_Grupo3_Primera_Entrega (1).pdf
+/algoritmos.pdf
+/MANUAL_TECNICO_FINAL.pdf
+/Informe primera entrega aceleración de la cadena bajo presupuesto (Grupo 3).pdf

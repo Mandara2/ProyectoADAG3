@@ -1,0 +1,32 @@
+{
+  "id": "combinado_infactible",
+  "tipo": "combinado",
+  "B": 40,
+  "n": 3,
+  "m": 3,
+  "r": 4,
+  "exacta": {
+    "estado": "infactible",
+    "motivo": "la auditoría mínima cuesta a* = 44 > B = 40",
+    "a": 44,
+    "auditar": [
+      "X"
+    ],
+    "subconjuntos_revisados": 8
+  },
+  "voraz": {
+    "estado": "infactible con el voraz",
+    "motivo": "el voraz audita con a_v = 45 > B = 40",
+    "a": 45,
+    "auditar": [
+      "Y",
+      "W"
+    ]
+  },
+  "d": 4,
+  "H_d": 2.0833333333333335,
+  "tope": null,
+  "perdida": null,
+  "perdida_teorica_max": null,
+  "tiempo_ms": 0.014060000103199854
+}

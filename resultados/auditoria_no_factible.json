@@ -1,0 +1,10 @@
+{
+  "id": "auditoria_no_factible",
+  "tipo": "auditoria",
+  "n": 5,
+  "r": 5,
+  "factible": false,
+  "faltantes": [
+    "T"
+  ]
+}

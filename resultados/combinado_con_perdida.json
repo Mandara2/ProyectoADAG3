@@ -1,0 +1,100 @@
+{
+  "id": "combinado_con_perdida",
+  "tipo": "combinado",
+  "B": 50,
+  "n": 3,
+  "m": 3,
+  "r": 4,
+  "exacta": {
+    "estado": "ok",
+    "a": 44,
+    "auditar": [
+      "X"
+    ],
+    "subconjuntos_revisados": 8,
+    "presupuesto_aceleracion": 6,
+    "etapas_aceleradas": [
+      1
+    ],
+    "costo_aceleracion": 6,
+    "gasto_total": 50,
+    "reduccion": 6,
+    "duracion_original": 25,
+    "duracion_final": 19,
+    "reconstruccion": [
+      {
+        "etapa": 3,
+        "b": 6,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 6,
+        "decision": "no acelerar",
+        "presupuesto_restante": 6
+      },
+      {
+        "etapa": 2,
+        "b": 6,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 6,
+        "decision": "no acelerar",
+        "presupuesto_restante": 6
+      },
+      {
+        "etapa": 1,
+        "b": 6,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 0
+      }
+    ]
+  },
+  "voraz": {
+    "estado": "ok",
+    "a": 45,
+    "auditar": [
+      "Y",
+      "W"
+    ],
+    "presupuesto_aceleracion": 5,
+    "etapas_aceleradas": [
+      2
+    ],
+    "costo_aceleracion": 5,
+    "gasto_total": 50,
+    "reduccion": 4,
+    "duracion_original": 25,
+    "duracion_final": 21,
+    "reconstruccion": [
+      {
+        "etapa": 3,
+        "b": 5,
+        "DP[i][b]": 4,
+        "DP[i-1][b]": 4,
+        "decision": "no acelerar",
+        "presupuesto_restante": 5
+      },
+      {
+        "etapa": 2,
+        "b": 5,
+        "DP[i][b]": 4,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 0
+      },
+      {
+        "etapa": 1,
+        "b": 0,
+        "DP[i][b]": 0,
+        "DP[i-1][b]": 0,
+        "decision": "no acelerar",
+        "presupuesto_restante": 0
+      }
+    ]
+  },
+  "d": 4,
+  "H_d": 2.0833333333333335,
+  "tope": 50,
+  "perdida": 2,
+  "perdida_teorica_max": 6,
+  "tiempo_ms": 0.0393000002077315
+}

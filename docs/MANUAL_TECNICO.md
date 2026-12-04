@@ -1,6 +1,6 @@
 # Manual técnico
 
-- **Proyecto:** aceleración de una cadena de etapas bajo presupuesto (Subproyecto 3, primer problema).
+- **Proyecto:** aceleración de una cadena de etapas bajo presupuesto (Parte 1) y cobertura mínima de auditoría (Parte 2), Subproyecto 3.
 - **Curso:** Análisis y Diseño de Algoritmos 2026-B, Universidad de Caldas.
 - **Grupo 3:** Rafael Medina e Isabela Guerrero.
 - **Repositorio:** https://github.com/Mandara2/ProyectoADAG3
@@ -8,7 +8,7 @@
 
 Este manual explica cómo está construida la solución, cómo se ejecuta, qué formatos usa, cómo se verificaron sus resultados y cuáles son sus límites.
 
-**Sobre los nombres.** En este manual, *comprobación por fuerza bruta* es la verificación de la parte 1 que hace `src/comprobar.py`. La palabra *auditoría* se reserva para la segunda parte del Subproyecto 3, la cobertura mínima de auditoría, que no forma parte de esta entrega.
+**Sobre los nombres.** En este manual, *comprobación por fuerza bruta* es la verificación de la parte 1 que hace `src/comprobar.py`. La palabra *auditoría* se reserva para la segunda parte del Subproyecto 3, la cobertura mínima de auditoría (sección 12).
 
 ## 1. Qué resuelve
 
@@ -39,6 +39,11 @@ Todos los comandos de este manual se ejecutan desde la raíz del repositorio.
 | Comprobar un caso o una carpeta por fuerza bruta | `python src/comprobar.py pruebas/casos` |
 | Correr las pruebas automáticas | `python -m unittest discover -s pruebas` |
 | Generar un caso aleatorio | `python src/generar_casos.py <n> <semilla> [carpeta]` |
+| Correr un caso de auditoría con sus seis bloques | `python src/main.py pruebas/casos/auditoria_voraz_falla.json` |
+| Correr un caso combinado (presupuesto conjunto) con sus siete bloques | `python src/main.py pruebas/casos/combinado_con_perdida.json` |
+| Experimentos de la Parte 1 (E1–E4) | `python src/experimentos.py --parte1` |
+| Experimentos del presupuesto conjunto (E9–E10) | `python src/experimentos.py --variantes` |
+| Experimentos de la Parte 2 (E5–E7) | `python src/experimentos.py --parte2` |
 
 Por defecto las salidas se guardan en `resultados/`. Por cada caso, el programa imprime una línea en pantalla:
 
@@ -284,7 +289,7 @@ Están en `pruebas/casos/`. La respuesta esperada se calculó por fuerza bruta, 
 
 ## 9. Pruebas automáticas
 
-`python -m unittest discover -s pruebas` corre 19 pruebas:
+`python -m unittest discover -s pruebas` corre 61 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, secciones 12.5 y 13) y 14 del presupuesto conjunto (`pruebas/test_combinado.py`, sección 14.4). Las de la Parte 1 son:
 
 - Los ejemplos con resultado y traza conocidos.
 - Los casos borde.
@@ -320,7 +325,7 @@ python -m unittest discover -s pruebas
 python src/main.py pruebas/casos --detalle
 ```
 
-El primer comando debe terminar con `Ran 19 tests` y `OK`. El segundo debe mostrar 9 veces `Resultado: COINCIDE` y 1 vez `Resultado: SIN COMPROBAR`.
+El primer comando debe terminar con `Ran 47 tests` y `OK`. El segundo debe mostrar, para la Parte 1, 9 veces `Resultado: COINCIDE` y 1 vez `Resultado: SIN COMPROBAR`; para la Parte 2, los resultados de la sección 12.6.
 
 ## 11. Limitaciones
 
@@ -330,4 +335,266 @@ El primer comando debe terminar con `Ran 19 tests` y `OK`. El segundo debe mostr
 - La tabla completa solo se guarda en la traza si tiene menos de 500 casillas, para que los archivos de salida no sean enormes.
 - La comprobación por fuerza bruta solo alcanza casos de hasta 20 etapas.
 - No lee el formato del caso de referencia del monitor (sección 4).
-- No incluye la segunda parte del Subproyecto 3, la cobertura mínima de auditoría, por indicación del curso.
+- La fuerza bruta de la auditoría solo alcanza casos de hasta 20 interacciones; con más, el voraz se corre pero no se compara con el óptimo.
+- En el presupuesto conjunto, `combinada_exacta` usa esa fuerza bruta (hasta 20 interacciones); `combinada_voraz` no tiene ese límite. La fuerza bruta conjunta del veredicto solo corre con `m + n <= 22`.
+
+## 12. Parte 2: cobertura mínima de auditoría
+
+Hay `n` interacciones candidatas a auditar y `r` categorías de riesgo. Cada interacción, si se audita, cubre un subconjunto de categorías. Se busca el menor número de interacciones que cubra todas las categorías. Es *Set Cover*, NP-difícil, así que se resuelve con un voraz que usa a lo sumo `H(d)` veces el óptimo, y en casos pequeños se compara con el óptimo real calculado por fuerza bruta. El pseudocódigo con la numeración de líneas está en [`docs/PSEUDOCODIGO.md`](PSEUDOCODIGO.md) (secciones 3, 4 y 5).
+
+### 12.1 Formato de entrada
+
+```json
+{
+  "id": "auditoria_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": ["S", "P", "F", "A", "T", "L"],
+  "interacciones": [
+    { "id": "Ana",  "cubre": ["S", "P", "F"] },
+    { "id": "Beto", "cubre": ["A", "T", "L"] },
+    { "id": "Caro", "cubre": ["S", "P", "A", "T"] }
+  ],
+  "esperado": { "factible": true, "voraz": ["Caro", "Ana", "Beto"], "optimo": 2 }
+}
+```
+
+| Campo | Significado |
+| --- | --- |
+| `tipo` | Debe ser `"auditoria"`. Un caso sin `tipo` (o con `"aceleracion"`) es de la Parte 1. |
+| `categorias` | Nombres de las `r` categorías, sin repetir. |
+| `interacciones` | Una entrada por interacción, con `id` (texto, sin repetir) y `cubre` (lista de categorías, sin repetir). |
+| `esperado` | Opcional; solo lo usan las pruebas. |
+
+Un caso se rechaza (INVÁLIDO) si le falta un campo, si una categoría o un `id` está repetido, o si una interacción cubre una categoría que no está en `categorias`. Un caso donde nadie cubre alguna categoría **no** es inválido: se lee bien y el programa reporta que no es factible.
+
+`src/lectura.py` decide el tipo con `tipo_de_caso`. `leer_caso` sigue leyendo solo casos de aceleración, `leer_auditoria` lee los de auditoría y `leer_cualquiera` lee ambos. `listar_casos(carpeta)` devuelve solo los de aceleración (como antes); `main.py` usa `listar_casos(carpeta, incluir_auditoria=True)`.
+
+### 12.2 Ejecución y salida
+
+```bash
+python src/main.py pruebas/casos/auditoria_voraz_falla.json
+```
+
+En la línea de resumen se ve la selección del voraz, el óptimo y la razón:
+
+```text
+auditoria_voraz_falla: auditar ['Caro', 'Ana', 'Beto'] (3 de 3), óptimo 2, razón 1.500 <= H(4) = 2.083, 0.004 ms
+```
+
+Con un solo archivo, o con `--detalle`, se imprimen seis bloques, que también quedan en `resultados/comprobacion/<id>.log`:
+
+| Bloque | Qué muestra |
+| --- | --- |
+| `[1] DATOS DEL CASO` | `n`, `r` y lo que cubre cada interacción |
+| `[2] FACTIBILIDAD` | Si alguna categoría no la cubre nadie, dice cuál y se salta al veredicto |
+| `[3] VORAZ PASO A PASO` | En cada paso: categorías que faltan, aporte de cada interacción no elegida, la elegida y si hubo empate |
+| `[4] CONTEO POR LÍNEA` | Veces esperadas y contadas de cada línea 1–20, las cantidades `k, N, P, Q, U, S`, el total contra `3r + 2n + 5 + 2kn + 5k + 3N + 2P + Q + U + 2S` y la comprobación de `N = kn − k(k−1)/2` |
+| `[5] FUERZA BRUTA` | Óptimo real (solo `n <= 20`), `d`, `H(d)` y la razón voraz/óptimo |
+| `[6] VEREDICTO` | `ÓPTIMO`, `DENTRO DE LA COTA`, `NO FACTIBLE`, `SIN COMPARAR` o `FALLA` |
+
+`resultados/<id>.json` guarda `tipo`, `n`, `r`, `factible`, `faltantes`, `voraz`, `tamano_voraz`, `tiempo_ms` (promedio de 5 ejecuciones), y si `n <= 20` también `optimo`, `optimo_elegidas`, `d`, `H_d`, `razon` y `cumple_cota`. El campo `traza` tiene un elemento por paso del voraz.
+
+### 12.3 Código
+
+| Archivo | Qué hace |
+| --- | --- |
+| `src/auditoria.py` | `factibilidad` (O(n·r)), `voraz` (con traza; `con_traza=False` para medir), `contar_voraz_por_linea` y la tabla `LINEAS_VORAZ`, `formula_voraz`, `fuerza_bruta` (máscaras de bits, `n <= 20`), `armonico`, `cota` y `es_cobertura` |
+| `src/detalle_auditoria.py` | Escribe los seis bloques del detalle |
+| `src/main.py` | Si el caso es de auditoría, llama a `correr_auditoria` y `mostrar_detalle_auditoria` |
+| `src/experimentos.py` | `--parte2`: E5, E6 y E7 |
+
+### 12.4 Función de eficiencia del voraz
+
+Contando una unidad por línea ejecutada (la condición de un ciclo de `m` vueltas cuenta `m + 1`):
+
+`T(n, r) = 3r + 2n + 5 + 2kn + 5k + 3N + 2P + Q + U + 2S`
+
+donde `k` son las interacciones elegidas, `N = kn − k(k−1)/2` las interacciones no elegidas revisadas, `P` las categorías revisadas al calcular aportes, `Q` las que todavía faltaban, `U` las veces que cambia la mejor de una vuelta y `S` la suma de `|cubre|` de las elegidas. Como `k <= mín(n, r)` y cada vuelta cuesta `O(n·r)`, `T(n, r) = O(n·r·mín(n, r))`.
+
+### 12.5 Casos y pruebas
+
+| Caso | Qué prueba | Voraz | Óptimo |
+| --- | --- | --- | --- |
+| `auditoria_ejemplo` | Caso básico: elige `I1` y luego `I4` | 2 | 2 |
+| `auditoria_voraz_falla` | Ana, Beto y Caro: el voraz no es óptimo, `3/2 <= H(4)` | 3 | 2 |
+| `auditoria_no_factible` | Nadie cubre `T` | — | — |
+| `auditoria_borde_una_cubre_todo` | Una interacción cubre todo | 1 | 1 |
+
+`pruebas/test_auditoria.py` revisa esos casos y su `esperado`; 500 casos aleatorios (semilla 5050) donde el conteo coincide con la fórmula y `N = kn − k(k−1)/2`; 300 casos pequeños (semilla 3030) donde el voraz siempre da una cobertura válida y `voraz/óptimo <= H(d)`; `H(d)`, y la validación del formato.
+
+### 12.6 Resultados verificados
+
+| Caso | n | r | Voraz | Óptimo | Conteo = fórmula | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- |
+| `auditoria_ejemplo` | 5 | 5 | I1, I4 | 2 | 148 = 148 | ÓPTIMO |
+| `auditoria_voraz_falla` | 3 | 6 | Caro, Ana, Beto | 2 | 155 = 155 | DENTRO DE LA COTA |
+| `auditoria_no_factible` | 5 | 5 | — | — | — | NO FACTIBLE (falta `T`) |
+| `auditoria_borde_una_cubre_todo` | 3 | 5 | I2 | 1 | 85 = 85 | ÓPTIMO |
+
+### 12.7 Experimentos (`python src/experimentos.py --parte2`)
+
+Mismas reglas que la Parte 1: semillas fijas, generación fuera del tiempo, `gc` desactivado, 1 calentamiento + 7 repeticiones, mediana, mínimo y máximo. Salen `resultados/experimentos/E5_voraz_vs_n.csv`, `E6_voraz_vs_r.csv`, `E7_razon_voraz_optimo.csv` y en `figuras/` las gráficas `E5_*.png`, `E6_*.png` (tiempo, cociente, log-log y operaciones) y `E7_razon.png`.
+
+- **E5:** `n` = 200, 400, 800, 1600, 3200 con `r = 50`.
+- **E6:** `r` = 25, 50, 100, 200, 400 con `n = 500`.
+- **E6b:** los mismos `r` con `n = 500` en una familia de peor caso (`generar_peor_caso`): `k = r/2 + 1` elecciones con interacciones de unas `r/2` categorías, que alcanza el orden de `n·r·mín(n, r)`. Se corre sola con `python src/experimentos.py --e6b` (compara con el CSV de E6 ya guardado). Salen `E6b_voraz_peor_caso.csv` y `figuras/E6b_*.png`.
+- **E7:** 300 casos con `n <= 18`: razón voraz/óptimo contra `H(d)`.
+
+Los números y su lectura están en el informe (sección de la Parte 2) y en [`docs/REPORTE_AUDITORIA.md`](REPORTE_AUDITORIA.md).
+
+## 13. Variante 1: cobertura ponderada
+
+Auditar la interacción `j` cuesta `a_j` (entero ≥ 0) y se busca cubrir todas las categorías con **costo total mínimo**. El voraz ponderado es el mismo voraz de la sección 12 con una sola línea distinta, la 14:
+
+`si nuevas > 0 y (mejor = 0 o a[j]·maxNuevas < a[mejor]·nuevas)`
+
+Elige la interacción de menor costo por categoría nueva (productos cruzados, sin decimales; en un empate, la de menor índice). Usa a lo sumo `H(d)` veces el costo óptimo (Chvátal, 1979). Pseudocódigo: secciones 6 y 7 de [`docs/PSEUDOCODIGO.md`](PSEUDOCODIGO.md).
+
+### 13.1 Formato
+
+Cada interacción trae `"costo"`. Si una lo trae, todas deben traerlo; un costo negativo o no entero se rechaza.
+
+```json
+{
+  "id": "ponderada_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": ["S", "P", "F", "A"],
+  "interacciones": [
+    { "id": "X", "cubre": ["S", "P", "F", "A"], "costo": 44 },
+    { "id": "Y", "cubre": ["S", "P", "F"], "costo": 30 },
+    { "id": "W", "cubre": ["A"], "costo": 15 }
+  ]
+}
+```
+
+### 13.2 Ejecución y salida
+
+```bash
+python src/main.py pruebas/casos/ponderada_voraz_falla.json
+```
+
+```text
+ponderada_voraz_falla: auditar ['X'] (1 de 3), óptimo 1, razón 1.000 <= H(4) = 2.083, 0.003 ms
+ponderada_voraz_falla (ponderado): auditar ['Y', 'W'], costo 45, óptimo 44, razón 1.023 <= H(4) = 2.083, 0.005 ms
+```
+
+Con costos, el detalle tiene nueve bloques: los [1]–[5] de la sección 12.2 (el [1] muestra el costo de cada interacción), y además:
+
+| Bloque | Qué muestra |
+| --- | --- |
+| `[6] VORAZ PONDERADO PASO A PASO` | En cada paso: lo que falta, `costo/nuevas` de cada candidata (`-` si no aporta), la elegida con su costo y si hubo empate; al final el costo total y lo que costaría la selección del voraz sin costos |
+| `[7] CONTEO POR LÍNEA` | Igual que el [4], para el ponderado (misma fórmula) |
+| `[8] FUERZA BRUTA PONDERADA` | Costo óptimo real (los `2^n` subconjuntos, solo `n <= 20`), `d`, `H(d)` y `costo(voraz)/costo(óptimo)` |
+| `[9] VEREDICTO` | El de la versión sin costos y el de la ponderada |
+
+`resultados/<id>.json` agrega `"ponderado"` con `voraz`, `costo_voraz`, `tiempo_ms`, `traza` y, si `n <= 20`, `costo_optimo`, `optimo_elegidas`, `d`, `H_d`, `razon` y `cumple_cota`.
+
+### 13.3 Código
+
+| Función (`src/auditoria.py`) | Qué hace |
+| --- | --- |
+| `voraz_ponderado` | Voraz con la línea 14 ponderada; devuelve además `costo_total` y la traza con `razones` |
+| `contar_ponderado_por_linea` | Conteo línea por línea; misma fórmula que el voraz |
+| `fuerza_bruta_ponderada` | Costo mínimo revisando los `2^n` subconjuntos en `O(2^n)`; `n <= 20` |
+| `cota_ponderada` | `costo(voraz)/costo(óptimo)` contra `H(d)` |
+
+`voraz` y `voraz_ponderado` comparten el cuerpo (`_voraz`); solo la línea 14 (`_mejora`) depende de la variante. Lo mismo `contar_voraz_por_linea` y `contar_ponderado_por_linea` (`_contar`).
+
+### 13.4 Casos, pruebas y resultados
+
+| Caso | Voraz sin costos | Voraz ponderado | Costo | Óptimo | Conteo | Veredicto ponderado |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ponderada_ejemplo` | I1, I4 (costaría 11) | I2, I3, I5 | 5 | 5 | 193 = 193 | ÓPTIMO |
+| `ponderada_voraz_falla` | X | Y, W | 45 | 44 | 108 = 108 | DENTRO DE LA COTA (45/44 ≤ H(4)) |
+
+Pruebas (clase `VariantePonderada`): los dos casos y su `esperado`; 300 casos aleatorios con costos (semilla 6060) con cobertura válida y `costo(voraz) <= H(d)·óptimo`; 500 casos (semilla 7070) donde el conteo coincide con la fórmula; costos iguales dan lo mismo que el voraz sin costos; la fuerza bruta ponderada contra una enumeración aparte; y la validación del costo.
+
+### 13.5 Experimento E8
+
+`python src/experimentos.py --e8` (o `--parte2`). Tiempo del voraz ponderado con `n` = 200, 400, 800, 1600, 3200 y `r = 50` (costos entre 1 y 100), y razón `costo(voraz)/costo(óptimo)` contra `H(d)` en 300 casos con `n <= 18` (costos entre 1 y 20). Salen `resultados/experimentos/E8_ponderado_vs_n.csv`, `E8_razon_ponderada.csv` y `figuras/E8_*.png`. Los números están en el informe y en [`docs/REPORTE_PONDERADA.md`](REPORTE_PONDERADA.md).
+
+## 14. Variante 2: presupuesto conjunto
+
+Hay un único presupuesto `B` para auditar interacciones y acelerar etapas (enunciado §4.4, viñeta 2). La auditoría debe cubrir **todas** las categorías y lo que sobra se usa para acelerar. Notación: `n` etapas, `m` interacciones (cada una con costo), `r` categorías, `d` = máximo de categorías de una interacción. Pseudocódigo: sección 8 de [`docs/PSEUDOCODIGO.md`](PSEUDOCODIGO.md).
+
+- **Exacta:** `a*` = costo mínimo de una cobertura (fuerza bruta ponderada, sección 13). Si `a* > B`, el caso es `infactible`. Si no, se llena la tabla DP **una sola vez** con presupuesto `B` y se reconstruye desde la columna `B − a*`.
+- **Voraz:** `a_v` = costo del voraz ponderado (`a_v <= H(d)·a*`). Si `a_v > B`, el estado es `infactible con el voraz` (puede pasar aunque `a* <= B`). Se reconstruye desde `B − a_v` en la **misma** tabla.
+- **Pérdida real:** `DP[n][B − a*] − DP[n][B − a_v]`. **Pérdida máxima teórica:** `DP[n][B − a*] − DP[n][B − mín(B, ⌊H(d)·a*⌋)]`. Las dos se leen de la última fila de la tabla, que ya tiene la mejor reducción para todos los presupuestos `0..B`.
+
+Por qué la exacta es óptima: `DP[n][b]` no decrece en `b`, y cualquier solución gasta al menos `a*` en auditar, así que le quedan a lo sumo `B − a*` para acelerar y su reducción es a lo sumo `DP[n][B − a*]`, que es justo lo que logra la exacta.
+
+### 14.1 Formato
+
+```json
+{
+  "id": "combinado_con_perdida",
+  "tipo": "combinado",
+  "B": 50,
+  "etapas": [{ "t": 10, "c": 6, "d": 6 }, { "t": 8, "c": 5, "d": 4 }, { "t": 7, "c": 1, "d": 1 }],
+  "categorias": ["S", "P", "F", "A"],
+  "interacciones": [
+    { "id": "X", "cubre": ["S", "P", "F", "A"], "costo": 44 },
+    { "id": "Y", "cubre": ["S", "P", "F"], "costo": 30 },
+    { "id": "W", "cubre": ["A"], "costo": 15 }
+  ]
+}
+```
+
+Las etapas se validan como en un caso de aceleración (sección 4) y las interacciones como en uno de auditoría (sección 12.1); además todas deben traer `"costo"`. Lo valida `lectura.validar_combinado`. `listar_casos` sin `incluir_auditoria` no devuelve los casos combinados (igual que los de auditoría), así `comprobar.py` sigue viendo solo los de aceleración.
+
+### 14.2 Ejecución y salida
+
+```bash
+python src/main.py pruebas/casos/combinado_con_perdida.json
+```
+
+```text
+combinado_con_perdida: exacta a* = 44, acelerar [1], duración 25 -> 19; voraz a_v = 45, acelerar [2], duración 25 -> 21; pérdida 2 (máx. teórica 6), 0.042 ms
+```
+
+| Bloque | Qué muestra |
+| --- | --- |
+| `[1] DATOS DEL CASO` | `B`, las etapas con `t`, `c`, `d` y las interacciones con lo que cubren y su costo |
+| `[2] AUDITORÍA EXACTA` | La cobertura de costo mínimo, `a*` y los subconjuntos revisados; o por qué es infactible |
+| `[3] AUDITORÍA VORAZ` | El voraz ponderado paso a paso (`costo/nuevas` de cada candidata), `a_v` y `a_v/a*` contra `H(d)` |
+| `[4] PRESUPUESTO QUE SOBRA` | `B − a*` y `B − a_v` |
+| `[5] ACELERACIÓN` | El tamaño de la única tabla, la reconstrucción de cada versión desde su columna, las etapas aceleradas, la reducción, la duración final y el gasto total |
+| `[6] PÉRDIDA` | La última fila `DP[n][0..B]` (si tiene hasta 80 casillas), si no decrece, el tope `mín(B, ⌊H(d)·a*⌋)`, la pérdida máxima teórica y la real |
+| `[7] VEREDICTO` | Que las dos soluciones cubren todo y caben en `B`, `0 <= pérdida <= máxima teórica` y la comparación con la fuerza bruta conjunta (si `m + n <= 22`) |
+
+Todo se guarda en `resultados/comprobacion/<id>.log`. `resultados/<id>.json` trae `exacta` y `voraz` (estado, `a`, `auditar`, `presupuesto_aceleracion`, `etapas_aceleradas`, `costo_aceleracion`, `gasto_total`, `reduccion`, `duracion_original`, `duracion_final`, `reconstruccion`), `d`, `H_d`, `tope`, `perdida`, `perdida_teorica_max` y `tiempo_ms`.
+
+### 14.3 Código
+
+| Función (`src/combinado.py`) | Qué hace | Costo |
+| --- | --- | --- |
+| `combinada_exacta(caso, dp=None)` | `a*` por fuerza bruta ponderada; si cabe, la tabla con `B` y la reconstrucción desde `B − a*` | `O(2^m + m·r + n·B)`, `m <= 20` |
+| `combinada_voraz(caso, dp=None)` | `a_v` por el voraz ponderado; reconstrucción desde `B − a_v` | `O(m·r·mín(m, r) + n·B)` |
+| `comparar(caso)` | Las dos sobre la misma tabla (se llena una vez), la pérdida real y la máxima teórica | la suma de las dos, con una sola tabla |
+| `tope_teorico(B, a*, d)` | `mín(B, ⌊H(d)·a*⌋)`, exacto con fracciones | `O(d)` |
+| `no_decrece(fila)` | Comprueba que `DP[n][b] <= DP[n][b+1]` | `O(B)` |
+| `fuerza_bruta_conjunta(caso)` | Todas las coberturas (no solo la más barata) por todos los subconjuntos de etapas que caben con ellas; no usa la DP | `O(2^m·(m + 2^n) + 2^n·n)` |
+| `es_valida(caso, resultado)` | La solución cubre todo, cabe en `B` y su reducción es la suma de sus `d` | `O(m·r + n)` |
+
+Si se pasa `dp` (una tabla ya llenada con presupuesto `B`), las dos primeras la reutilizan. Los bloques del detalle están en `src/detalle_combinado.py`.
+
+### 14.4 Casos, pruebas y resultados
+
+Los tres casos usan las etapas `(t, c, d)` = (10, 6, 6), (8, 5, 4), (7, 1, 1), con duración sin acelerar 25.
+
+| Caso | Auditoría | `B` | `a*` / `a_v` | Exacta | Voraz | Pérdida (máx. teórica) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `combinado_sin_perdida` | la de `ponderada_ejemplo` | 15 | 5 / 5 | acelera {1, 3}, 25 → 18 | acelera {1, 3}, 25 → 18 | 0 (1) |
+| `combinado_con_perdida` | la de `ponderada_voraz_falla` | 50 | 44 / 45 | acelera {1}, 25 → 19 | acelera {2}, 25 → 21 | 2 (6) |
+| `combinado_infactible` | la de `ponderada_voraz_falla` | 40 | 44 / 45 | infactible | infactible con el voraz | — |
+
+Pruebas (`pruebas/test_combinado.py`): los tres casos contra su `esperado`; el caso con `B = 44`, donde la exacta cabe sin acelerar nada y el voraz no; una categoría sin cubrir; que pasar la misma tabla da lo mismo; el tope teórico; 200 casos aleatorios pequeños (semilla 2026, hasta 6 etapas y 6 interacciones) donde la exacta coincide con la fuerza bruta conjunta, las dos soluciones son válidas, `DP[n][·]` no decrece y `0 <= pérdida <= máxima teórica`; 200 tablas aleatorias cuyas filas no decrecen; y la lectura del nuevo tipo.
+
+### 14.5 Experimentos E9 y E10
+
+`python src/experimentos.py --variantes`.
+
+- **E9:** para `n` = 5, 10, 20, 40, 80, 160 etapas, 200 casos aleatorios cada uno (6 a 14 interacciones con costos de 1 a 30, 4 a 10 categorías, `B = a_v + Σc/2`). Guarda la pérdida real y la máxima teórica de cada caso (`E9_perdida_casos.csv`), su promedio y máximo por `n` (`E9_perdida_vs_n.csv`) y `figuras/E9_perdida.png`.
+- **E10:** tiempo de `combinada_voraz` con `n` = 100, 200, 400, 800, 1600 (n etapas, n interacciones, `r = 50`), dividido entre las líneas contadas por los contadores ya validados: `T_DP(n, B)` del Algoritmo 4 más `T_voraz` del voraz ponderado. Sale `E10_combinada_voraz_vs_n.csv` y `figuras/E10_*.png`.
+
+Los números están en el informe y en [`docs/REPORTE_COMBINADA.md`](REPORTE_COMBINADA.md).

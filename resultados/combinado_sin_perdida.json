@@ -1,0 +1,105 @@
+{
+  "id": "combinado_sin_perdida",
+  "tipo": "combinado",
+  "B": 15,
+  "n": 3,
+  "m": 5,
+  "r": 5,
+  "exacta": {
+    "estado": "ok",
+    "a": 5,
+    "auditar": [
+      "I2",
+      "I3",
+      "I5"
+    ],
+    "subconjuntos_revisados": 32,
+    "presupuesto_aceleracion": 10,
+    "etapas_aceleradas": [
+      1,
+      3
+    ],
+    "costo_aceleracion": 7,
+    "gasto_total": 12,
+    "reduccion": 7,
+    "duracion_original": 25,
+    "duracion_final": 18,
+    "reconstruccion": [
+      {
+        "etapa": 3,
+        "b": 10,
+        "DP[i][b]": 7,
+        "DP[i-1][b]": 6,
+        "decision": "acelerar",
+        "presupuesto_restante": 9
+      },
+      {
+        "etapa": 2,
+        "b": 9,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 6,
+        "decision": "no acelerar",
+        "presupuesto_restante": 9
+      },
+      {
+        "etapa": 1,
+        "b": 9,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 3
+      }
+    ]
+  },
+  "voraz": {
+    "estado": "ok",
+    "a": 5,
+    "auditar": [
+      "I2",
+      "I3",
+      "I5"
+    ],
+    "presupuesto_aceleracion": 10,
+    "etapas_aceleradas": [
+      1,
+      3
+    ],
+    "costo_aceleracion": 7,
+    "gasto_total": 12,
+    "reduccion": 7,
+    "duracion_original": 25,
+    "duracion_final": 18,
+    "reconstruccion": [
+      {
+        "etapa": 3,
+        "b": 10,
+        "DP[i][b]": 7,
+        "DP[i-1][b]": 6,
+        "decision": "acelerar",
+        "presupuesto_restante": 9
+      },
+      {
+        "etapa": 2,
+        "b": 9,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 6,
+        "decision": "no acelerar",
+        "presupuesto_restante": 9
+      },
+      {
+        "etapa": 1,
+        "b": 9,
+        "DP[i][b]": 6,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 3
+      }
+    ]
+  },
+  "d": 3,
+  "H_d": 1.8333333333333333,
+  "tope": 9,
+  "perdida": 0,
+  "perdida_teorica_max": 1,
+  "tiempo_ms": 0.028779999774997123
+}

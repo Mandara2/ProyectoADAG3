@@ -1,0 +1,76 @@
+{
+  "id": "auditoria_voraz_falla",
+  "tipo": "auditoria",
+  "n": 3,
+  "r": 6,
+  "factible": true,
+  "faltantes": [],
+  "voraz": [
+    "Caro",
+    "Ana",
+    "Beto"
+  ],
+  "tamano_voraz": 3,
+  "tiempo_ms": 0.004819999958272092,
+  "optimo": 2,
+  "optimo_elegidas": [
+    "Ana",
+    "Beto"
+  ],
+  "d": 4,
+  "H_d": 2.0833333333333335,
+  "razon": 1.5,
+  "cumple_cota": true,
+  "traza": [
+    {
+      "paso": 1,
+      "faltan": [
+        "S",
+        "P",
+        "F",
+        "A",
+        "T",
+        "L"
+      ],
+      "aportes": {
+        "Ana": 3,
+        "Beto": 3,
+        "Caro": 4
+      },
+      "elegida": "Caro",
+      "aporte": 4,
+      "empate": false,
+      "empatadas": []
+    },
+    {
+      "paso": 2,
+      "faltan": [
+        "F",
+        "L"
+      ],
+      "aportes": {
+        "Ana": 1,
+        "Beto": 1
+      },
+      "elegida": "Ana",
+      "aporte": 1,
+      "empate": true,
+      "empatadas": [
+        "Beto"
+      ]
+    },
+    {
+      "paso": 3,
+      "faltan": [
+        "L"
+      ],
+      "aportes": {
+        "Beto": 1
+      },
+      "elegida": "Beto",
+      "aporte": 1,
+      "empate": false,
+      "empatadas": []
+    }
+  ]
+}

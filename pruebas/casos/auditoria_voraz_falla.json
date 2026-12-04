@@ -1,0 +1,53 @@
+{
+  "id": "auditoria_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T",
+    "L"
+  ],
+  "interacciones": [
+    {
+      "id": "Ana",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ]
+    },
+    {
+      "id": "Beto",
+      "cubre": [
+        "A",
+        "T",
+        "L"
+      ]
+    },
+    {
+      "id": "Caro",
+      "cubre": [
+        "S",
+        "P",
+        "A",
+        "T"
+      ]
+    }
+  ],
+  "esperado": {
+    "factible": true,
+    "voraz": [
+      "Caro",
+      "Ana",
+      "Beto"
+    ],
+    "optimo": 2,
+    "optimo_elegidas": [
+      "Ana",
+      "Beto"
+    ],
+    "d": 4
+  }
+}

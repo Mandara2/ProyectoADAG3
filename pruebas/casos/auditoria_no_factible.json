@@ -1,0 +1,52 @@
+{
+  "id": "auditoria_no_factible",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F",
+    "A",
+    "T"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P",
+        "F"
+      ]
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "P",
+        "A"
+      ]
+    },
+    {
+      "id": "I3",
+      "cubre": [
+        "F"
+      ]
+    },
+    {
+      "id": "I4",
+      "cubre": [
+        "A"
+      ]
+    },
+    {
+      "id": "I5",
+      "cubre": [
+        "S"
+      ]
+    }
+  ],
+  "esperado": {
+    "factible": false,
+    "faltantes": [
+      "T"
+    ]
+  }
+}
