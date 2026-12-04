@@ -17,6 +17,10 @@ Si el caso es combinado ("tipo": "combinado", presupuesto conjunto), el
 detalle tiene siete bloques: datos, auditoría exacta (a*), auditoría voraz
 (a_v), presupuesto que sobra en cada una, etapas aceleradas y duración final,
 pérdida real contra pérdida máxima teórica, y veredicto.
+
+Si el caso es de etapas en paralelo ("tipo": "dag"), el detalle tiene ocho
+bloques: datos, orden topológico, ruta crítica inicial, conteo por línea,
+heurística paso a paso, exacto, comparación y veredicto.
 """
 
 import json
@@ -26,6 +30,8 @@ from pathlib import Path
 
 import detalle_auditoria as da
 import detalle_combinado as dc
+import detalle_dag as dd
+from dag import MAX_ETAPAS_EXACTO, dag_exacto, dag_heuristica
 from aceleracion import resolver
 from auditoria import (
     MAX_INTERACCIONES_FUERZA_BRUTA,
@@ -324,6 +330,94 @@ def correr_combinado(ruta, caso, salida, detalle):
     return fila
 
 
+# ---------------------------------------------------------------------------
+# Casos de etapas en paralelo (variante «dag»)
+# ---------------------------------------------------------------------------
+
+def mostrar_detalle_dag(caso, heuristica, exacto, salida):
+    """Imprime el caso de etapas en paralelo en ocho bloques y guarda el registro."""
+    registro = [f"=== Etapas en paralelo: {caso['id']} ==="]
+
+    def bloque(numero, titulo):
+        print("-" * ANCHO)
+        print(f"[{numero}] {titulo}")
+        print("-" * ANCHO)
+        registro.append("")
+        registro.append(f"--- [{numero}] {titulo} ---")
+
+    def escribir(texto):
+        print(texto)
+        registro.append(texto)
+
+    print("=" * ANCHO)
+    print(f"CASO DE ETAPAS EN PARALELO (dag): {caso['id']}")
+    print("=" * ANCHO)
+    bloque(1, "DATOS DEL CASO")
+    dd.escribir_datos(caso, escribir)
+    bloque(2, "ORDEN TOPOLÓGICO")
+    orden, suc = dd.escribir_orden(caso, escribir)
+    bloque(3, "RUTA CRÍTICA INICIAL: ruta más larga sin acelerar")
+    dd.escribir_ruta_inicial(caso, orden, suc, escribir)
+    bloque(4, "CONTEO POR LÍNEA: orden topológico y ruta más larga")
+    conteo_ok = dd.escribir_conteo(caso, escribir)
+    bloque(5, "HEURÍSTICA PASO A PASO: mayor d/c en la ruta crítica")
+    dd.escribir_heuristica(heuristica, caso, escribir)
+    bloque(6, "EXACTO: enumeración de los 2^n subconjuntos")
+    if exacto is None:
+        escribir(f"No se corre: n = {len(caso['etapas'])} > {MAX_ETAPAS_EXACTO}.")
+    else:
+        dd.escribir_exacto(exacto, caso, escribir)
+    bloque(7, "COMPARACIÓN: duración heurística contra exacta")
+    if exacto is None:
+        escribir("No hay exacto con qué comparar.")
+    else:
+        dd.escribir_comparacion(heuristica, exacto, escribir)
+    bloque(8, "VEREDICTO")
+    ok = dd.escribir_veredicto(caso, heuristica, exacto, conteo_ok, escribir)
+    print("=" * ANCHO)
+    print()
+
+    carpeta = salida / "comprobacion"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / f"{caso['id']}.log").write_text("\n".join(registro) + "\n", encoding="utf-8")
+    return ok
+
+
+def correr_dag(ruta, caso, salida, detalle):
+    """Procesa un caso de etapas en paralelo y devuelve su fila para el resumen."""
+    n = len(caso["etapas"])
+    inicio = time.perf_counter()
+    for _ in range(REPETICIONES):
+        heuristica = dag_heuristica(caso)
+    tiempo_h = (time.perf_counter() - inicio) / REPETICIONES * 1000
+    exacto = tiempo_e = None
+    if n <= MAX_ETAPAS_EXACTO:
+        inicio = time.perf_counter()
+        exacto = dag_exacto(caso)
+        tiempo_e = (time.perf_counter() - inicio) * 1000
+    registro = {"id": caso["id"], "tipo": "dag", "n": n, "m": len(caso["aristas"]), "B": caso["B"],
+                "heuristica": heuristica, "tiempo_heuristica_ms": tiempo_h,
+                "exacto": exacto, "tiempo_exacto_ms": tiempo_e}
+    with open(salida / f"{caso['id']}.json", "w", encoding="utf-8") as archivo:
+        json.dump(registro, archivo, ensure_ascii=False, indent=2)
+
+    texto = (f"{caso['id']}: heurística acelera {heuristica['aceleradas']}, duración "
+             f"{heuristica['duracion_original']} -> {heuristica['duracion']}")
+    if exacto is not None:
+        texto += f"; exacto acelera {exacto['aceleradas']}, duración {exacto['duracion']}"
+    print(f"{texto}; {tiempo_h:.3f} ms la heurística")
+    fila = {"archivo": ruta.name, "estado": "ok", "id": caso["id"], "tipo": "dag", "n": n,
+            "m": len(caso["aristas"]), "B": caso["B"],
+            "duracion_original": heuristica["duracion_original"],
+            "duracion_heuristica": heuristica["duracion"],
+            "duracion_exacta": exacto["duracion"] if exacto else None,
+            "tiempo_heuristica_ms": tiempo_h, "tiempo_exacto_ms": tiempo_e}
+    if detalle:
+        print()
+        fila["comprobacion_ok"] = mostrar_detalle_dag(caso, heuristica, exacto, salida)
+    return fila
+
+
 def correr_caso(ruta, salida, detalle=False):
     """Procesa un caso y devuelve su fila para el resumen."""
     try:
@@ -333,6 +427,8 @@ def correr_caso(ruta, salida, detalle=False):
         return {"archivo": ruta.name, "estado": f"inválido: {error}"}
     if tipo == "auditoria":
         return correr_auditoria(ruta, *datos, salida, detalle)
+    if tipo == "dag":
+        return correr_dag(ruta, datos, salida, detalle)
     if tipo == "combinado":
         return correr_combinado(ruta, datos, salida, detalle)
     id_caso, presupuesto, etapas = datos

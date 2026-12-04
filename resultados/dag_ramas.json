@@ -1,0 +1,92 @@
+{
+  "id": "dag_ramas",
+  "tipo": "dag",
+  "n": 4,
+  "m": 3,
+  "B": 4,
+  "heuristica": {
+    "aceleradas": [
+      "B",
+      "A"
+    ],
+    "indices": [
+      2,
+      1
+    ],
+    "costo": 3,
+    "duracion": 8,
+    "duracion_original": 11,
+    "ruta_critica": [
+      "B",
+      "C",
+      "D"
+    ],
+    "pasos": [
+      {
+        "paso": 1,
+        "ruta_critica": [
+          "B",
+          "C",
+          "D"
+        ],
+        "duracion": 11,
+        "candidatas": {
+          "B": "3/2 = 1.500",
+          "C": "1/3 = 0.333",
+          "D": "2/2 = 1.000"
+        },
+        "elegida": "B",
+        "presupuesto_restante": 2
+      },
+      {
+        "paso": 2,
+        "ruta_critica": [
+          "A",
+          "C",
+          "D"
+        ],
+        "duracion": 9,
+        "candidatas": {
+          "A": "2/1 = 2.000",
+          "D": "2/2 = 1.000"
+        },
+        "elegida": "A",
+        "presupuesto_restante": 1
+      },
+      {
+        "paso": 3,
+        "ruta_critica": [
+          "B",
+          "C",
+          "D"
+        ],
+        "duracion": 8,
+        "candidatas": {},
+        "elegida": null,
+        "presupuesto_restante": 1
+      }
+    ]
+  },
+  "tiempo_heuristica_ms": 0.012299999070819467,
+  "exacto": {
+    "aceleradas": [
+      "B",
+      "D"
+    ],
+    "indices": [
+      2,
+      4
+    ],
+    "costo": 4,
+    "duracion": 7,
+    "duracion_original": 11,
+    "ruta_critica": [
+      "A",
+      "C",
+      "D"
+    ],
+    "revisados": 16,
+    "caben": 9
+  },
+  "tiempo_exacto_ms": 0.01479999627918005
+}

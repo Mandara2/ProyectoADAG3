@@ -20,7 +20,7 @@
     ],
     "costo_usado": 29,
     "duracion_final": 69,
-    "tiempo_ms": 0.04842000016651582,
+    "tiempo_ms": 0.04501999937929213,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -146,7 +146,7 @@
     ],
     "costo_usado": 824,
     "duracion_final": 1188,
-    "tiempo_ms": 12.407099999836646,
+    "tiempo_ms": 12.93017999996664,
     "coincide_con_fuerza_bruta": null
   },
   {
@@ -161,7 +161,7 @@
       "I2"
     ],
     "tamano_voraz": 1,
-    "tiempo_ms": 0.004199999966658652,
+    "tiempo_ms": 0.004240000271238387,
     "optimo": 1,
     "cumple_cota": true,
     "comprobacion_ok": true
@@ -179,7 +179,7 @@
       "I4"
     ],
     "tamano_voraz": 2,
-    "tiempo_ms": 0.004659999831346795,
+    "tiempo_ms": 0.004559999797493219,
     "optimo": 2,
     "cumple_cota": true,
     "comprobacion_ok": true
@@ -208,7 +208,7 @@
       "Beto"
     ],
     "tamano_voraz": 3,
-    "tiempo_ms": 0.004819999958272092,
+    "tiempo_ms": 0.004880000778939575,
     "optimo": 2,
     "cumple_cota": true,
     "comprobacion_ok": true
@@ -224,7 +224,7 @@
     ],
     "costo_usado": 0,
     "duracion_final": 7,
-    "tiempo_ms": 0.004120000085094944,
+    "tiempo_ms": 0.003159999323543161,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -236,7 +236,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.0027400001272326335,
+    "tiempo_ms": 0.0027400004910305142,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -248,7 +248,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.0026199999410891905,
+    "tiempo_ms": 0.0028399997972883284,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -262,7 +262,7 @@
     ],
     "costo_usado": 2,
     "duracion_final": 5,
-    "tiempo_ms": 0.003440000000409782,
+    "tiempo_ms": 0.0034800003049895167,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -278,7 +278,7 @@
     ],
     "costo_usado": 6,
     "duracion_final": 5,
-    "tiempo_ms": 0.025019999884534627,
+    "tiempo_ms": 0.024539999139960855,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -295,7 +295,7 @@
     "duracion_final_voraz": 21,
     "perdida": 2,
     "perdida_teorica_max": 6,
-    "tiempo_ms": 0.0393000002077315,
+    "tiempo_ms": 0.04094000032637268,
     "comprobacion_ok": true
   },
   {
@@ -312,7 +312,7 @@
     "duracion_final_voraz": null,
     "perdida": null,
     "perdida_teorica_max": null,
-    "tiempo_ms": 0.014060000103199854,
+    "tiempo_ms": 0.014360000204760581,
     "comprobacion_ok": true
   },
   {
@@ -329,7 +329,52 @@
     "duracion_final_voraz": 18,
     "perdida": 0,
     "perdida_teorica_max": 1,
-    "tiempo_ms": 0.028779999774997123,
+    "tiempo_ms": 0.030140001035761088,
+    "comprobacion_ok": true
+  },
+  {
+    "archivo": "dag_cadena_heuristica_falla.json",
+    "estado": "ok",
+    "id": "dag_cadena_heuristica_falla",
+    "tipo": "dag",
+    "n": 3,
+    "m": 2,
+    "B": 50,
+    "duracion_original": 280,
+    "duracion_heuristica": 120,
+    "duracion_exacta": 60,
+    "tiempo_heuristica_ms": 0.014679999731015414,
+    "tiempo_exacto_ms": 0.01630000042496249,
+    "comprobacion_ok": true
+  },
+  {
+    "archivo": "dag_cadena_igual_parte1.json",
+    "estado": "ok",
+    "id": "dag_cadena_igual_parte1",
+    "tipo": "dag",
+    "n": 3,
+    "m": 2,
+    "B": 10,
+    "duracion_original": 22,
+    "duracion_heuristica": 15,
+    "duracion_exacta": 15,
+    "tiempo_heuristica_ms": 0.011999999696854502,
+    "tiempo_exacto_ms": 0.01290000363951549,
+    "comprobacion_ok": true
+  },
+  {
+    "archivo": "dag_ramas.json",
+    "estado": "ok",
+    "id": "dag_ramas",
+    "tipo": "dag",
+    "n": 4,
+    "m": 3,
+    "B": 4,
+    "duracion_original": 11,
+    "duracion_heuristica": 8,
+    "duracion_exacta": 7,
+    "tiempo_heuristica_ms": 0.012299999070819467,
+    "tiempo_exacto_ms": 0.01479999627918005,
     "comprobacion_ok": true
   },
   {
@@ -344,7 +389,7 @@
     ],
     "costo_usado": 5,
     "duracion_final": 6,
-    "tiempo_ms": 0.007980000009411015,
+    "tiempo_ms": 0.004220000118948519,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -359,7 +404,7 @@
     ],
     "costo_usado": 9,
     "duracion_final": 15,
-    "tiempo_ms": 0.00503999981447123,
+    "tiempo_ms": 0.00484000047435984,
     "coincide_con_fuerza_bruta": true
   },
   {
@@ -375,7 +420,7 @@
       "I4"
     ],
     "tamano_voraz": 2,
-    "tiempo_ms": 0.004579999949783087,
+    "tiempo_ms": 0.004600000102072954,
     "optimo": 2,
     "cumple_cota": true,
     "voraz_ponderado": [
@@ -400,7 +445,7 @@
       "X"
     ],
     "tamano_voraz": 1,
-    "tiempo_ms": 0.002739999763434753,
+    "tiempo_ms": 0.002720000338740647,
     "optimo": 1,
     "cumple_cota": true,
     "voraz_ponderado": [
@@ -424,7 +469,7 @@
     ],
     "costo_usado": 50,
     "duracion_final": 60,
-    "tiempo_ms": 0.011580000136746094,
+    "tiempo_ms": 0.011100000119768083,
     "coincide_con_fuerza_bruta": true
   }
 ]

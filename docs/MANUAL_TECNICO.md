@@ -42,7 +42,9 @@ Todos los comandos de este manual se ejecutan desde la raíz del repositorio.
 | Correr un caso de auditoría con sus seis bloques | `python src/main.py pruebas/casos/auditoria_voraz_falla.json` |
 | Correr un caso combinado (presupuesto conjunto) con sus siete bloques | `python src/main.py pruebas/casos/combinado_con_perdida.json` |
 | Experimentos de la Parte 1 (E1–E4) | `python src/experimentos.py --parte1` |
-| Experimentos del presupuesto conjunto (E9–E10) | `python src/experimentos.py --variantes` |
+| Correr un caso de etapas en paralelo con sus ocho bloques | `python src/main.py pruebas/casos/dag_ramas.json` |
+| Experimentos de las variantes (E9–E12) | `python src/experimentos.py --variantes` |
+| Solo los de etapas en paralelo (E11–E12) | `python src/experimentos.py --dag` |
 | Experimentos de la Parte 2 (E5–E7) | `python src/experimentos.py --parte2` |
 
 Por defecto las salidas se guardan en `resultados/`. Por cada caso, el programa imprime una línea en pantalla:
@@ -289,7 +291,7 @@ Están en `pruebas/casos/`. La respuesta esperada se calculó por fuerza bruta, 
 
 ## 9. Pruebas automáticas
 
-`python -m unittest discover -s pruebas` corre 61 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, secciones 12.5 y 13) y 14 del presupuesto conjunto (`pruebas/test_combinado.py`, sección 14.4). Las de la Parte 1 son:
+`python -m unittest discover -s pruebas` corre 80 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, secciones 12.5 y 13), 14 del presupuesto conjunto (`pruebas/test_combinado.py`, sección 14.4) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, sección 15.4). Las de la Parte 1 son:
 
 - Los ejemplos con resultado y traza conocidos.
 - Los casos borde.
@@ -337,6 +339,7 @@ El primer comando debe terminar con `Ran 47 tests` y `OK`. El segundo debe mostr
 - No lee el formato del caso de referencia del monitor (sección 4).
 - La fuerza bruta de la auditoría solo alcanza casos de hasta 20 interacciones; con más, el voraz se corre pero no se compara con el óptimo.
 - En el presupuesto conjunto, `combinada_exacta` usa esa fuerza bruta (hasta 20 interacciones); `combinada_voraz` no tiene ese límite. La fuerza bruta conjunta del veredicto solo corre con `m + n <= 22`.
+- En las etapas en paralelo, `dag_exacto` solo corre con `n <= 18`; con más etapas solo se corre la heurística.
 
 ## 12. Parte 2: cobertura mínima de auditoría
 
@@ -598,3 +601,89 @@ Pruebas (`pruebas/test_combinado.py`): los tres casos contra su `esperado`; el c
 - **E10:** tiempo de `combinada_voraz` con `n` = 100, 200, 400, 800, 1600 (n etapas, n interacciones, `r = 50`), dividido entre las líneas contadas por los contadores ya validados: `T_DP(n, B)` del Algoritmo 4 más `T_voraz` del voraz ponderado. Sale `E10_combinada_voraz_vs_n.csv` y `figuras/E10_*.png`.
 
 Los números están en el informe y en [`docs/REPORTE_COMBINADA.md`](REPORTE_COMBINADA.md).
+
+## 15. Variante 3: etapas en paralelo
+
+El flujo es un grafo acíclico dirigido con `n` etapas y `m` aristas de precedencia (enunciado §4.4, viñeta 3). La arista `[u, v]` dice que `v` empieza cuando termina `u`. La duración del flujo es la de la **ruta más larga** (la ruta crítica). Acelerar una etapa cuesta `c` y le quita `d`, como en la Parte 1. Pseudocódigo: secciones 9, 10 y 11 de [`docs/PSEUDOCODIGO.md`](PSEUDOCODIGO.md).
+
+- **Duración:** orden topológico (Kahn) y programación dinámica sobre ese orden: `fin[v] = t[v] + máx fin[u]` sobre las predecesoras `u`. Conteo línea por línea: `8n + 5m + 7` para el orden y `5n + 2m + 3 + w + y` para la ruta (`w` = veces que mejora un inicio, `y` = veces que mejora la duración); en total entre `13n + 7m + 10` y `14n + 8m + 10`, es decir `Θ(n + m)`.
+- **Exacto:** revisa los `2^n` subconjuntos que caben en `B` y se queda con el de menor duración (empate: menor costo). `O(2^n·(n + m))`, solo con `n <= 18`.
+- **Heurística:** en cada paso recalcula la ruta crítica y acelera, entre sus etapas no aceleradas con `d > 0` que caben en el presupuesto restante, la de mayor `d/c` (empate: la primera en la ruta). `O(n·(n + m))`. Nunca pasa del presupuesto, pero no siempre es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
+
+### 15.1 Formato
+
+```json
+{
+  "id": "dag_ramas",
+  "tipo": "dag",
+  "B": 4,
+  "etapas": [
+    { "id": "A", "t": 3, "c": 1, "d": 2 },
+    { "id": "B", "t": 5, "c": 2, "d": 3 },
+    { "id": "C", "t": 2, "c": 3, "d": 1 },
+    { "id": "D", "t": 4, "c": 2, "d": 2 }
+  ],
+  "aristas": [["A", "C"], ["B", "C"], ["C", "D"]]
+}
+```
+
+`lectura.validar_dag` revisa: ids de etapa distintos; `t`, `c`, `d` enteros `>= 0` con `d <= t`; cada arista es un par de ids que existen, sin lazos (`["A", "A"]`) ni aristas repetidas; y que no haya ciclos. Un ciclo se rechaza con un mensaje que nombra las etapas que quedaron en él, por ejemplo `el grafo tiene un ciclo: no se pueden ordenar las etapas A, B`. Como los de auditoría, los casos `dag` no aparecen en `listar_casos` sin `incluir_auditoria`.
+
+### 15.2 Ejecución y salida
+
+```bash
+python src/main.py pruebas/casos/dag_ramas.json
+```
+
+```text
+dag_ramas: heurística acelera ['B', 'A'], duración 11 -> 8; exacto acelera ['B', 'D'], duración 7; 0.012 ms la heurística
+```
+
+| Bloque | Qué muestra |
+| --- | --- |
+| `[1] DATOS DEL CASO` | `n`, `m`, `B`, cada etapa con `t`, `c`, `d` y las aristas |
+| `[2] ORDEN TOPOLÓGICO` | El orden de Kahn |
+| `[3] RUTA CRÍTICA INICIAL` | Cuándo termina cada etapa y de cuál viene, la ruta crítica y la duración sin acelerar |
+| `[4] CONTEO POR LÍNEA` | Veces de cada línea del orden y de la ruta contra su fórmula, `z`, `w`, `y`, los dos totales contra `8n + 5m + 7` y `5n + 2m + 3 + w + y`, y el total entre las dos cotas |
+| `[5] HEURÍSTICA PASO A PASO` | En cada paso: la ruta crítica, su duración, las candidatas con su `d/c`, la elegida y el presupuesto restante |
+| `[6] EXACTO` | Cuántos subconjuntos revisó y cuántos caben, las etapas aceleradas, la duración y la ruta crítica final |
+| `[7] COMPARACIÓN` | Duración heurística contra exacta y su razón |
+| `[8] VEREDICTO` | Heurística dentro del presupuesto, exacto no peor, ruta más larga igual a la búsqueda exhaustiva de caminos y, si el grafo es una cadena, exacto igual a la DP de la Parte 1 |
+
+`resultados/<id>.json` trae `heuristica` (con `pasos`), `exacto`, `tiempo_heuristica_ms` y `tiempo_exacto_ms`.
+
+### 15.3 Código
+
+| Función (`src/dag.py`) | Qué hace | Costo |
+| --- | --- | --- |
+| `orden_topologico(n, suc)` | Kahn; lanza `HayCiclo` | `Θ(n + m)` |
+| `ruta_mas_larga(orden, suc, t)` | Duración, última etapa de la ruta crítica, `prev` y `fin` | `Θ(n + m)` |
+| `ruta_critica(prev, ultima)` | La ruta crítica como lista | `O(n)` |
+| `contar_orden`, `contar_ruta`, `contar_por_linea` | Las mismas funciones con un contador por línea, y la comparación con las fórmulas | `Θ(n + m)` |
+| `dag_exacto(caso)` | Enumeración de los `2^n` subconjuntos | `O(2^n·(n + m))`, `n <= 18` |
+| `dag_heuristica(caso)` | Heurística de la ruta crítica, con traza por paso | `O(n·(n + m))` |
+| `ruta_exhaustiva(caso, aceleradas)` | Prueba todos los caminos sin usar el orden (solo para comprobar) | exponencial |
+| `es_cadena(caso)` | Si las aristas forman la cadena `e1 -> e2 -> ... -> en` | `O(n + m)` |
+
+Los bloques del detalle están en `src/detalle_dag.py`.
+
+### 15.4 Casos, pruebas y resultados
+
+| Caso | Duración inicial | Heurística | Exacto |
+| --- | --- | --- | --- |
+| `dag_cadena_heuristica_falla` (cadena 1 → 2 → 3, `B = 50`) | 280 | acelera 1 y 2: 120 | acelera 2 y 3: 60 |
+| `dag_ramas` (`B = 4`) | 11 (ruta B-C-D) | acelera B y luego A: 8 | acelera B y D: 7 |
+| `dag_cadena_igual_parte1` (`ejemplo_tres_etapas` como cadena, `B = 10`) | 22 | acelera 3 y 1: 15 | acelera 1 y 3: 15 (igual que la DP de la Parte 1) |
+
+En los tres casos el conteo coincide con las fórmulas (68 = 68, 90 = 90 y 68 = 68 líneas en total).
+
+Pruebas (`pruebas/test_dag.py`, 19): los tres casos contra su `esperado` y su traza; la ruta más larga contra una búsqueda exhaustiva de caminos en 300 grafos aleatorios (semilla 1111); que la ruta crítica suma la duración y usa aristas del grafo; que el orden respeta las aristas; el conteo contra las fórmulas en 500 grafos (semilla 4444); que las funciones con contador dan lo mismo que las normales; el exacto contra todos los subconjuntos en 300 grafos (semilla 6666), donde además la heurística falla en algunos; que la heurística nunca pasa del presupuesto en 500 grafos; 200 cadenas aleatorias donde el exacto da lo mismo que la Parte 1; y la lectura (ciclo con mensaje claro, lazo, etapa inexistente, arista repetida, `d > t`).
+
+### 15.5 Experimentos E11 y E12
+
+`python src/experimentos.py --dag` (o `--variantes`, que corre E9 a E12).
+
+- **E11:** orden topológico más ruta más larga en grafos aleatorios con `m = 2n` y `n` = 20 000, 40 000, 80 000, 160 000 y 320 000. Guarda el tiempo, el cociente tiempo/`(n + m)` y las líneas contadas contra las fórmulas en `E11_ruta_mas_larga.csv`, y `figuras/E11_*.png`.
+- **E12:** con `n` = 8, 10, 12, 14, 16, 18 y `m = 2n`, el tiempo del exacto (contra `2^n·(n + m)`) y de la heurística (contra `n·(n + m)`) en un caso por `n` (`E12_exacto_vs_heuristica.csv`), y la razón duración heurística/duración exacta en 50 casos por `n` (`E12_razon_heuristica.csv`). Gráfica en `figuras/E12_exacto_vs_heuristica.png`.
+
+Los números están en el informe y en [`docs/REPORTE_DAG.md`](REPORTE_DAG.md).

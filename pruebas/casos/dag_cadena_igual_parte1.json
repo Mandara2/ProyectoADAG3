@@ -1,0 +1,40 @@
+{
+  "id": "dag_cadena_igual_parte1",
+  "tipo": "dag",
+  "B": 10,
+  "etapas": [
+    {
+      "id": "1",
+      "t": 8,
+      "c": 4,
+      "d": 3
+    },
+    {
+      "id": "2",
+      "t": 5,
+      "c": 3,
+      "d": 2
+    },
+    {
+      "id": "3",
+      "t": 9,
+      "c": 5,
+      "d": 4
+    }
+  ],
+  "aristas": [
+    [
+      "1",
+      "2"
+    ],
+    [
+      "2",
+      "3"
+    ]
+  ],
+  "esperado": {
+    "origen": "ejemplo_tres_etapas",
+    "duracion_original": 22,
+    "duracion_exacta": 15
+  }
+}

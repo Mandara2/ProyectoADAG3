@@ -4,8 +4,9 @@ Uso: python src/experimentos.py --parte1
      python src/experimentos.py --parte2
      python src/experimentos.py --e6b      (solo E6b; compara con el CSV de E6 ya guardado)
      python src/experimentos.py --e8       (solo E8, variante ponderada)
-     python src/experimentos.py --variantes (E9, E9b y E10, presupuesto conjunto)
+     python src/experimentos.py --variantes (E9, E9b, E10, E11 y E12)
      python src/experimentos.py --e9b      (solo E9b)
+     python src/experimentos.py --dag      (solo E11 y E12, etapas en paralelo)
 
 Experimentos de la Parte 1:
   E1  tiempo de la DP contra n, con B = 1000 fijo.          T teórica: n*B
@@ -33,6 +34,12 @@ Variante «presupuesto conjunto» (src/combinado.py):
       exacta cabe y el voraz queda infactible.
   E10 tiempo de combinada_voraz contra n, con n etapas y n interacciones,
       r = 50. T: líneas contadas T_DP(n,B) + T_voraz (cota n*B + n*r*mín(n,r)).
+
+Variante «etapas en paralelo» (src/dag.py):
+  E11 orden topológico + ruta más larga con n + m creciente (m = 2n), cinco
+      tamaños.                                   T teórica: n + m
+  E12 exacto (2^n·(n+m)) contra heurística (n·(n+m)) con n = 8..18, m = 2n:
+      tiempos y razón duración heurística / duración exacta.
 
 Reglas de medición (las mismas en las dos partes):
   - Semillas fijas: el mismo comando da los mismos casos.
@@ -63,6 +70,7 @@ from aceleracion import contar_operaciones, formula_operaciones, resolver, resol
 from auditoria import armonico, contar_voraz_por_linea, cota, es_cobertura, fuerza_bruta as fuerza_bruta_auditoria, voraz  # noqa: E402
 from auditoria import contar_ponderado_por_linea, cota_ponderada, fuerza_bruta_ponderada, voraz_ponderado  # noqa: E402
 from combinado import INFACTIBLE_VORAZ, combinada_voraz, comparar, no_decrece  # noqa: E402
+import dag as dag_mod  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_CSV = RAIZ / "resultados" / "experimentos"
@@ -915,17 +923,168 @@ def e9b(cantidad=200, tamanos=(5, 10, 20, 40, 80, 160)):
     return resumen
 
 
+# ---------------------------------------------------------------------------
+# Variante «etapas en paralelo»: E11 y E12
+# ---------------------------------------------------------------------------
+
+def generar_dag(n, m, semilla, t_max=100, c_max=100):
+    """DAG reproducible con n etapas y m aristas distintas (sin ciclos).
+
+    Se baraja el orden de las etapas y cada arista va de una etapa a otra que
+    está después en ese orden. t en [1, t_max], c en [1, c_max], d en [0, t];
+    B = (suma de los c) // 2.
+    """
+    rng = random.Random(semilla)
+    posicion = list(range(n))
+    rng.shuffle(posicion)
+    m = min(m, n * (n - 1) // 2)
+    pares = set()
+    while len(pares) < m:
+        a, b = rng.randrange(n), rng.randrange(n)
+        if a != b:
+            pares.add((a, b) if posicion[a] < posicion[b] else (b, a))
+    etapas = []
+    for i in range(n):
+        t = rng.randint(1, t_max)
+        etapas.append({"id": f"E{i + 1}", "t": t, "c": rng.randint(1, c_max), "d": rng.randint(0, t)})
+    aristas = [[f"E{u + 1}", f"E{v + 1}"] for u, v in sorted(pares)]
+    return {"id": f"dag_n{n}_m{m}_s{semilla}", "B": sum(e["c"] for e in etapas) // 2,
+            "etapas": etapas, "aristas": aristas}
+
+
+def duracion_del_grafo(n, suc, t):
+    """Lo que mide E11: orden topológico más ruta más larga."""
+    orden = dag_mod.orden_topologico(n, suc)
+    return dag_mod.ruta_mas_larga(orden, suc, t)[0]
+
+
+def e11(tamanos=(20000, 40000, 80000, 160000, 320000)):
+    """E11: orden topológico + ruta más larga con n + m creciente (m = 2n)."""
+    print("E11: orden topológico + ruta más larga, m = 2n")
+    filas = []
+    xs, med, mins, maxs, teor = [], [], [], [], []
+    for j, n in enumerate(tamanos):
+        caso = generar_dag(n, 2 * n, SEMILLA_BASE + 1300 + j)
+        m = len(caso["aristas"])
+        suc = dag_mod.sucesores(caso)
+        t = [e["t"] for e in caso["etapas"]]
+        medida = medir(duracion_del_grafo, n, suc, t)
+        k = dag_mod.contar_por_linea(caso)
+        if not k["coincide"]:
+            raise RuntimeError(f"E11: el conteo no coincide con las fórmulas en n = {n}")
+        fila = {
+            "experimento": "E11", "n": n, "m": m, "n_mas_m": n + m, "repeticiones": REPETICIONES,
+            "mediana_s": f"{medida['mediana_s']:.6f}", "min_s": f"{medida['min_s']:.6f}",
+            "max_s": f"{medida['max_s']:.6f}",
+            "cociente_ns_por_n_mas_m": f"{medida['mediana_s'] / (n + m) * 1e9:.4f}",
+            "z": k["z"], "w": k["w"], "y": k["y"],
+            "ops_orden": k["total_orden"], "formula_orden": k["formula_orden"],
+            "ops_ruta": k["total_ruta"], "formula_ruta": k["formula_ruta"],
+            "ops_total": k["total"], "cota_inferior": k["cota_inferior"], "cota_superior": k["cota_superior"],
+            "coincide": k["coincide"],
+            "ns_por_operacion": f"{medida['mediana_s'] / k['total'] * 1e9:.4f}",
+        }
+        filas.append(fila)
+        xs.append(n + m); med.append(medida["mediana_s"]); mins.append(medida["min_s"])
+        maxs.append(medida["max_s"]); teor.append(n + m)
+        print(f"  n = {n}, m = {m}: mediana {medida['mediana_s']:.4f} s, "
+              f"{fila['cociente_ns_por_n_mas_m']} ns por (n+m), ops {k['total']} "
+              f"(orden {k['total_orden']} = {k['formula_orden']}, ruta {k['total_ruta']} = {k['formula_ruta']})")
+    guardar_csv("E11_ruta_mas_larga.csv", filas)
+    pend = graficas_tiempo("E11", "n + m (m = 2n)",
+                           [("Orden + ruta", AZUL, xs, med, mins, maxs, teor, "n + m")], "E11")
+    return filas, pend
+
+
+def e12(tamanos=(8, 10, 12, 14, 16, 18), calidad=50):
+    """E12: exacto contra heurística. Tiempo de cada uno (con m = 2n) y razón
+    duración heurística / duración exacta en `calidad` casos por n."""
+    print("E12: exacto (2^n·(n+m)) contra heurística (n·(n+m)), m = 2n")
+    filas, razones_filas = [], []
+    for j, n in enumerate(tamanos):
+        caso = generar_dag(n, 2 * n, SEMILLA_BASE + 1400 + j)
+        m = len(caso["aristas"])
+        me = medir(dag_mod.dag_exacto, caso)
+        mh = medir(lambda c: dag_mod.dag_heuristica(c, con_traza=False), caso)
+        te, th = (1 << n) * (n + m), n * (n + m)
+        pasos = len(dag_mod.dag_heuristica(caso)["pasos"])
+        filas.append({
+            "experimento": "E12", "n": n, "m": m, "repeticiones": REPETICIONES,
+            "exacto_mediana_s": f"{me['mediana_s']:.6f}", "exacto_min_s": f"{me['min_s']:.6f}",
+            "exacto_max_s": f"{me['max_s']:.6f}", "exacto_teorica": te,
+            "exacto_cociente_ns": f"{me['mediana_s'] / te * 1e9:.4f}",
+            "heuristica_mediana_s": f"{mh['mediana_s']:.6f}", "heuristica_min_s": f"{mh['min_s']:.6f}",
+            "heuristica_max_s": f"{mh['max_s']:.6f}", "heuristica_teorica": th,
+            "heuristica_cociente_ns": f"{mh['mediana_s'] / th * 1e9:.4f}",
+            "heuristica_pasos": pasos,
+            "heuristica_ns_por_paso_y_n_mas_m": f"{mh['mediana_s'] / (pasos * (n + m)) * 1e9:.4f}",
+        })
+        print(f"  n = {n}, m = {m}: exacto {me['mediana_s']:.4f} s ({filas[-1]['exacto_cociente_ns']} ns por "
+              f"2^n(n+m)), heurística {mh['mediana_s']:.6f} s ({filas[-1]['heuristica_cociente_ns']} ns por n(n+m), "
+              f"{pasos} pasos)")
+        rng = random.Random(SEMILLA_BASE + 1500 + n)
+        for i in range(calidad):
+            semilla = rng.randrange(10 ** 9)
+            c = generar_dag(n, 2 * n, semilla)
+            e, h = dag_mod.dag_exacto(c), dag_mod.dag_heuristica(c, con_traza=False)
+            if h["costo"] > c["B"] or e["duracion"] > h["duracion"]:
+                raise RuntimeError(f"E12: resultado imposible en n = {n}, semilla {semilla}")
+            razones_filas.append({
+                "n": n, "caso": i, "semilla": semilla, "m": len(c["aristas"]), "B": c["B"],
+                "duracion_original": e["duracion_original"], "duracion_exacta": e["duracion"],
+                "duracion_heuristica": h["duracion"],
+                "razon": f"{h['duracion'] / e['duracion']:.6f}" if e["duracion"] else "1.000000",
+                "costo_exacto": e["costo"], "costo_heuristica": h["costo"],
+            })
+        de_n = [float(f["razon"]) for f in razones_filas if f["n"] == n]
+        print(f"     calidad: heurística óptima en {sum(1 for x in de_n if x == 1)} de {calidad}, "
+              f"razón promedio {statistics.mean(de_n):.4f}, máxima {max(de_n):.4f}")
+    guardar_csv("E12_exacto_vs_heuristica.csv", filas)
+    guardar_csv("E12_razon_heuristica.csv", razones_filas)
+
+    plt = _plt()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+    xs = [f["n"] for f in filas]
+    ax1.semilogy(xs, [float(f["exacto_mediana_s"]) for f in filas], color=AZUL, marker="o", label="exacto")
+    ax1.semilogy(xs, [float(f["heuristica_mediana_s"]) for f in filas], color=NARANJA, marker="s",
+                 label="heurística")
+    ax1.set_xlabel("n (etapas), m = 2n")
+    ax1.set_ylabel("tiempo (s, escala log), mediana de 7")
+    ax1.set_title("E12: tiempo del exacto y de la heurística")
+    ax1.legend(frameon=False)
+    for n in tamanos:
+        de_n = [float(f["razon"]) for f in razones_filas if f["n"] == n]
+        ax2.scatter([n] * len(de_n), de_n, color=AZUL, alpha=0.35)
+    ax2.plot(xs, [statistics.mean(float(f["razon"]) for f in razones_filas if f["n"] == n) for n in xs],
+             color=NARANJA, marker="s", label="promedio")
+    ax2.axhline(1, color=GRIS, linestyle="--", linewidth=1.2, label="razón 1 (óptima)")
+    ax2.set_xlabel("n (etapas), m = 2n")
+    ax2.set_ylabel("duración heurística / duración exacta")
+    ax2.set_title(f"E12: calidad de la heurística ({calidad} casos por n)")
+    ax2.legend(frameon=False)
+    _guardar(fig, "E12_exacto_vs_heuristica.png")
+    plt.close(fig)
+    return filas, razones_filas
+
+
+def experimentos_dag():
+    _, p11 = e11()
+    print("Pendientes log-log del tiempo: E11 " + ", ".join(f"{k} {v:.2f}" for k, v in p11.items()))
+    e12()
+
+
 def variantes():
     e9()
     e9b()
     _, p10 = e10()
     print("Pendientes log-log del tiempo: E10 " + ", ".join(f"{k} {v:.2f}" for k, v in p10.items()))
+    experimentos_dag()
 
 
 def main():
     argumentos = sys.argv[1:]
-    if not {"--parte1", "--parte2", "--e6b", "--e8", "--e9b", "--variantes"} & set(argumentos):
-        print("Uso: python src/experimentos.py --parte1 | --parte2 | --e6b | --e8 | --e9b | --variantes")
+    if not {"--parte1", "--parte2", "--e6b", "--e8", "--e9b", "--dag", "--variantes"} & set(argumentos):
+        print("Uso: python src/experimentos.py --parte1 | --parte2 | --e6b | --e8 | --e9b | --dag | --variantes")
         return 1
     inicio = time.perf_counter()
     if "--parte1" in argumentos:
@@ -941,8 +1100,11 @@ def main():
             print("Pendientes log-log del tiempo: E8 " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
     if "--variantes" in argumentos:
         variantes()
-    elif "--e9b" in argumentos:
-        e9b()
+    else:
+        if "--e9b" in argumentos:
+            e9b()
+        if "--dag" in argumentos:
+            experimentos_dag()
     print(f"Listo en {time.perf_counter() - inicio:.1f} s")
     return 0
 

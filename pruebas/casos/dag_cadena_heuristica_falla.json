@@ -1,0 +1,48 @@
+{
+  "id": "dag_cadena_heuristica_falla",
+  "tipo": "dag",
+  "B": 50,
+  "etapas": [
+    {
+      "id": "1",
+      "t": 60,
+      "c": 10,
+      "d": 60
+    },
+    {
+      "id": "2",
+      "t": 100,
+      "c": 20,
+      "d": 100
+    },
+    {
+      "id": "3",
+      "t": 120,
+      "c": 30,
+      "d": 120
+    }
+  ],
+  "aristas": [
+    [
+      "1",
+      "2"
+    ],
+    [
+      "2",
+      "3"
+    ]
+  ],
+  "esperado": {
+    "duracion_original": 280,
+    "heuristica": [
+      "1",
+      "2"
+    ],
+    "duracion_heuristica": 120,
+    "exacto": [
+      "2",
+      "3"
+    ],
+    "duracion_exacta": 60
+  }
+}

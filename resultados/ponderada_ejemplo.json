@@ -10,7 +10,7 @@
     "I4"
   ],
   "tamano_voraz": 2,
-  "tiempo_ms": 0.004579999949783087,
+  "tiempo_ms": 0.004600000102072954,
   "optimo": 2,
   "optimo_elegidas": [
     "I1",
@@ -67,7 +67,7 @@
       "I5"
     ],
     "costo_voraz": 5,
-    "tiempo_ms": 0.007700000060140155,
+    "tiempo_ms": 0.007939999341033399,
     "costo_optimo": 5,
     "optimo_elegidas": [
       "I2",

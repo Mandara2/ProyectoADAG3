@@ -1,0 +1,86 @@
+=== Etapas en paralelo: dag_cadena_igual_parte1 ===
+
+--- [1] DATOS DEL CASO ---
+n = 3 etapas, m = 2 aristas, presupuesto B = 10
+  1: t = 8, c = 4, d = 3
+  2: t = 5, c = 3, d = 2
+  3: t = 9, c = 5, d = 4
+Aristas (u -> v: v empieza cuando termina u): 1 -> 2, 2 -> 3
+
+--- [2] ORDEN TOPOLÓGICO ---
+Kahn: se empieza por las etapas sin predecesoras y se quita cada una del grafo.
+Orden topológico: 1 -> 2 -> 3
+
+--- [3] RUTA CRÍTICA INICIAL: ruta más larga sin acelerar ---
+Programación dinámica en ese orden: fin[v] = inicio más temprano de v + t_v.
+  1: termina en 8 (viene de -)
+  2: termina en 13 (viene de 1)
+  3: termina en 22 (viene de 2)
+Ruta crítica inicial: 1 -> 2 -> 3, duración 22
+
+--- [4] CONTEO POR LÍNEA: orden topológico y ruta más larga ---
+Cada línea ejecutada cuenta 1; la condición de un ciclo de r vueltas cuenta r+1.
+
+Orden topológico (sección 9)
+Línea  Instrucción                                      Fórmula Esperado  Contado
+    1  crear grado[1..n] en 0                           1              1        1
+    2  Q <- cola vacía; L <- lista vacía                1              1        1
+    3  para v <- 1 hasta n                              n+1            4        4
+    4  para cada u en suc[v]                            m+n            5        5
+    5  grado[u] <- grado[u] + 1                         m              2        2
+    6  para v <- 1 hasta n                              n+1            4        4
+    7  si grado[v] = 0                                  n              3        3
+    8  agregar v al final de Q                          z              1        1
+    9  mientras Q no esté vacía                         n+1            4        4
+   10  v <- sacar de Q; agregar v a L                   n              3        3
+   11  para cada u en suc[v]                            m+n            5        5
+   12  grado[u] <- grado[u] - 1                         m              2        2
+   13  si grado[u] = 0                                  m              2        2
+   14  agregar u al final de Q                          n-z            2        2
+   15  si |L| < n devolver «hay un ciclo»               1              1        1
+   16  devolver L                                       1              1        1
+
+Ruta más larga (sección 10)
+Línea  Instrucción                                      Fórmula Esperado  Contado
+    1  crear ini, prev, fin; mejor <- 0; u* <- ninguna  1              1        1
+    2  para k <- 1 hasta n                              n+1            4        4
+    3  v <- L[k]                                        n              3        3
+    4  fin[v] <- ini[v] + t[v]                          n              3        3
+    5  si u* = ninguna o fin[v] > mejor                 n              3        3
+    6  mejor <- fin[v]; u* <- v                         y              3        3
+    7  para cada u en suc[v]                            m+n            5        5
+    8  si fin[v] > ini[u]                               m              2        2
+    9  ini[u] <- fin[v]; prev[u] <- v                   w              2        2
+   10  devolver (mejor, u*, prev)                       1              1        1
+
+z = 1 fuentes, w = 2 veces de la línea 9, y = 3 veces de la línea 6
+Orden: contado 41, 8n + 5m + 7 = 41
+Ruta:  contado 27, 5n + 2m + 3 + w + y = 27
+Total 68 entre 13n + 7m + 10 = 63 y 14n + 8m + 10 = 68: True
+Veredicto del conteo: coincide
+
+--- [5] HEURÍSTICA PASO A PASO: mayor d/c en la ruta crítica ---
+En cada paso: ruta crítica actual; entre sus etapas no aceleradas que caben en el
+presupuesto restante (y con d > 0), se acelera la de mayor d/c.
+  paso 1: ruta 1 -> 2 -> 3, duración 22
+    candidatas 1: 3/4 = 0.750, 2: 2/3 = 0.667, 3: 4/5 = 0.800; acelera 3, quedan 5
+  paso 2: ruta 1 -> 2 -> 3, duración 18
+    candidatas 1: 3/4 = 0.750, 2: 2/3 = 0.667; acelera 1, quedan 1
+  paso 3: ruta 1 -> 2 -> 3, duración 15
+    candidatas: ninguna cabe (presupuesto restante 1); fin
+Heurística: acelera ['3', '1'] (costo 9 <= 10), duración 22 -> 15
+
+--- [6] EXACTO: enumeración de los 2^n subconjuntos ---
+Se revisan los 2^n = 8 subconjuntos; 7 caben en B.
+Exacto: acelera ['1', '3'] (costo 9), duración 22 -> 15; ruta crítica final 1 -> 2 -> 3
+
+--- [7] COMPARACIÓN: duración heurística contra exacta ---
+Duración heurística 15 contra exacta 15: razón 15/15 = 1.0000
+La heurística encontró la duración óptima.
+
+--- [8] VEREDICTO ---
+Heurística dentro del presupuesto (9 <= 10): True
+Exacto no peor que la heurística: True
+Ruta más larga por búsqueda exhaustiva de caminos: 22; coincide: True
+El grafo es una cadena: la DP de la Parte 1 da 15; coincide con el exacto: True
+VEREDICTO: CORRECTO. La heurística es óptima en este caso.

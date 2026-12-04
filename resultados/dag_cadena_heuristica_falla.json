@@ -1,0 +1,85 @@
+{
+  "id": "dag_cadena_heuristica_falla",
+  "tipo": "dag",
+  "n": 3,
+  "m": 2,
+  "B": 50,
+  "heuristica": {
+    "aceleradas": [
+      "1",
+      "2"
+    ],
+    "indices": [
+      1,
+      2
+    ],
+    "costo": 30,
+    "duracion": 120,
+    "duracion_original": 280,
+    "ruta_critica": [
+      "3"
+    ],
+    "pasos": [
+      {
+        "paso": 1,
+        "ruta_critica": [
+          "1",
+          "2",
+          "3"
+        ],
+        "duracion": 280,
+        "candidatas": {
+          "1": "60/10 = 6.000",
+          "2": "100/20 = 5.000",
+          "3": "120/30 = 4.000"
+        },
+        "elegida": "1",
+        "presupuesto_restante": 40
+      },
+      {
+        "paso": 2,
+        "ruta_critica": [
+          "2",
+          "3"
+        ],
+        "duracion": 220,
+        "candidatas": {
+          "2": "100/20 = 5.000",
+          "3": "120/30 = 4.000"
+        },
+        "elegida": "2",
+        "presupuesto_restante": 20
+      },
+      {
+        "paso": 3,
+        "ruta_critica": [
+          "3"
+        ],
+        "duracion": 120,
+        "candidatas": {},
+        "elegida": null,
+        "presupuesto_restante": 20
+      }
+    ]
+  },
+  "tiempo_heuristica_ms": 0.014679999731015414,
+  "exacto": {
+    "aceleradas": [
+      "2",
+      "3"
+    ],
+    "indices": [
+      2,
+      3
+    ],
+    "costo": 50,
+    "duracion": 60,
+    "duracion_original": 280,
+    "ruta_critica": [
+      "1"
+    ],
+    "revisados": 8,
+    "caben": 7
+  },
+  "tiempo_exacto_ms": 0.01630000042496249
+}

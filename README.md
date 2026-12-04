@@ -10,6 +10,8 @@ Proyecto semestral de **Análisis y Diseño de Algoritmos (2026-B)**, Universida
 
 **Variante: presupuesto conjunto.** Con un solo presupuesto $B$ para auditar y acelerar, el programa audita primero (todas las categorías) y acelera con lo que sobra; compara la auditoría de costo mínimo con la del voraz y mide cuánta reducción se pierde. Ver [Variante: presupuesto conjunto](#variante-presupuesto-conjunto).
 
+**Variante: etapas en paralelo.** El flujo es un grafo acíclico: la duración es la de la ruta más larga, calculada en $\Theta(n+m)$. El programa compara un exacto por enumeración con una heurística que acelera, en cada paso, la etapa de mejor $d/c$ de la ruta crítica. Ver [Variante: etapas en paralelo](#variante-etapas-en-paralelo).
+
 ## Contenido
 
 - [El problema](#el-problema)
@@ -22,6 +24,7 @@ Proyecto semestral de **Análisis y Diseño de Algoritmos (2026-B)**, Universida
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Parte 2: cobertura mínima de auditoría](#parte-2-cobertura-mínima-de-auditoría)
 - [Variante: presupuesto conjunto](#variante-presupuesto-conjunto)
+- [Variante: etapas en paralelo](#variante-etapas-en-paralelo)
 - [Limitaciones](#limitaciones)
 
 ## El problema
@@ -173,7 +176,7 @@ Por cada caso se crea `resultados/<id>.json`, y además `resultados/resumen.json
 python -m unittest discover -s pruebas
 ```
 
-Son 61 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) y 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)). Las de la Parte 1 cubren:
+Son 80 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
 
 - Los ejemplos con respuesta conocida.
 - Los casos borde: presupuesto 0, sin etapas, costo mayor que el presupuesto y costo 0.
@@ -196,22 +199,25 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 │   ├── auditoria.py     Parte 2: factibilidad, voraz con traza, conteo por línea, fuerza bruta y cota H(d)
 │   ├── detalle_auditoria.py bloques [1]-[6] del detalle de un caso de auditoría
 │   ├── combinado.py     variante presupuesto conjunto: exacta, voraz, pérdida y fuerza bruta conjunta
+│   ├── dag.py           variante etapas en paralelo: orden topológico, ruta más larga, conteo, exacto y heurística
+│   ├── detalle_dag.py   bloques [1]-[8] del detalle de un caso dag
 │   ├── detalle_combinado.py bloques [1]-[7] del detalle de un caso combinado
 │   ├── main.py          corre los casos, mide el tiempo y guarda las salidas
 │   ├── tabla.py         dibuja en la terminal la tabla DP y la reconstrucción
 │   ├── conteo.py        bloque «Conteo por línea» del detalle de cada caso
 │   ├── comprobar.py     comprueba por fuerza bruta y compara con la DP
-│   ├── experimentos.py  validación experimental E1–E4 (--parte1), E5–E8 (--parte2) y E9–E10 (--variantes)
+│   ├── experimentos.py  validación experimental E1–E4 (--parte1), E5–E8 (--parte2) y E9–E12 (--variantes)
 │   └── generar_casos.py crea casos aleatorios reproducibles
 ├── pruebas/
 │   ├── test_aceleracion.py
 │   ├── test_auditoria.py
 │   ├── test_combinado.py
+│   ├── test_dag.py
 │   └── casos/           casos propios con respuesta conocida (auditoria_*.json y ponderada_*.json son de la Parte 2;
-│                        combinado_*.json, del presupuesto conjunto)
+│                        combinado_*.json, del presupuesto conjunto; dag_*.json, de las etapas en paralelo)
 ├── casos/               caso base que entregue el monitor
 ├── resultados/          salidas del programa; comprobacion/ guarda los registros de conteo y fuerza bruta,
-│                        experimentos/ los CSV de E1–E10
+│                        experimentos/ los CSV de E1–E12
 ├── figuras/             gráficas de los experimentos
 ├── requirements.txt     matplotlib, solo para las gráficas
 ├── docs/
@@ -220,6 +226,7 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 │   ├── REPORTE_AUDITORIA.md qué se hizo en la Parte 2, en palabras simples
 │   ├── REPORTE_PONDERADA.md qué se hizo en la variante ponderada, en palabras simples
 │   ├── REPORTE_COMBINADA.md qué se hizo en el presupuesto conjunto, en palabras simples
+│   ├── REPORTE_DAG.md   qué se hizo en las etapas en paralelo, en palabras simples
 │   ├── manual_tecnico.tex manual técnico en LaTeX (mismo estilo que el informe)
 │   ├── MANUAL_TECNICO.md  manual técnico en Markdown
 │   └── MANUAL_TECNICO.pdf manual técnico en PDF
@@ -334,6 +341,49 @@ python src/experimentos.py --variantes
 
 Las pruebas revisan los tres casos `combinado_*` (sin pérdida, con pérdida 2 e infactible), que la última fila $DP[n][\cdot]$ no decrece, y 200 casos aleatorios pequeños donde la exacta coincide con una fuerza bruta conjunta que prueba todas las coberturas y todos los subconjuntos de etapas que caben con ellas. Más detalles en el [manual técnico, sección 14](docs/MANUAL_TECNICO.md#14-variante-2-presupuesto-conjunto) y en [`docs/REPORTE_COMBINADA.md`](docs/REPORTE_COMBINADA.md).
 
+## Variante: etapas en paralelo
+
+El flujo es un grafo acíclico dirigido con $n$ etapas y $m$ aristas de precedencia (enunciado §4.4, viñeta 3): una etapa empieza cuando terminan todas sus predecesoras y la duración del flujo es la de la **ruta más larga** (la ruta crítica).
+
+- **Duración** (`orden_topologico` y `ruta_mas_larga` en `src/dag.py`): orden topológico de Kahn y programación dinámica sobre ese orden. El conteo línea por línea da $8n + 5m + 7$ para el orden y $5n + 2m + 3 + w + y$ para la ruta, en total entre $13n + 7m + 10$ y $14n + 8m + 10$: $\Theta(n + m)$.
+- **Exacto** (`dag_exacto`): revisa los $2^n$ subconjuntos de etapas que caben en $B$ y se queda con el de menor duración. $O(2^n (n+m))$, solo con $n \le 18$.
+- **Heurística** (`dag_heuristica`): en cada paso recalcula la ruta crítica y acelera, entre sus etapas que caben en el presupuesto restante, la de mayor $d/c$. $O(n (n+m))$. No es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
+
+**Formato de un caso dag** (el programa rechaza un grafo con ciclos y dice qué etapas quedaron en el ciclo):
+
+```json
+{
+  "id": "dag_ramas",
+  "tipo": "dag",
+  "B": 4,
+  "etapas": [
+    { "id": "A", "t": 3, "c": 1, "d": 2 },
+    { "id": "B", "t": 5, "c": 2, "d": 3 },
+    { "id": "C", "t": 2, "c": 3, "d": 1 },
+    { "id": "D", "t": 4, "c": 2, "d": 2 }
+  ],
+  "aristas": [["A", "C"], ["B", "C"], ["C", "D"]]
+}
+```
+
+**Correr un caso** (ocho bloques: datos, orden topológico, ruta crítica inicial, conteo por línea, heurística paso a paso, exacto, comparación y veredicto; se guardan en `resultados/comprobacion/<id>.log`):
+
+```bash
+python src/main.py pruebas/casos/dag_ramas.json
+```
+
+```text
+dag_ramas: heurística acelera ['B', 'A'], duración 11 -> 8; exacto acelera ['B', 'D'], duración 7; 0.012 ms la heurística
+```
+
+**Experimentos E11–E12** (duración con $n + m$ creciente; exacto contra heurística con $n$ de 8 a 18):
+
+```bash
+python src/experimentos.py --dag
+```
+
+Las pruebas revisan los tres casos `dag_*` (la cadena donde la heurística falla, el grafo con ramas donde falla y una cadena que da lo mismo que la Parte 1), la ruta más larga contra una búsqueda exhaustiva de caminos en 300 grafos aleatorios, el conteo contra las fórmulas en 500, el exacto contra todos los subconjuntos en 300, que la heurística nunca pasa del presupuesto y la lectura (ciclos, lazos, aristas repetidas). Más detalles en el [manual técnico, sección 15](docs/MANUAL_TECNICO.md#15-variante-3-etapas-en-paralelo) y en [`docs/REPORTE_DAG.md`](docs/REPORTE_DAG.md).
+
 ## Limitaciones
 
 - Con un $B$ muy grande la tabla no cabe en memoria o tarda demasiado.
@@ -341,5 +391,6 @@ Las pruebas revisan los tres casos `combinado_*` (sin pérdida, con pérdida 2 e
 - Cuando hay varias soluciones óptimas, devuelve una sola.
 - En la auditoría, la fuerza bruta solo compara casos de hasta 20 interacciones.
 - En el presupuesto conjunto, la solución exacta necesita la fuerza bruta ponderada (hasta 20 interacciones); con más, solo corre la versión voraz. La fuerza bruta conjunta del veredicto solo corre con $m + n \le 22$.
+- En las etapas en paralelo, el exacto solo corre con hasta 18 etapas; con más, solo la heurística.
 
 Más detalles en el [manual técnico](docs/MANUAL_TECNICO.md), que también está en LaTeX (`docs/manual_tecnico.tex`) y en PDF (`docs/MANUAL_TECNICO.pdf`).

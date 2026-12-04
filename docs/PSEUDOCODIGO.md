@@ -233,3 +233,135 @@ Pérdida(DP, n, B, a*, a_v, d)
 - **Costos.** Exacta: O(2^m + m·r) de la fuerza bruta ponderada + O(n·B) de la tabla + O(n) de la
   reconstrucción; solo con m ≤ 20. Voraz: O(m·r·mín(m, r)) + O(n·B) + O(n). Pérdida: O(d) para
   H(d) y O(1) para leer la última fila. Memoria: O(n·B) de la tabla (O(2^m) más en la exacta).
+
+## 9. Variante 3: orden topológico (Kahn)
+
+El flujo es un grafo acíclico dirigido con n etapas y m aristas de precedencia: la arista (u, v)
+dice que v empieza cuando termina u. suc[v] es la lista de sucesoras de v (Σ |suc[v]| = m).
+
+```
+Orden-Topológico(n, suc)
+ 1  crear grado[1..n] en 0
+ 2  Q <- cola vacía;  L <- lista vacía
+ 3  para v <- 1 hasta n
+ 4      para cada u en suc[v]
+ 5          grado[u] <- grado[u] + 1
+ 6  para v <- 1 hasta n
+ 7      si grado[v] = 0
+ 8          agregar v al final de Q
+ 9  mientras Q no esté vacía
+10      v <- sacar el primero de Q;  agregar v al final de L
+11      para cada u en suc[v]
+12          grado[u] <- grado[u] − 1
+13          si grado[u] = 0
+14              agregar u al final de Q
+15  si |L| < n  devolver "hay un ciclo"
+16  devolver L
+```
+
+La línea 1 crea el arreglo de una vez y, como cualquier línea, cuenta 1 (en Python es
+`[0] * n`); su costo real O(n) queda dentro de Θ(n + m). Si el grafo tiene un ciclo, las etapas
+del ciclo nunca llegan a grado 0 y la línea 15 lo detecta.
+
+### Veces por línea (grafo sin ciclos)
+
+Sea z el número de fuentes (etapas sin predecesoras). Cada etapa entra a Q exactamente una vez:
+z veces por la línea 8 y n − z por la línea 14. Por eso el mientras da n vueltas.
+
+| Línea | Veces | Línea | Veces |
+| --- | --- | --- | --- |
+| 1 | 1 | 9 | n + 1 |
+| 2 | 1 | 10 | n |
+| 3 | n + 1 | 11 | m + n (Σ (\|suc[v]\| + 1)) |
+| 4 | m + n | 12 | m |
+| 5 | m | 13 | m |
+| 6 | n + 1 | 14 | n − z |
+| 7 | n | 15 | 1 |
+| 8 | z | 16 | 1 |
+
+Sumando: T_orden(n, m) = 8n + 5m + 7 (z se cancela: z + (n − z) = n).
+
+## 10. Variante 3: ruta más larga (programación dinámica sobre el orden)
+
+ini[v] es el momento más temprano en que v puede empezar y fin[v] = ini[v] + t[v]. Recorriendo
+las etapas en orden topológico, cuando se llega a v ya se procesaron todas sus predecesoras, así
+que ini[v] es definitivo: ini[v] = máx { fin[u] : (u, v) arista } (0 si no tiene predecesoras).
+
+```
+Ruta-Más-Larga(L, suc, t, n)
+ 1  crear ini[1..n], prev[1..n], fin[1..n] en 0;  mejor <- 0;  u* <- ninguna
+ 2  para k <- 1 hasta n
+ 3      v <- L[k]
+ 4      fin[v] <- ini[v] + t[v]
+ 5      si u* = ninguna o fin[v] > mejor
+ 6          mejor <- fin[v];  u* <- v
+ 7      para cada u en suc[v]
+ 8          si fin[v] > ini[u]
+ 9              ini[u] <- fin[v];  prev[u] <- v
+10  devolver (mejor, u*, prev)
+```
+
+La duración del flujo es mejor = máx fin[v]. La ruta crítica se lee siguiendo prev desde u*
+hasta llegar a una etapa sin prev (O(n), aparte). Las comparaciones son estrictas: en un empate
+se queda la primera etapa en el orden.
+
+### Veces por línea
+
+| Línea | Veces | Línea | Veces |
+| --- | --- | --- | --- |
+| 1 | 1 | 6 | y |
+| 2 | n + 1 | 7 | m + n |
+| 3 | n | 8 | m |
+| 4 | n | 9 | w |
+| 5 | n | 10 | 1 |
+
+w = veces que mejora ini[u] (0 ≤ w ≤ m), y = veces que mejora la duración (1 ≤ y ≤ n si n ≥ 1).
+
+T_ruta(n, m) = 5n + 2m + 3 + w + y.
+
+**Total para calcular la duración de un grafo:** T(n, m) = T_orden + T_ruta = 13n + 7m + 10 + w + y,
+y como 0 ≤ w ≤ m y 0 ≤ y ≤ n:
+
+13n + 7m + 10 ≤ T(n, m) ≤ 14n + 8m + 10,  es decir, T(n, m) = Θ(n + m).
+
+## 11. Variante 3: qué acelerar (exacto y heurística)
+
+Acelerar el conjunto S cambia las duraciones a t'[i] = t[i] − d[i] si i ∈ S y t[i] si no, y la
+duración del flujo es Ruta-Más-Larga con t'. Ya no es una mochila: al acelerar una etapa puede
+cambiar la ruta crítica, y acelerar etapas fuera de ella no sirve. El problema es fuertemente
+NP-difícil (De et al., 1997).
+
+```
+DAG-Exacto(t, c, d, B, suc, n)
+ 1  L <- Orden-Topológico(n, suc)
+ 2  S* <- ninguno
+ 3  para cada subconjunto S de {1..n}, en orden de máscara
+ 4      si costo(S) ≤ B
+ 5          D <- Ruta-Más-Larga(L, suc, t', n).mejor          (t' con d restado en S)
+ 6          si S* = ninguno o D < D* o (D = D* y costo(S) < costo(S*))
+ 7              S* <- S;  D* <- D
+ 8  devolver (S*, D*)
+```
+
+Costo: el orden se calcula una vez (Θ(n + m)); cada uno de los 2^n subconjuntos cuesta O(n) para
+armar t' y Θ(n + m) para la ruta: O(2^n · (n + m)). El costo de S se obtiene del de S sin su
+etapa de menor índice con una suma. Solo se usa con n ≤ 18.
+
+```
+DAG-Heurística(t, c, d, B, suc, n)
+ 1  L <- Orden-Topológico(n, suc);  t' <- t;  resto <- B;  S <- {}
+ 2  repetir
+ 3      (D, u*, prev) <- Ruta-Más-Larga(L, suc, t', n);  R <- ruta crítica desde u*
+ 4      C <- { i ∈ R : i ∉ S, d[i] > 0, c[i] ≤ resto }
+ 5      si C está vacío  devolver (S, D)
+ 6      i <- la etapa de C con mayor d[i] / c[i]   (empate: la primera en R)
+ 7      S <- S ∪ {i};  resto <- resto − c[i];  t'[i] <- t[i] − d[i]
+```
+
+- d[i] / c[i] se compara con productos cruzados (d[i]·c[j] > d[j]·c[i]); c[i] = 0 cuenta como
+  razón infinita y, entre dos de costo 0, gana la de mayor d.
+- d[i] > 0: acelerar una etapa que no reduce nada no cambia la duración.
+- Costo: cada vuelta cuesta Θ(n + m) (ruta, ruta crítica y candidatas) y acelera una etapa
+  distinta, así que hay a lo sumo n + 1 vueltas: O(n · (n + m)).
+- No es óptima: mira solo la ruta crítica de este momento y elige por d/c, sin prever cómo
+  quedará el presupuesto ni qué ruta pasará a ser crítica.

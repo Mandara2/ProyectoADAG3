@@ -1,0 +1,63 @@
+{
+  "id": "dag_ramas",
+  "tipo": "dag",
+  "B": 4,
+  "etapas": [
+    {
+      "id": "A",
+      "t": 3,
+      "c": 1,
+      "d": 2
+    },
+    {
+      "id": "B",
+      "t": 5,
+      "c": 2,
+      "d": 3
+    },
+    {
+      "id": "C",
+      "t": 2,
+      "c": 3,
+      "d": 1
+    },
+    {
+      "id": "D",
+      "t": 4,
+      "c": 2,
+      "d": 2
+    }
+  ],
+  "aristas": [
+    [
+      "A",
+      "C"
+    ],
+    [
+      "B",
+      "C"
+    ],
+    [
+      "C",
+      "D"
+    ]
+  ],
+  "esperado": {
+    "duracion_original": 11,
+    "ruta_critica_inicial": [
+      "B",
+      "C",
+      "D"
+    ],
+    "heuristica": [
+      "B",
+      "A"
+    ],
+    "duracion_heuristica": 8,
+    "exacto": [
+      "B",
+      "D"
+    ],
+    "duracion_exacta": 7
+  }
+}

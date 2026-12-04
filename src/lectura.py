@@ -13,6 +13,9 @@ Hay dos tipos de caso:
                 "categorias": [...], "interacciones": [{"id", "cubre", "costo"}]}
                presupuesto único B para auditar y acelerar (variante
                «presupuesto conjunto»); todas las interacciones traen "costo".
+  dag          {"id", "tipo": "dag", "B", "etapas": [{"id", "t", "c", "d"}],
+                "aristas": [["A", "C"], ...]}  etapas en paralelo; las
+               aristas son precedencias y el grafo no puede tener ciclos.
 """
 
 import json
@@ -65,7 +68,7 @@ def _texto_no_vacio(valor, nombre):
     return valor
 
 
-TIPOS = ("aceleracion", "auditoria", "combinado")
+TIPOS = ("aceleracion", "auditoria", "combinado", "dag")
 
 
 def tipo_de_caso(datos):
@@ -74,7 +77,7 @@ def tipo_de_caso(datos):
         raise CasoInvalido("el caso debe ser un objeto JSON")
     tipo = datos.get("tipo", "aceleracion")
     if tipo not in TIPOS:
-        raise CasoInvalido(f"'tipo' debe ser 'aceleracion', 'auditoria' o 'combinado' y es {tipo!r}")
+        raise CasoInvalido(f"'tipo' debe ser 'aceleracion', 'auditoria', 'combinado' o 'dag' y es {tipo!r}")
     return tipo
 
 
@@ -186,7 +189,77 @@ def leer_cualquiera(ruta):
         return tipo, validar_auditoria(datos)
     if tipo == "combinado":
         return tipo, validar_combinado(datos)
+    if tipo == "dag":
+        return tipo, validar_dag(datos)
     return tipo, validar_caso(datos)
+
+
+def validar_dag(datos):
+    """Revisa un caso de etapas en paralelo y lo devuelve normalizado.
+
+    Devuelve {"id", "B", "etapas": [{"id","t","c","d"}], "aristas": [[u, v]]}.
+    Cada etapa trae un "id" de texto distinto y t, c, d enteros >= 0 con
+    d <= t. Cada arista es un par [u, v] de ids existentes, distintos, sin
+    aristas repetidas. Si el grafo tiene un ciclo se rechaza con un mensaje
+    que nombra las etapas que quedaron en él.
+    """
+    if tipo_de_caso(datos) != "dag":
+        raise CasoInvalido("el caso no es de etapas en paralelo (dag)")
+    for campo in ("id", "B", "etapas", "aristas"):
+        if campo not in datos:
+            raise CasoInvalido(f"falta el campo '{campo}'")
+    if not isinstance(datos["etapas"], list):
+        raise CasoInvalido("'etapas' debe ser una lista")
+    if not isinstance(datos["aristas"], list):
+        raise CasoInvalido("'aristas' debe ser una lista")
+    presupuesto = _entero_no_negativo(datos["B"], "B")
+
+    etapas, ids = [], set()
+    for i, etapa in enumerate(datos["etapas"], start=1):
+        if not isinstance(etapa, dict):
+            raise CasoInvalido(f"la etapa {i} debe ser un objeto con id, t, c y d")
+        for campo in ("id", "t", "c", "d"):
+            if campo not in etapa:
+                raise CasoInvalido(f"a la etapa {i} le falta '{campo}'")
+        id_etapa = _texto_no_vacio(etapa["id"], f"el id de la etapa {i}")
+        if id_etapa in ids:
+            raise CasoInvalido(f"el id de etapa {id_etapa!r} está repetido")
+        ids.add(id_etapa)
+        t = _entero_no_negativo(etapa["t"], f"t de la etapa {id_etapa}")
+        c = _entero_no_negativo(etapa["c"], f"c de la etapa {id_etapa}")
+        d = _entero_no_negativo(etapa["d"], f"d de la etapa {id_etapa}")
+        if d > t:
+            raise CasoInvalido(f"en la etapa {id_etapa} no se cumple d <= t ({d} > {t})")
+        etapas.append({"id": id_etapa, "t": t, "c": c, "d": d})
+
+    aristas, vistas = [], set()
+    for k, arista in enumerate(datos["aristas"], start=1):
+        if not isinstance(arista, list) or len(arista) != 2:
+            raise CasoInvalido(f"la arista {k} debe ser un par [desde, hasta]")
+        u, v = arista
+        for extremo in (u, v):
+            if extremo not in ids:
+                raise CasoInvalido(f"la arista {k} usa la etapa {extremo!r}, que no existe")
+        if u == v:
+            raise CasoInvalido(f"la arista {k} va de {u!r} a sí misma (es un ciclo)")
+        if (u, v) in vistas:
+            raise CasoInvalido(f"la arista {u!r} -> {v!r} está repetida")
+        vistas.add((u, v))
+        aristas.append([u, v])
+
+    caso = {"id": datos["id"], "B": presupuesto, "etapas": etapas, "aristas": aristas}
+    from dag import HayCiclo, orden_topologico, sucesores   # import local: dag no depende de lectura
+    try:
+        orden_topologico(len(etapas), sucesores(caso))
+    except HayCiclo as error:
+        nombres = [etapas[i]["id"] for i in error.etapas]
+        raise CasoInvalido(f"el grafo tiene un ciclo: no se pueden ordenar las etapas {', '.join(nombres)}") from error
+    return caso
+
+
+def leer_dag(ruta):
+    """Lee un caso de etapas en paralelo desde un archivo JSON."""
+    return validar_dag(_cargar(ruta))
 
 
 def leer_combinado(ruta):
@@ -200,7 +273,7 @@ def _es_auditoria(ruta):
         datos = _cargar(ruta)
     except (CasoInvalido, OSError, UnicodeDecodeError):
         return False
-    return isinstance(datos, dict) and datos.get("tipo") in ("auditoria", "combinado")
+    return isinstance(datos, dict) and datos.get("tipo") in ("auditoria", "combinado", "dag")
 
 
 def listar_casos(ruta, incluir_auditoria=False):

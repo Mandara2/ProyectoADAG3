@@ -115,7 +115,7 @@
 \section{Alcance}
 \label{sec:alcance}
 
-Este informe resuelve las dos partes del Subproyecto 3. La primera decide qué etapas de una cadena conviene acelerar con un presupuesto limitado (secciones~\ref{sec:np} a~\ref{sec:evid}). La segunda, la cobertura mínima de auditoría, elige el menor número de interacciones que hay que auditar para revisar todas las categorías de riesgo (sección~\ref{sec:auditoria}). Al final se tratan dos variantes: la cobertura ponderada (Subsección~\ref{sub:ponderada}) y el presupuesto conjunto, donde un solo presupuesto paga la auditoría y la aceleración (Subsección~\ref{sub:conjunto}).
+Este informe resuelve las dos partes del Subproyecto 3. La primera decide qué etapas de una cadena conviene acelerar con un presupuesto limitado (secciones~\ref{sec:np} a~\ref{sec:evid}). La segunda, la cobertura mínima de auditoría, elige el menor número de interacciones que hay que auditar para revisar todas las categorías de riesgo (sección~\ref{sec:auditoria}). Al final se tratan tres variantes: la cobertura ponderada (Subsección~\ref{sub:ponderada}), el presupuesto conjunto, donde un solo presupuesto paga la auditoría y la aceleración (Subsección~\ref{sub:conjunto}), y las etapas en paralelo, donde el flujo es un grafo acíclico (Subsección~\ref{sub:dag}).
 
 El código está en el repositorio \url{https://github.com/Mandara2/ProyectoADAG3.git}.
 
@@ -1308,11 +1308,158 @@ Como $B$ crece proporcional a $n$, la tabla tiene del orden de $n^2$ casillas y 
 \label{fig:conjunto}
 \end{figure}
 
+\subsection{Variante: etapas en paralelo}
+\label{sub:dag}
+
+\textbf{En palabras simples.} Hasta aquí las etapas iban una detrás de otra. Ahora algunas pueden ir al mismo tiempo: una etapa empieza cuando terminan todas las que le preceden (enunciado, sección~4.4, viñeta~3). El flujo termina cuando termina su camino más largo, la \emph{ruta crítica}. Acelerar una etapa que no está en la ruta crítica no adelanta el final, y acelerar una que sí está puede hacer que otra ruta pase a ser la crítica.
+
+\textbf{Formalización.} El flujo es un grafo acíclico dirigido $G=(V,E)$ con $n=|V|$ etapas y $m=|E|$ aristas; la arista $(u,v)$ dice que $v$ empieza cuando termina $u$. Cada etapa tiene $t_i$, $c_i$ y $d_i$ como en la Parte~1, y hay un presupuesto $B$. Para $A\subseteq V$ sea $t'_i=t_i-d_i$ si $i\in A$ y $t'_i=t_i$ si no. Se busca
+\[
+  \min_{A\subseteq V}\ \max_{P\ \text{camino de }G}\ \sum_{i\in P}t'_i
+  \qquad\text{sujeto a}\qquad \sum_{i\in A}c_i\le B.
+\]
+Si $G$ es una cadena, el máximo tiene un solo camino y el problema es la Parte~1. El formato de entrada es \texttt{\{"id", "tipo": "dag", "B", "etapas": [\{"id","t","c","d"\}], "aristas": [["A","C"], ...]\}}; \texttt{lectura.py} rechaza un grafo con ciclos y dice qué etapas quedaron en el ciclo.
+
+\textbf{La duración: orden topológico y ruta más larga.} Primero se ordenan las etapas de forma que cada arista vaya hacia adelante (Kahn: se toman las etapas sin predecesoras y se van quitando del grafo). Después, recorriendo ese orden, el inicio más temprano de cada etapa es el mayor de los finales de sus predecesoras, que ya están calculados: es programación dinámica sobre el orden topológico, $\mathit{fin}_v=t'_v+\max\{\mathit{fin}_u:(u,v)\in E\}$ (o $t'_v$ si no tiene predecesoras), y la duración es $\max_v\mathit{fin}_v$. Los pseudocódigos numerados están en las secciones~9 y~10 de \texttt{docs/PSEUDOCODIGO.md}; aquí se resume su conteo (Tabla~\ref{tab:conteo-dag}).
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rlr@{\hspace{2em}}rlr@{}}
+\toprule
+\multicolumn{3}{c}{\textsc{Orden-Topológico}} & \multicolumn{3}{c}{\textsc{Ruta-Más-Larga}} \\
+\midrule
+1 & crear $\mathit{grado}[1..n]$ en 0 & 1 & 1 & crear $\mathit{ini},\mathit{prev},\mathit{fin}$; $\mathit{mejor}\gets 0$ & 1 \\
+2 & $Q\gets$ vacía; $L\gets$ vacía & 1 & 2 & \textbf{para} $k\gets 1$ \textbf{hasta} $n$ & $n+1$ \\
+3 & \textbf{para} $v\gets 1$ \textbf{hasta} $n$ & $n+1$ & 3 & \quad $v\gets L[k]$ & $n$ \\
+4 & \quad \textbf{para cada} $u\in\mathit{suc}[v]$ & $m+n$ & 4 & \quad $\mathit{fin}[v]\gets\mathit{ini}[v]+t_v$ & $n$ \\
+5 & \qquad $\mathit{grado}[u]$ += 1 & $m$ & 5 & \quad \textbf{si} $u^*=$ ninguna \textbf{o} $\mathit{fin}[v]>\mathit{mejor}$ & $n$ \\
+6 & \textbf{para} $v\gets 1$ \textbf{hasta} $n$ & $n+1$ & 6 & \qquad $\mathit{mejor}\gets\mathit{fin}[v]$; $u^*\gets v$ & $y$ \\
+7 & \quad \textbf{si} $\mathit{grado}[v]=0$ & $n$ & 7 & \quad \textbf{para cada} $u\in\mathit{suc}[v]$ & $m+n$ \\
+8 & \qquad agregar $v$ a $Q$ & $z$ & 8 & \qquad \textbf{si} $\mathit{fin}[v]>\mathit{ini}[u]$ & $m$ \\
+9 & \textbf{mientras} $Q$ no vacía & $n+1$ & 9 & \qquad\quad $\mathit{ini}[u]\gets\mathit{fin}[v]$; $\mathit{prev}[u]\gets v$ & $w$ \\
+10 & \quad sacar $v$ de $Q$; agregarla a $L$ & $n$ & 10 & \textbf{devolver} $(\mathit{mejor},u^*,\mathit{prev})$ & 1 \\
+11 & \quad \textbf{para cada} $u\in\mathit{suc}[v]$ & $m+n$ & & & \\
+12 & \qquad $\mathit{grado}[u]$ -= 1 & $m$ & & & \\
+13 & \qquad \textbf{si} $\mathit{grado}[u]=0$ & $m$ & & & \\
+14 & \qquad\quad agregar $u$ a $Q$ & $n-z$ & & & \\
+15 & \textbf{si} $|L|<n$ \textbf{devolver} «ciclo» & 1 & & & \\
+16 & \textbf{devolver} $L$ & 1 & & & \\
+\bottomrule
+\end{tabular}
+\caption{Veces que se ejecuta cada línea en un grafo sin ciclos. $z$ = etapas sin predecesoras; $w$ = veces que mejora un inicio ($0\le w\le m$); $y$ = veces que mejora la duración ($1\le y\le n$).}
+\label{tab:conteo-dag}
+\end{table}
+
+En el orden, cada etapa entra a la cola exactamente una vez ($z$ veces por la línea~8 y $n-z$ por la~14), así que el \textbf{mientras} da $n$ vueltas y cada lista de sucesores se recorre dos veces. Sumando,
+\[
+  T_{\text{orden}}(n,m)=8n+5m+7,\qquad T_{\text{ruta}}(n,m)=5n+2m+3+w+y,
+\]
+y como $0\le w\le m$ y $0\le y\le n$,
+\[
+  13n+7m+10\ \le\ T(n,m)=T_{\text{orden}}+T_{\text{ruta}}\ \le\ 14n+8m+10,
+  \qquad T(n,m)=\Theta(n+m).
+\]
+Las líneas~1 crean arreglos de $n$ casillas y cuentan 1, como cualquier línea; su costo real $O(n)$ queda dentro de $\Theta(n+m)$. El programa (\texttt{src/dag.py}) tiene un contador por línea; en los tres casos propios, en 500 grafos aleatorios de las pruebas y en los cinco tamaños de E11 el total contado es exactamente el de las fórmulas.
+
+\textbf{Decidir qué acelerar ya no es una mochila.} En la Parte~1 la reducción de un conjunto es la suma de sus $d_i$; aquí no, porque el máximo sobre los caminos no se reparte: en \texttt{dag\_ramas}, acelerar solo $B$ baja la duración en 2, acelerar solo $D$ también en 2, y acelerar las dos la baja en 4, pero acelerar $B$ y $A$ (que suman $d=5$) la baja solo en 3. El problema de decisión correspondiente (la versión con presupuesto del \emph{discrete time-cost tradeoff}) es fuertemente NP-difícil (De, Dunne, Ghosh y Wells, 1997): a diferencia de la Parte~1, ni siquiera admite un algoritmo pseudo-polinomial, salvo que P~$=$~NP. Por eso se usan un exacto exponencial y una heurística.
+
+\begin{algorithm}[h]
+\caption{\textsc{DAG-Exacto}$(t,c,d,B,\mathit{suc},n)$}
+\begin{algorithmic}[1]
+\State $L\gets$ \textsc{Orden-Topológico}$(n,\mathit{suc})$;\quad $S^*\gets$ ninguno
+\ForAll{subconjunto $S\subseteq\{1,\dots,n\}$, en orden de máscara}
+  \If{$\sum_{i\in S}c_i\le B$}
+    \State $D\gets$ \textsc{Ruta-Más-Larga}$(L,\mathit{suc},t')$ con $t'_i=t_i-d_i$ para $i\in S$
+    \If{$S^*=$ ninguno \textbf{o} $D<D^*$ \textbf{o} ($D=D^*$ \textbf{y} $\sum_{S}c<\sum_{S^*}c$)}
+      \State $S^*\gets S$;\quad $D^*\gets D$
+    \EndIf
+  \EndIf
+\EndFor
+\State \Return $(S^*,D^*)$
+\end{algorithmic}
+\label{alg:dag-exacto}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{\textsc{DAG-Heurística}$(t,c,d,B,\mathit{suc},n)$}
+\begin{algorithmic}[1]
+\State $L\gets$ \textsc{Orden-Topológico}$(n,\mathit{suc})$;\quad $t'\gets t$;\quad $\mathit{resto}\gets B$;\quad $S\gets\emptyset$
+\Loop
+  \State $(D,R)\gets$ duración y ruta crítica de \textsc{Ruta-Más-Larga}$(L,\mathit{suc},t')$
+  \State $C\gets\{i\in R:\ i\notin S,\ d_i>0,\ c_i\le\mathit{resto}\}$
+  \If{$C=\emptyset$} \State \Return $(S,D)$ \EndIf
+  \State $i\gets$ la etapa de $C$ con mayor $d_i/c_i$ (empate: la primera en $R$)
+  \State $S\gets S\cup\{i\}$;\quad $\mathit{resto}\gets\mathit{resto}-c_i$;\quad $t'_i\gets t_i-d_i$
+\EndLoop
+\end{algorithmic}
+\label{alg:dag-heur}
+\end{algorithm}
+
+\textbf{Costos.} El exacto calcula el orden una vez ($\Theta(n+m)$) y, para cada uno de los $2^n$ subconjuntos, arma $t'$ en $O(n)$ y la ruta en $\Theta(n+m)$; el costo de cada subconjunto sale del de ese mismo subconjunto sin su etapa de menor índice con una suma. En total $O(2^n(n+m))$; solo se usa con $n\le 18$. En la heurística cada vuelta cuesta $\Theta(n+m)$ (ruta, ruta crítica y candidatas) y acelera una etapa distinta, así que hay a lo sumo $n+1$ vueltas: $O(n(n+m))$. La razón $d_i/c_i$ se compara con productos cruzados ($c_i=0$ cuenta como razón infinita). La heurística nunca pasa del presupuesto, porque solo considera etapas con $c_i\le\mathit{resto}$.
+
+\textbf{Dos instancias donde la heurística no es óptima.}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \texttt{dag\_cadena\_heuristica\_falla}: la cadena $1\to2\to3$ con $(t,c,d)=(60,10,60)$, $(100,20,100)$, $(120,30,120)$ y $B=50$; dura 280. Las razones son 6, 5 y 4: la heurística acelera la etapa~1 (quedan 40), después la~2 (quedan 20) y ya no le alcanza para la~3: duración 120. El exacto acelera 2 y 3 (costo 50): duración 60. Es la misma trampa de la mochila: elegir por razón deja presupuesto sin usar.
+  \item \texttt{dag\_ramas}: $A(3,1,2)$, $B(5,2,3)$, $C(2,3,1)$, $D(4,2,2)$, aristas $A\to C$, $B\to C$, $C\to D$, $B=4$. La ruta crítica inicial es $B\text{-}C\text{-}D=11$; las razones en ella son $3/2$, $1/3$ y $1$, y la heurística acelera $B$ (quedan 2). Ahora la crítica es $A\text{-}C\text{-}D=9$; acelera $A$, la de razón 2 (queda 1), y la crítica vuelve a ser $B\text{-}C\text{-}D=8$, donde ya nada cabe: duración 8. El exacto acelera $B$ y $D$ (costo 4): $D$ está en las dos rutas, así que las baja a las dos, y la duración queda en 7. Aquí la falla viene de las ramas: la heurística no ve que $D$ sirve para dos rutas a la vez.
+\end{itemize}
+El tercer caso, \texttt{dag\_cadena\_igual\_parte1}, es \texttt{ejemplo\_tres\_etapas} escrito como cadena: el exacto da 15, lo mismo que la programación dinámica de la Parte~1. Las pruebas comparan además la ruta más larga con una búsqueda exhaustiva de caminos en 300 grafos aleatorios y el exacto contra todos los subconjuntos en otros 300.
+
+\textbf{E11: la duración en $\Theta(n+m)$.} Con \texttt{python src/experimentos.py --variantes} (o solo esta parte con \texttt{--dag}) se midió orden topológico más ruta más larga en grafos aleatorios con $m=2n$ (Tabla~\ref{tab:e11}).
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $m$ & Mediana (s) & Tiempo$/(n+m)$ (ns) & Líneas contadas & ns por línea \\
+\midrule
+20\,000 & 40\,000 & 0,008225 & 137,09 & 573\,085 & 14,35 \\
+40\,000 & 80\,000 & 0,017557 & 146,31 & 1\,145\,877 & 15,32 \\
+80\,000 & 160\,000 & 0,037195 & 154,98 & 2\,292\,119 & 16,23 \\
+160\,000 & 320\,000 & 0,077515 & 161,49 & 4\,583\,351 & 16,91 \\
+320\,000 & 640\,000 & 0,177598 & 185,00 & 9\,167\,738 & 19,37 \\
+\bottomrule
+\end{tabular}
+\caption{E11: orden topológico más ruta más larga. En los cinco tamaños las líneas contadas son exactamente $8n+5m+7$ más $5n+2m+3+w+y$.}
+\label{tab:e11}
+\end{table}
+
+El tiempo crece casi en proporción a $n+m$ (pendiente log-log 1,10). El cociente sube de 137 a 185~ns por unidad de $n+m$ al multiplicar el tamaño por 16; como el número de líneas por unidad de $n+m$ es casi fijo (cerca de 9,55), lo que sube es el costo de cada línea, probablemente por el acceso a arreglos y listas cada vez más grandes.
+
+\textbf{E12: exacto contra heurística.} Para cada $n\in\{8,10,12,14,16,18\}$ con $m=2n$ se midió un caso y se comparó la duración en 50 casos más (Tabla~\ref{tab:e12}, Figura~\ref{fig:dag}).
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$n$ & Exacto (s) & ns$/(2^n(n{+}m))$ & Heur.\ (s) & ns$/(n(n{+}m))$ & Pasos & Óptima & Razón máx. \\
+\midrule
+8 & 0,000196 & 31,97 & 0,000012 & 65,10 & 5 & 42/50 & 1,227 \\
+10 & 0,000954 & 31,04 & 0,000020 & 67,33 & 7 & 42/50 & 1,165 \\
+12 & 0,004135 & 28,04 & 0,000020 & 46,53 & 8 & 37/50 & 1,069 \\
+14 & 0,019388 & 28,18 & 0,000027 & 45,75 & 9 & 43/50 & 1,145 \\
+16 & 0,084772 & 26,95 & 0,000024 & 31,51 & 7 & 39/50 & 1,109 \\
+18 & 0,369281 & 26,09 & 0,000031 & 31,79 & 9 & 40/50 & 1,077 \\
+\bottomrule
+\end{tabular}
+\caption{E12: tiempos (mediana de 7) del caso medido; «Pasos» son las vueltas de la heurística en ese caso; «Óptima» cuenta los casos donde la heurística dio la duración del exacto y «Razón máx.» es la mayor duración heurística/exacta.}
+\label{tab:e12}
+\end{table}
+
+El cociente del exacto con $2^n(n+m)$ se mantiene entre 26 y 32~ns: cada vez que $n$ sube en 2 su tiempo se multiplica por entre 4,3 y 4,9, y $2^n(n+m)$ predice entre 4,5 y 5. La heurística tarda microsegundos; su cociente con $n(n+m)$ baja porque da menos vueltas que $n$ (de 5 a 9: se queda sin presupuesto antes), así que $n(n+m)$ es una cota y no el tiempo exacto. En calidad, la heurística dio la duración óptima en 243 de los 300 casos; en los otros 57 la razón promedio fue 1,041 y la peor 1,227 (con $n=8$). La razón promedio de los 300 fue 1,008. En 36 casos la heurística gastó menos que el exacto: se detuvo porque nada de la ruta crítica cabía en lo que quedaba.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{E12_exacto_vs_heuristica.png}
+\caption{E12: tiempo del exacto y de la heurística (escala log) y razón duración heurística/duración exacta en 50 casos por $n$. Las gráficas de E11 (tiempo, cociente y log-log) están en \texttt{figuras/}.}
+\label{fig:dag}
+\end{figure}
+
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}
 \begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=4pt]
   \item Bellman, R. (1957). \textit{Dynamic Programming}. Princeton University Press.
   \item Chvátal, V. (1979). A greedy heuristic for the set-covering problem. \textit{Mathematics of Operations Research}, 4(3), 233--235.
+  \item De, P., Dunne, E. J., Ghosh, J. B. y Wells, C. E. (1997). Complexity of the discrete time-cost tradeoff problem for project networks. \textit{Operations Research}, 45(2), 302--306.
   \item Cook, S. A. (1971). The complexity of theorem-proving procedures. En \textit{Proceedings of the Third Annual ACM Symposium on Theory of Computing} (pp. 151--158).
   \item Johnson, D. S. (1974). Approximation algorithms for combinatorial problems. \textit{Journal of Computer and System Sciences}, 9(3), 256--278.
   \item Karp, R. M. (1972). Reducibility among combinatorial problems. En \textit{Complexity of Computer Computations} (pp. 85--103). Plenum Press.
