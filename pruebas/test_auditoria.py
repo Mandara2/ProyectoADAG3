@@ -172,8 +172,8 @@ class LecturaDeAuditoria(unittest.TestCase):
     def test_listar_separa_los_tipos(self):
         solo_aceleracion = listar_casos(CARPETA_CASOS)
         todos = listar_casos(CARPETA_CASOS, incluir_auditoria=True)
-        de_auditoria = [r for r in todos
-                        if json.loads(r.read_text(encoding="utf-8")).get("tipo") in ("auditoria", "combinado", "dag")]
+        # El tipo lo decide lectura (los casos del monitor no traen el campo "tipo").
+        de_auditoria = [r for r in todos if leer_cualquiera(r)[0] in ("auditoria", "combinado", "dag")]
         self.assertGreaterEqual(len(de_auditoria), 4)
         self.assertFalse(any(r in solo_aceleracion for r in de_auditoria))
         self.assertEqual(len(todos) - len(solo_aceleracion), len(de_auditoria))
