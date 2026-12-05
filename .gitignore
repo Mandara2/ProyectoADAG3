@@ -8,3 +8,7 @@ __pycache__/
 /algoritmos.pdf
 /MANUAL_TECNICO_FINAL.pdf
 /Informe primera entrega aceleración de la cadena bajo presupuesto (Grupo 3).pdf
+
+# Casos subidos desde la página web (src/servidor.py); solo se versiona la carpeta.
+/casos_web/*
+!/casos_web/.gitkeep
