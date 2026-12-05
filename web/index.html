@@ -1,128 +1,31 @@
-<!doctype html>
-<html lang="es" data-tema="oscuro">
+<!DOCTYPE html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>proyecto-adag-g3 · depurador</title>
-  <script>
-    // Tema recordado; se aplica antes de pintar para que no parpadee.
-    try { var t = localStorage.getItem("tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}
-  </script>
+  <title>Proyecto Ruta</title>
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-<div class="app">
-
-  <!-- ===== Barra superior ===== -->
-  <header class="barra-sup">
-    <span class="ruta">proyecto-adag-g3 <span class="apagado">·</span> depurador</span>
-    <span class="pestana-archivo" id="pestana-archivo" title="Algoritmo del caso abierto">sin archivo</span>
-    <span class="espacio"></span>
-    <span class="estado-paso"><span id="latido" class="latido" aria-hidden="true">●</span> <span id="contador">paso —/—</span></span>
-    <div class="herramientas" role="toolbar" aria-label="Depuración">
-      <button type="button" class="hb" id="btn-continuar" title="Continuar (F5 o espacio)"><span class="ic">▶</span>Continuar<kbd>F5</kbd></button>
-      <button type="button" class="hb" id="btn-pausa" title="Pausa (F5 o espacio)"><span class="ic">⏸</span>Pausa</button>
-      <button type="button" class="hb" id="btn-paso" title="Paso (F10 o →)"><span class="ic">⏭</span>Paso<kbd>F10</kbd></button>
-      <button type="button" class="hb" id="btn-atras" title="Paso atrás (←)"><span class="ic">⏮</span>Atrás<kbd>←</kbd></button>
-      <button type="button" class="hb" id="btn-reiniciar" title="Reiniciar (Inicio)"><span class="ic">↺</span>Reiniciar<kbd>Inicio</kbd></button>
-      <button type="button" class="hb" id="btn-todo" title="Ejecutar todo"><span class="ic">⇥</span>Ejecutar todo</button>
-      <label class="hb vel" title="Pasos por segundo">vel
-        <select id="velocidad">
-          <option value="1">1/s</option>
-          <option value="2">2/s</option>
-          <option value="4" selected>4/s</option>
-          <option value="8">8/s</option>
-          <option value="16">16/s</option>
-          <option value="32">32/s</option>
-          <option value="64">64/s</option>
-        </select>
-      </label>
+  <header class="encabezado">
+    <div class="encabezado-interior">
+      <h1 title="Los resultados salen de los algoritmos en Python (src/). Esta página solo los muestra.">Proyecto Ruta</h1>
+      <nav class="pestanas" role="tablist" aria-label="Variantes del problema" id="pestanas"></nav>
+      <div class="acciones-globales" id="acciones"></div>
     </div>
   </header>
 
-  <div class="cuerpo">
+  <div id="pegar" class="flotante pegar" hidden></div>
+  <div id="avisos" class="avisos" aria-live="polite"></div>
 
-    <!-- ===== Explorador ===== -->
-    <nav class="explorador panel" aria-label="Explorador de casos">
-      <div class="cab-panel">EXPLORADOR</div>
-      <div class="arbol contenido">
-        <button type="button" class="carpeta" aria-expanded="true" aria-controls="lista-subidos"><span class="flecha">▾</span> subidos</button>
-        <ul id="lista-subidos" class="lista"></ul>
-        <button type="button" class="carpeta" id="carpeta-ejemplos" aria-expanded="true" aria-controls="lista-ejemplos"><span class="flecha">▾</span> ejemplos</button>
-        <ul id="lista-ejemplos" class="lista"></ul>
-      </div>
-      <div class="acciones-explorador">
-        <label class="hb" for="archivo" id="btn-abrir" tabindex="0" role="button" title="Abrir uno o varios .json (también puedes arrastrarlos)"><span class="ic">⇪</span>abrir .json</label>
-        <input type="file" id="archivo" accept=".json,application/json" multiple hidden>
-        <button type="button" class="hb" id="btn-pegar"><span class="ic">✎</span>pegar JSON</button>
-      </div>
-    </nav>
+  <main id="paneles" class="contenido"></main>
 
-    <main class="centro">
+  <aside id="desplegable" class="desplegable" hidden aria-labelledby="titulo-desplegable"></aside>
 
-      <!-- ===== Visor ===== -->
-      <section class="panel visor" aria-label="Visor">
-        <div class="pestanas" role="tablist">
-          <button type="button" role="tab" class="pestana activa" id="tab-escena" aria-selected="true">visor <span class="apagado">·</span> <span id="nombre-caso">—</span></button>
-          <span class="pestana-editor" id="tab-editor" hidden>
-            <button type="button" role="tab" class="pestana" id="btn-tab-editor" aria-selected="false">nuevo.json</button>
-            <button type="button" class="cerrar" id="cerrar-editor" aria-label="Cerrar nuevo.json" title="Cerrar">×</button>
-          </span>
-        </div>
-        <div id="escena" class="contenido escena">
-          <p class="vacio">// abre un caso del explorador, o «abrir .json» / «pegar JSON»</p>
-        </div>
-        <div id="editor" class="contenido editor" hidden>
-          <div class="editor-barra">
-            <button type="button" class="hb" id="btn-guardar-pegado"><span class="ic">✓</span>validar y guardar<kbd>Ctrl+Enter</kbd></button>
-            <span class="apagado">el servidor valida con lectura.py; los errores van a PROBLEMAS</span>
-          </div>
-          <div class="editor-area">
-            <pre id="numeros-linea" class="numeros-linea" aria-hidden="true">1</pre>
-            <textarea id="texto-pegado" spellcheck="false" aria-label="Contenido de nuevo.json"
-              placeholder='{"id": "mi_caso", "B": 10, "etapas": [{"t": 8, "c": 4, "d": 3}]}'></textarea>
-          </div>
-        </div>
-      </section>
-
-      <div class="medio">
-        <!-- ===== Pseudocódigo ===== -->
-        <section class="panel pseudo" aria-label="Pseudocódigo">
-          <div class="pestanas"><span class="pestana activa">pseudocódigo</span><span class="apagado sub" id="pseudo-titulo"></span></div>
-          <div id="pseudocodigo" class="contenido codigo"></div>
-        </section>
-        <!-- ===== Variables ===== -->
-        <section class="panel variables" aria-label="Variables">
-          <div class="pestanas"><span class="pestana activa">variables</span></div>
-          <div id="variables" class="contenido codigo"></div>
-        </section>
-      </div>
-
-      <!-- ===== Consola y problemas ===== -->
-      <section class="panel inferior" aria-label="Consola">
-        <div class="pestanas" role="tablist">
-          <button type="button" role="tab" class="pestana activa" id="tab-consola" aria-selected="true">consola</button>
-          <button type="button" role="tab" class="pestana" id="tab-problemas" aria-selected="false">problemas <span id="n-problemas" class="insignia" hidden></span></button>
-        </div>
-        <div id="consola" class="contenido codigo consola" role="log" aria-live="polite"></div>
-        <div id="problemas" class="contenido codigo" hidden></div>
-      </section>
-    </main>
-  </div>
-
-  <!-- ===== Barra de estado ===== -->
-  <footer class="barra-estado">
-    <span id="est-servidor">python · —</span>
-    <span id="est-conteo">T —</span>
-    <span id="est-fuerza">fuerza bruta —</span>
-    <span id="est-tiempo">— ms</span>
-    <span class="espacio"></span>
-    <button type="button" class="tema" id="btn-tema" title="Cambiar tema">☀</button>
-  </footer>
-</div>
-
-<div id="zona-soltar" class="zona-soltar" hidden>suelta aquí los .json</div>
-
-<script src="app.js"></script>
+  <noscript><p class="aviso aviso-error">Esta página necesita JavaScript.</p></noscript>
+  <script src="descripciones.js"></script>
+  <script src="pseudocodigo.js"></script>
+  <script src="claves.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

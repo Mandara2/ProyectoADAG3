@@ -1,0 +1,216 @@
+[
+  {
+    "id": "mixto_aceleracion",
+    "B": 7,
+    "etapas": [
+      {
+        "t": 6,
+        "c": 3,
+        "d": 2
+      },
+      {
+        "t": 10,
+        "c": 4,
+        "d": 5
+      },
+      {
+        "t": 4,
+        "c": 2,
+        "d": 1
+      },
+      {
+        "t": 8,
+        "c": 3,
+        "d": 3
+      }
+    ]
+  },
+  {
+    "id": "mixto_auditoria",
+    "tipo": "auditoria",
+    "categorias": [
+      "S",
+      "P",
+      "F",
+      "A",
+      "T"
+    ],
+    "interacciones": [
+      {
+        "id": "I1",
+        "cubre": [
+          "S",
+          "P"
+        ]
+      },
+      {
+        "id": "I2",
+        "cubre": [
+          "P",
+          "F",
+          "A"
+        ]
+      },
+      {
+        "id": "I3",
+        "cubre": [
+          "A",
+          "T"
+        ]
+      },
+      {
+        "id": "I4",
+        "cubre": [
+          "S",
+          "T"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mixto_ponderada",
+    "tipo": "auditoria",
+    "categorias": [
+      "S",
+      "P",
+      "F",
+      "A"
+    ],
+    "interacciones": [
+      {
+        "id": "I1",
+        "cubre": [
+          "S",
+          "P",
+          "F"
+        ],
+        "costo": 9
+      },
+      {
+        "id": "I2",
+        "cubre": [
+          "S",
+          "P"
+        ],
+        "costo": 4
+      },
+      {
+        "id": "I3",
+        "cubre": [
+          "F",
+          "A"
+        ],
+        "costo": 4
+      },
+      {
+        "id": "I4",
+        "cubre": [
+          "A"
+        ],
+        "costo": 2
+      }
+    ]
+  },
+  {
+    "id": "mixto_combinado",
+    "tipo": "combinado",
+    "B": 16,
+    "etapas": [
+      {
+        "t": 9,
+        "c": 4,
+        "d": 4
+      },
+      {
+        "t": 7,
+        "c": 3,
+        "d": 2
+      },
+      {
+        "t": 5,
+        "c": 2,
+        "d": 2
+      }
+    ],
+    "categorias": [
+      "S",
+      "P",
+      "F"
+    ],
+    "interacciones": [
+      {
+        "id": "I1",
+        "cubre": [
+          "S",
+          "P",
+          "F"
+        ],
+        "costo": 8
+      },
+      {
+        "id": "I2",
+        "cubre": [
+          "S",
+          "P"
+        ],
+        "costo": 4
+      },
+      {
+        "id": "I3",
+        "cubre": [
+          "F"
+        ],
+        "costo": 3
+      }
+    ]
+  },
+  {
+    "id": "mixto_dag",
+    "tipo": "dag",
+    "B": 4,
+    "etapas": [
+      {
+        "id": "A",
+        "t": 4,
+        "c": 1,
+        "d": 2
+      },
+      {
+        "id": "B",
+        "t": 6,
+        "c": 2,
+        "d": 3
+      },
+      {
+        "id": "C",
+        "t": 3,
+        "c": 1,
+        "d": 1
+      },
+      {
+        "id": "D",
+        "t": 5,
+        "c": 2,
+        "d": 2
+      }
+    ],
+    "aristas": [
+      [
+        "A",
+        "B"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "B",
+        "D"
+      ],
+      [
+        "C",
+        "D"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,147 @@
+{
+  "casos": [
+    {
+      "id": "lote_aceleracion",
+      "B": 5,
+      "etapas": [
+        {
+          "t": 7,
+          "c": 2,
+          "d": 3
+        },
+        {
+          "t": 5,
+          "c": 3,
+          "d": 2
+        },
+        {
+          "t": 6,
+          "c": 2,
+          "d": 2
+        }
+      ]
+    },
+    {
+      "id": "lote_auditoria",
+      "tipo": "auditoria",
+      "categorias": [
+        "S",
+        "P",
+        "F"
+      ],
+      "interacciones": [
+        {
+          "id": "I1",
+          "cubre": [
+            "S",
+            "P"
+          ]
+        },
+        {
+          "id": "I2",
+          "cubre": [
+            "P",
+            "F"
+          ]
+        },
+        {
+          "id": "I3",
+          "cubre": [
+            "F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lote_malo_d_mayor_t",
+      "B": 4,
+      "etapas": [
+        {
+          "t": 3,
+          "c": 1,
+          "d": 5
+        }
+      ]
+    },
+    {
+      "id": "lote_combinado",
+      "tipo": "combinado",
+      "B": 10,
+      "etapas": [
+        {
+          "t": 6,
+          "c": 2,
+          "d": 3
+        },
+        {
+          "t": 4,
+          "c": 2,
+          "d": 1
+        }
+      ],
+      "categorias": [
+        "S",
+        "P"
+      ],
+      "interacciones": [
+        {
+          "id": "I1",
+          "cubre": [
+            "S",
+            "P"
+          ],
+          "costo": 5
+        },
+        {
+          "id": "I2",
+          "cubre": [
+            "S"
+          ],
+          "costo": 2
+        },
+        {
+          "id": "I3",
+          "cubre": [
+            "P"
+          ],
+          "costo": 2
+        }
+      ]
+    },
+    {
+      "id": "lote_dag",
+      "tipo": "dag",
+      "B": 3,
+      "etapas": [
+        {
+          "id": "A",
+          "t": 4,
+          "c": 1,
+          "d": 2
+        },
+        {
+          "id": "B",
+          "t": 3,
+          "c": 2,
+          "d": 1
+        },
+        {
+          "id": "C",
+          "t": 5,
+          "c": 2,
+          "d": 2
+        }
+      ],
+      "aristas": [
+        [
+          "A",
+          "C"
+        ],
+        [
+          "B",
+          "C"
+        ]
+      ]
+    }
+  ]
+}

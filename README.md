@@ -25,6 +25,7 @@ Proyecto semestral de **Análisis y Diseño de Algoritmos (2026-B)**, Universida
 - [Parte 2: cobertura mínima de auditoría](#parte-2-cobertura-mínima-de-auditoría)
 - [Variante: presupuesto conjunto](#variante-presupuesto-conjunto)
 - [Variante: etapas en paralelo](#variante-etapas-en-paralelo)
+- [Visualización](#visualización)
 - [Limitaciones](#limitaciones)
 
 ## El problema
@@ -383,6 +384,26 @@ python src/experimentos.py --dag
 ```
 
 Las pruebas revisan los tres casos `dag_*` (la cadena donde la heurística falla, el grafo con ramas donde falla y una cadena que da lo mismo que la Parte 1), la ruta más larga contra una búsqueda exhaustiva de caminos en 300 grafos aleatorios, el conteo contra las fórmulas en 500, el exacto contra todos los subconjuntos en 300, que la heurística nunca pasa del presupuesto y la lectura (ciclos, lazos, aristas repetidas). Más detalles en el [manual técnico, sección 15](docs/MANUAL_TECNICO.md#15-variante-3-etapas-en-paralelo) y en [`docs/REPORTE_DAG.md`](docs/REPORTE_DAG.md).
+
+## Visualización
+
+La carpeta `web/` tiene una página para ver los resultados con tablas, cajitas con flechas y tarjetas. No usa internet ni hay que instalar nada:
+
+```bash
+python src/servidor.py
+```
+
+y abrir <http://127.0.0.1:8000> en el navegador. Hay una pestaña por variante: Acelerar, Auditar, Ponderada, Presupuesto conjunto y En paralelo.
+
+- **Ver un ejemplo:** elegirlo en el desplegable «Ejemplos y casos subidos» de la franja de resultado (muestra los casos de `pruebas/casos/` de esa pestaña).
+- **Subir un caso:** con los botones de la cabecera «Subir archivo» o «Pegar JSON», o arrastrando el archivo sobre la página. Se acepta el formato propio, el del monitor (con o sin variante: un archivo completo del monitor da un caso por problema) y lotes de casos. El servidor valida cada caso con `src/lectura.py`; si tiene un error (por ejemplo $d > t$), se muestra una alerta roja con «Cómo arreglarlo». Los casos válidos se guardan en `casos_web/` y aparecen primero en el desplegable, con su fecha. Cada caso se abre en la pestaña que le corresponde.
+- **Paso a paso o Ver todo:** el paso a paso muestra cada parte del algoritmo con una frase que explica qué pasó, todo en una sola pantalla y sin scroll de página; «Ver todo» muestra el informe completo.
+- **Paneles:** «Pseudocódigo» (el del informe y de `docs/PSEUDOCODIGO.md`, con las veces que corrió cada línea y las líneas del paso actual resaltadas), «Claves» (lo esencial para la sustentación) y «Datos completos» (el JSON y las tablas enteras). Se cierran con Esc o con la ✕.
+- **Casos de demostración:** en la caja «Pegar JSON», los archivos de `casos_demo/` (lotes, monitor completo y archivos que deben fallar).
+
+Más detalles, con un ejemplo de cada formato, en [`docs/GUIA_WEB.md`](docs/GUIA_WEB.md).
+
+La página no tiene algoritmos propios: todo lo que muestra (tabla DP, reconstrucción, vueltas del voraz, rutas críticas, conteos, fuerza bruta) lo calcula `src/servidor.py` con las mismas funciones de `src/main.py`, y la página solo lo dibuja.
 
 ## Limitaciones
 

@@ -1,0 +1,213 @@
+{
+  "caso": "monitor_completo_demo",
+  "parametros": {
+    "numero_etapas": 6,
+    "presupuesto_aceleracion_B": 12,
+    "presupuesto_conjunto_aceleracion_y_auditoria": 30,
+    "numero_categorias_riesgo": 5
+  },
+  "flujo": [
+    {
+      "origen": "E01",
+      "destino": "E02"
+    },
+    {
+      "origen": "E02",
+      "destino": "E03"
+    },
+    {
+      "origen": "E03",
+      "destino": "E04"
+    },
+    {
+      "origen": "E04",
+      "destino": "E05"
+    },
+    {
+      "origen": "E05",
+      "destino": "E06"
+    }
+  ],
+  "categorias_riesgo": [
+    {
+      "id": "R1",
+      "categoria": "privacidad",
+      "importancia": 1
+    },
+    {
+      "id": "R2",
+      "categoria": "sesgo",
+      "importancia": 1
+    },
+    {
+      "id": "R3",
+      "categoria": "seguridad",
+      "importancia": 1
+    },
+    {
+      "id": "R4",
+      "categoria": "formato",
+      "importancia": 1
+    },
+    {
+      "id": "R5",
+      "categoria": "cumplimiento",
+      "importancia": 1
+    }
+  ],
+  "etapas": [
+    {
+      "id": "E01",
+      "duracion_normal": 12,
+      "costo_aceleracion": 4,
+      "reduccion_tiempo_si_acelera": 5,
+      "costo_auditoria": 5,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R1",
+        "R4"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "parcial",
+          "costo": 2,
+          "riesgos_cubiertos": [
+            "R1"
+          ]
+        },
+        {
+          "id": "completa",
+          "costo": 5,
+          "riesgos_cubiertos": [
+            "R1",
+            "R4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "duracion_normal": 9,
+      "costo_aceleracion": 3,
+      "reduccion_tiempo_si_acelera": 3,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R2",
+        "R3"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "parcial",
+          "costo": 3,
+          "riesgos_cubiertos": [
+            "R2"
+          ]
+        },
+        {
+          "id": "completa",
+          "costo": 6,
+          "riesgos_cubiertos": [
+            "R2",
+            "R3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "duracion_normal": 15,
+      "costo_aceleracion": 6,
+      "reduccion_tiempo_si_acelera": 7,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R1",
+        "R2",
+        "R5"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "parcial",
+          "costo": 4,
+          "riesgos_cubiertos": [
+            "R1",
+            "R2"
+          ]
+        },
+        {
+          "id": "completa",
+          "costo": 9,
+          "riesgos_cubiertos": [
+            "R1",
+            "R2",
+            "R5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "duracion_normal": 10,
+      "costo_aceleracion": 5,
+      "reduccion_tiempo_si_acelera": 4,
+      "costo_auditoria": 4,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R3",
+        "R4"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "completa",
+          "costo": 4,
+          "riesgos_cubiertos": [
+            "R3",
+            "R4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E05",
+      "duracion_normal": 8,
+      "costo_aceleracion": 2,
+      "reduccion_tiempo_si_acelera": 2,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R5"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "completa",
+          "costo": 3,
+          "riesgos_cubiertos": [
+            "R5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E06",
+      "duracion_normal": 11,
+      "costo_aceleracion": 4,
+      "reduccion_tiempo_si_acelera": 5,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R2",
+        "R4",
+        "R5"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "parcial",
+          "costo": 3,
+          "riesgos_cubiertos": [
+            "R4"
+          ]
+        },
+        {
+          "id": "completa",
+          "costo": 7,
+          "riesgos_cubiertos": [
+            "R2",
+            "R4",
+            "R5"
+          ]
+        }
+      ]
+    }
+  ]
+}

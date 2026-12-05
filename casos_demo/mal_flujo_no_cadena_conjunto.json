@@ -1,0 +1,92 @@
+{
+  "caso": "mal_flujo_no_cadena",
+  "parametros": {
+    "variante": "presupuesto_conjunto",
+    "numero_etapas": 3,
+    "numero_categorias_riesgo": 2,
+    "presupuesto_conjunto_aceleracion_y_auditoria": 10
+  },
+  "flujo": [
+    {
+      "origen": "E01",
+      "destino": "E02"
+    },
+    {
+      "origen": "E01",
+      "destino": "E03"
+    }
+  ],
+  "categorias_riesgo": [
+    {
+      "id": "R1",
+      "categoria": "privacidad",
+      "importancia": 1
+    },
+    {
+      "id": "R2",
+      "categoria": "sesgo",
+      "importancia": 1
+    }
+  ],
+  "etapas": [
+    {
+      "id": "E01",
+      "duracion_normal": 6,
+      "costo_aceleracion": 2,
+      "reduccion_tiempo_si_acelera": 2,
+      "costo_auditoria": 2,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R1"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "completa",
+          "costo": 2,
+          "riesgos_cubiertos": [
+            "R1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "duracion_normal": 5,
+      "costo_aceleracion": 2,
+      "reduccion_tiempo_si_acelera": 1,
+      "costo_auditoria": 2,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R2"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "completa",
+          "costo": 2,
+          "riesgos_cubiertos": [
+            "R2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "duracion_normal": 7,
+      "costo_aceleracion": 3,
+      "reduccion_tiempo_si_acelera": 2,
+      "costo_auditoria": 3,
+      "riesgos_cubiertos_auditoria_completa": [
+        "R1",
+        "R2"
+      ],
+      "variaciones_auditoria": [
+        {
+          "id": "completa",
+          "costo": 3,
+          "riesgos_cubiertos": [
+            "R1",
+            "R2"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,10 @@ dag.dag_heuristica / dag_exacto, y los conteos y fuerzas brutas de --detalle).
 Rutas:
   GET  /                 archivos estáticos de web/ (o un texto si web/ no existe)
   GET  /api/casos        historial: {"subidos": [...], "ejemplos": [...]}
-  POST /api/casos        {"nombre", "contenido"}: valida y guarda en casos_web/
+  POST /api/casos        {"nombre", "contenido"} o {"nombre", "texto"}: valida y guarda
+                         en casos_web/. Acepta formato propio, del monitor (con o sin
+                         variante) y lotes; ver api_guardar.
+  GET  /api/demo?archivo=<nombre>   texto de un archivo de casos_demo/
   GET  /api/resolver?origen=subidos|ejemplos&archivo=<nombre>
 
 Las funciones api_listar, api_guardar y api_resolver devuelven
@@ -63,13 +66,14 @@ from dag import (
     sucesores,
 )
 import dag as modulo_dag
-from lectura import CasoInvalido, leer_cualquiera
+from lectura import CasoInvalido, convertir_monitor, es_formato_monitor, leer_cualquiera, tiene_costos
 from main import REPETICIONES, medir
 
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_WEB = RAIZ / "web"
 CARPETA_SUBIDOS = RAIZ / "casos_web"
 CARPETA_EJEMPLOS = RAIZ / "pruebas" / "casos"
+CARPETA_DEMO = RAIZ / "casos_demo"
 
 # La tabla DP completa solo se envía si tiene a lo sumo estas casillas.
 MAX_CASILLAS_TABLA_WEB = 2500
@@ -151,7 +155,9 @@ def _entrada_historial(ruta, subido):
         id_caso = _id_de(tipo, datos)
     except (CasoInvalido, OSError, UnicodeDecodeError):
         return None
-    return {"archivo": ruta.name, "id": a_json(id_caso), "tipo": tipo,
+    # con_costos: la página separa la auditoría simple de la ponderada sin resolver el caso.
+    con_costos = tipo == "auditoria" and tiene_costos(datos[2])
+    return {"archivo": ruta.name, "id": a_json(id_caso), "tipo": tipo, "con_costos": con_costos,
             "fecha": _fecha_de(ruta, subido).isoformat()}
 
 
@@ -169,45 +175,255 @@ def _historial(carpeta, subido):
 
 def api_listar():
     """GET /api/casos."""
+    demo = sorted(r.name for r in CARPETA_DEMO.glob("*.json")) if CARPETA_DEMO.is_dir() else []
     return 200, {"subidos": _historial(CARPETA_SUBIDOS, True),
-                 "ejemplos": _historial(CARPETA_EJEMPLOS, False)}
+                 "ejemplos": _historial(CARPETA_EJEMPLOS, False),
+                 "demo": [{"archivo": a} for a in demo]}
 
 
-def api_guardar(cuerpo):
-    """POST /api/casos con {"nombre": str, "contenido": objeto JSON del caso}."""
-    if not isinstance(cuerpo, dict):
-        return 400, {"error": "el cuerpo debe ser un objeto JSON con 'nombre' y 'contenido'"}
-    nombre, contenido = cuerpo.get("nombre"), cuerpo.get("contenido")
-    if not isinstance(nombre, str):
-        return 400, {"error": "'nombre' debe ser un texto"}
-    if "contenido" not in cuerpo:
-        return 400, {"error": "falta 'contenido'"}
+# ---------------------------------------------------------------------------
+# Subida de casos: formatos aceptados y lotes
+# ---------------------------------------------------------------------------
+#
+#   propio                {"id", "B", "etapas"} o con "tipo" (lectura.py)
+#   monitor con variante  formato del monitor con parametros.variante
+#   monitor completo      formato del monitor SIN variante: de él salen varios
+#                         casos, uno por problema (ver _casos_monitor_completo)
+#   lote                  [caso, caso, ...] o {"casos": [...]}; cada elemento en
+#                         cualquiera de los tres formatos anteriores
+#
+# Toda conversión y validación la hace lectura.py (convertir_monitor y
+# leer_cualquiera); aquí solo se arman copias del JSON con la variante puesta.
 
-    # Se valida con lectura sobre un temporal: así se usa exactamente leer_cualquiera.
+PESTANAS = {"acelerar": "Acelerar", "auditar": "Auditar", "ponderada": "Ponderada",
+            "conjunto": "Presupuesto conjunto", "paralelo": "En paralelo"}
+
+# problema -> (pestaña, variante del monitor que lo produce)
+PROBLEMAS_MONITOR = {
+    "aceleracion": ("acelerar", None),
+    "auditoria": ("auditar", "auditoria_ponderada"),
+    "ponderada": ("ponderada", "auditoria_ponderada"),
+    "conjunto": ("conjunto", "presupuesto_conjunto"),
+    "dag": ("paralelo", "paralelo_con_cruces"),
+}
+
+
+def pestana_de(tipo, con_costos):
+    if tipo == "auditoria":
+        return "ponderada" if con_costos else "auditar"
+    return {"aceleracion": "acelerar", "combinado": "conjunto", "dag": "paralelo"}[tipo]
+
+
+def _problema_de(pestana):
+    return {"acelerar": "aceleracion", "auditar": "auditoria", "ponderada": "ponderada",
+            "conjunto": "conjunto", "paralelo": "dag"}[pestana]
+
+
+def error_json(error):
+    """Respuesta 400 para un JSON mal escrito, con la línea y la columna."""
+    return {"error": f"el JSON está mal escrito: {error.msg} (línea {error.lineno}, columna {error.colno})",
+            "linea": error.lineno, "columna": error.colno, "formato": "JSON mal escrito"}
+
+
+def _validar(contenido):
+    """Valida con lectura.leer_cualquiera sobre un temporal. Devuelve (tipo, datos)."""
     descriptor, temporal = tempfile.mkstemp(suffix=".json")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as archivo:
             json.dump(contenido, archivo, ensure_ascii=False, indent=2)
-        tipo, datos = leer_cualquiera(temporal)
-    except CasoInvalido as error:
-        return 400, {"error": str(error)}
+        return leer_cualquiera(temporal)
     finally:
         os.remove(temporal)
 
-    id_caso = _id_de(tipo, datos)
-    seguro = re.sub(r"[^A-Za-z0-9_-]+", "_", str(id_caso)).strip("_")[:60] or "caso"
+
+def _es_lote(datos):
+    return isinstance(datos, list) or (isinstance(datos, dict) and isinstance(datos.get("casos"), list)
+                                       and not any(k in datos for k in ("etapas", "interacciones", "parametros")))
+
+
+def detectar_formato(datos):
+    """'lote', 'monitor completo', 'monitor con variante' o 'propio'."""
+    if _es_lote(datos):
+        return "lote"
+    if es_formato_monitor(datos):
+        parametros = datos.get("parametros")
+        if isinstance(parametros, dict) and parametros.get("variante") is None:
+            return "monitor completo"
+        return "monitor con variante"
+    return "propio"
+
+
+def _costo_completa(etapa):
+    """Costo de la variación de auditoría con id "completa", o None."""
+    for variacion in etapa.get("variaciones_auditoria") or []:
+        if isinstance(variacion, dict) and variacion.get("id") == "completa" and "costo" in variacion:
+            return variacion["costo"]
+    return None
+
+
+def _casos_monitor_completo(datos):
+    """De un archivo del monitor sin variante saca un caso propio por problema.
+
+    Devuelve (casos, notas) con casos = [(problema, contenido_propio | CasoInvalido)].
+    Cada contenido sale de lectura.convertir_monitor sobre una copia del JSON
+    con parametros.variante puesta.
+    """
+    parametros = datos["parametros"]
+    base = str(datos.get("caso", "monitor"))
+    notas, casos = [], []
+    etapas = datos.get("etapas") if isinstance(datos.get("etapas"), list) else []
+    hay_riesgos = isinstance(datos.get("categorias_riesgo"), list)
+    if any(isinstance(v, dict) and v.get("id") != "completa"
+           for e in etapas if isinstance(e, dict) for v in (e.get("variaciones_auditoria") or [])):
+        notas.append("Se ignoran las variaciones de auditoría «parcial»: solo cuenta la auditoría completa "
+                     "(igual que en lectura.py).")
+
+    def convertir(problema, costo_por_defecto=None):
+        variante = PROBLEMAS_MONITOR[problema][1]
+        copia = json.loads(json.dumps(datos))
+        copia["caso"] = f"{base}_{problema}"
+        copia["parametros"] = dict(parametros)
+        if variante:
+            copia["parametros"]["variante"] = variante
+        if variante in ("auditoria_ponderada", "presupuesto_conjunto"):
+            for e in copia.get("etapas", []):
+                if isinstance(e, dict) and "costo_auditoria" not in e:
+                    costo = _costo_completa(e)
+                    if costo is None:
+                        costo = costo_por_defecto
+                    if costo is not None:
+                        e["costo_auditoria"] = costo
+        return convertir_monitor(copia)
+
+    for problema in PROBLEMAS_MONITOR:
+        if problema in ("auditoria", "ponderada", "conjunto") and not hay_riesgos:
+            if problema == "auditoria":
+                notas.append("No trae 'categorias_riesgo': no salen los casos de auditoría ni de presupuesto conjunto.")
+            continue
+        if problema == "conjunto" and "presupuesto_conjunto_aceleracion_y_auditoria" not in parametros:
+            notas.append("No trae parametros.presupuesto_conjunto_aceleracion_y_auditoria: "
+                         "no sale el caso de presupuesto conjunto.")
+            continue
+        try:
+            if problema == "auditoria":
+                caso = convertir(problema, costo_por_defecto=0)
+                for inter in caso["interacciones"]:
+                    inter.pop("costo", None)       # sin costos: solo importa qué cubre
+            else:
+                caso = convertir(problema)
+            casos.append((problema, caso))
+        except CasoInvalido as error:
+            casos.append((problema, error))
+    return casos, notas
+
+
+def _guardar_archivo(contenido, base, problema):
+    seguro = re.sub(r"[^A-Za-z0-9_-]+", "_", base).strip("_")[:50] or "caso"
     CARPETA_SUBIDOS.mkdir(parents=True, exist_ok=True)
     sello = datetime.now().strftime("%Y%m%d-%H%M%S")
-    destino = CARPETA_SUBIDOS / f"{sello}_{seguro}.json"
+    destino = CARPETA_SUBIDOS / f"{sello}_{seguro}_{problema}.json"
     extra = 2
     while destino.exists():
-        destino = CARPETA_SUBIDOS / f"{sello}_{seguro}-{extra}.json"
+        destino = CARPETA_SUBIDOS / f"{sello}_{seguro}_{problema}-{extra}.json"
         extra += 1
     with open(destino, "w", encoding="utf-8") as archivo:
         json.dump(contenido, archivo, ensure_ascii=False, indent=2)
-    entrada = _entrada_historial(destino, True)
-    entrada["nombre_original"] = nombre
-    return 201, entrada
+    return destino
+
+
+def _procesar_elemento(contenido, base, indice, guardados, fallidos, notas):
+    """Valida y guarda un caso (formato propio, monitor con variante o completo)."""
+    formato = detectar_formato(contenido)
+    etiqueta = f"caso {indice}" if indice is not None else None
+    base_k = f"{base}_{indice}" if indice is not None else base
+
+    def fallo(problema, error):
+        origen = " · ".join(x for x in (etiqueta, problema) if x) or "caso"
+        fallidos.append({"indice": indice, "problema": problema, "origen": origen,
+                         "formato": formato, "error": str(error)})
+
+    def guardar(contenido_propio, problema_pedido=None):
+        try:
+            tipo, datos = _validar(contenido_propio)
+        except CasoInvalido as error:
+            return fallo(problema_pedido, error)
+        con_costos = tipo == "auditoria" and tiene_costos(datos[2])
+        pestana = pestana_de(tipo, con_costos)
+        problema = problema_pedido or _problema_de(pestana)
+        destino = _guardar_archivo(contenido_propio, base_k, problema)
+        entrada = _entrada_historial(destino, True)
+        origen = " · ".join(x for x in (etiqueta, problema) if x)
+        guardados.append({**entrada, "pestana": pestana, "nombre_pestana": PESTANAS[pestana],
+                          "indice": indice, "problema": problema, "origen": origen, "formato": formato})
+
+    if formato == "lote":
+        return fallo(None, "un lote no puede traer otro lote adentro")
+    if formato == "monitor completo":
+        casos, notas_m = _casos_monitor_completo(contenido)
+        for nota in notas_m:
+            if nota not in notas:
+                notas.append(nota)
+        for problema, caso in casos:
+            if isinstance(caso, CasoInvalido):
+                fallo(problema, caso)
+            else:
+                guardar(caso, problema)
+        return None
+    return guardar(contenido)
+
+
+def api_guardar(cuerpo):
+    """POST /api/casos con {"nombre": str, "contenido": JSON} o {"nombre": str, "texto": str}.
+
+    "texto" es el archivo tal cual: si está mal escrito se responde con la
+    línea y la columna. Responde 201 si se guardó al menos un caso y 400 si no.
+    """
+    if not isinstance(cuerpo, dict):
+        return 400, {"error": "el cuerpo debe ser un objeto JSON con 'nombre' y 'contenido'"}
+    nombre = cuerpo.get("nombre")
+    if not isinstance(nombre, str):
+        return 400, {"error": "'nombre' debe ser un texto"}
+    if "contenido" in cuerpo:
+        contenido = cuerpo["contenido"]
+    elif isinstance(cuerpo.get("texto"), str):
+        try:
+            contenido = json.loads(cuerpo["texto"])
+        except json.JSONDecodeError as error:
+            return 400, {**error_json(error), "nombre_original": nombre, "guardados": [], "fallidos": [], "notas": []}
+    else:
+        return 400, {"error": "falta 'contenido'"}
+
+    formato = detectar_formato(contenido)
+    base = Path(nombre).stem or "caso"
+    guardados, fallidos, notas = [], [], []
+    if formato == "lote":
+        elementos = contenido if isinstance(contenido, list) else contenido["casos"]
+        if not elementos:
+            fallidos.append({"indice": None, "problema": None, "origen": "lote", "formato": "lote",
+                             "error": "el lote está vacío"})
+        for k, elemento in enumerate(elementos, start=1):
+            _procesar_elemento(elemento, base, k, guardados, fallidos, notas)
+    else:
+        _procesar_elemento(contenido, base, None, guardados, fallidos, notas)
+
+    respuesta = {"formato": formato, "nombre_original": nombre,
+                 "guardados": guardados, "fallidos": fallidos, "notas": notas}
+    if not guardados:
+        respuesta["error"] = fallidos[0]["error"] if fallidos else "no salió ningún caso"
+        return 400, respuesta
+    if len(guardados) == 1 and formato in ("propio", "monitor con variante"):
+        respuesta.update({k: v for k, v in guardados[0].items() if k not in ("formato",)})
+    return 201, respuesta
+
+
+def api_demo(archivo):
+    """GET /api/demo?archivo=...: el texto de un archivo de casos_demo/ (para subirlo)."""
+    if not nombre_valido(archivo):
+        return 400, {"error": "nombre de archivo no permitido"}
+    ruta = CARPETA_DEMO / archivo
+    if ruta.resolve().parent != CARPETA_DEMO.resolve() or not ruta.is_file():
+        return 404, {"error": f"no existe {archivo} en casos_demo"}
+    return 200, {"nombre": archivo, "texto": ruta.read_text(encoding="utf-8")}
 
 
 def api_resolver(origen, archivo):
@@ -480,6 +696,8 @@ class Manejador(BaseHTTPRequestHandler):
         if url.path == "/api/resolver":
             q = parse_qs(url.query)
             return self._api(api_resolver, q.get("origen", [""])[0], q.get("archivo", [""])[0])
+        if url.path == "/api/demo":
+            return self._api(api_demo, parse_qs(url.query).get("archivo", [""])[0])
         if url.path.startswith("/api/"):
             return self._enviar(404, {"error": "ruta desconocida"})
         self._estatico(unquote(url.path))
@@ -492,8 +710,10 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(413, {"error": "el caso es demasiado grande"})
         try:
             cuerpo = json.loads(self.rfile.read(largo).decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as error:
-            return self._enviar(400, {"error": f"el cuerpo no es JSON válido ({error})"})
+        except json.JSONDecodeError as error:
+            return self._enviar(400, error_json(error))
+        except UnicodeDecodeError as error:
+            return self._enviar(400, {"error": f"el cuerpo no es texto UTF-8 ({error})"})
         self._api(api_guardar, cuerpo)
 
     def _estatico(self, ruta_url):

@@ -1,0 +1,25 @@
+{
+  "id": "mal_categoria_inexistente",
+  "tipo": "auditoria",
+  "categorias": [
+    "S",
+    "P",
+    "F"
+  ],
+  "interacciones": [
+    {
+      "id": "I1",
+      "cubre": [
+        "S",
+        "P"
+      ]
+    },
+    {
+      "id": "I2",
+      "cubre": [
+        "F",
+        "Z"
+      ]
+    }
+  ]
+}

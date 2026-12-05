@@ -1,0 +1,28 @@
+{
+  "caso": "mal_variante",
+  "parametros": {
+    "variante": "paralelo_rapido",
+    "numero_etapas": 2,
+    "presupuesto_aceleracion_B": 3
+  },
+  "flujo": [
+    {
+      "origen": "E01",
+      "destino": "E02"
+    }
+  ],
+  "etapas": [
+    {
+      "id": "E01",
+      "duracion_normal": 4,
+      "costo_aceleracion": 1,
+      "reduccion_tiempo_si_acelera": 1
+    },
+    {
+      "id": "E02",
+      "duracion_normal": 5,
+      "costo_aceleracion": 2,
+      "reduccion_tiempo_si_acelera": 2
+    }
+  ]
+}
