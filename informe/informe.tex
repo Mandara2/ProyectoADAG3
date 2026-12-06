@@ -811,7 +811,8 @@ E4: tabla vs.\ dos filas & $B=1000,\dots,16000$ & $n\cdot B$ & pendientes 1,10 y
 % Desde aquí los algoritmos no escriben líneas «fin» (no cuentan en el conteo).
 \algrenewcommand\algorithmicforall{\textbf{para cada}}
 \algrenewcommand\algorithmicwhile{\textbf{mientras}}
-\algtext*{EndFor}\algtext*{EndIf}\algtext*{EndWhile}
+\algrenewcommand\algorithmicloop{\textbf{repetir}}
+\algtext*{EndFor}\algtext*{EndIf}\algtext*{EndWhile}\algtext*{EndLoop}
 \begin{algorithm}[h]
 \caption{\textsc{Factibilidad}$(\mathit{cubre}_1,\dots,\mathit{cubre}_n,\,r)$}
 \begin{algorithmic}[1]

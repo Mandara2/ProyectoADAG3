@@ -218,14 +218,13 @@
       fuente: "informe/informe.tex · Algoritmo 9",
       lineas: [
         [1, 0, "L ← Orden-Topológico(n, suc);  t′ ← t;  resto ← B;  S ← ∅"],
-        [2, 0, "**loop**"],
+        [2, 0, "**repetir**"],
         [3, 1, "(D, R) ← duración y ruta crítica de Ruta-Más-Larga(L, suc, t′)"],
         [4, 1, "C ← { i ∈ R :  i ∉ S,  d_{i} > 0,  c_{i} ≤ resto }"],
         [5, 1, "**si** C = ∅ **entonces**"],
         [6, 2, "**devolver** (S, D)"],
         [7, 1, "i ← la etapa de C con mayor d_{i}/c_{i} (empate: la primera en R)"],
         [8, 1, "S ← S ∪ {i};  resto ← resto − c_{i};  t′_{i} ← t_{i} − d_{i}"],
-        [9, 0, "**fin loop**"],
       ],
     },
     dag_exacto: {

@@ -4,9 +4,20 @@
 - **Curso:** Análisis y Diseño de Algoritmos 2026-B, Universidad de Caldas.
 - **Grupo 3:** Rafael Medina e Isabela Guerrero.
 - **Repositorio:** https://github.com/Mandara2/ProyectoADAG3
-- **Entrega:** viernes 6 de noviembre de 2026.
+- **Entrega final:** lunes 7 de diciembre de 2026 (la primera entrega, solo con la Parte 1, fue el viernes 6 de noviembre).
 
-Este manual explica cómo está construida la solución, cómo se ejecuta, qué formatos usa, cómo se verificaron sus resultados y cuáles son sus límites.
+Este manual explica cómo está construida la solución, cómo se ejecuta, qué formatos usa, cómo se verificaron sus resultados y cuáles son sus límites. Cubre las dos partes del Subproyecto 3 y sus tres variantes:
+
+| Sección | Qué cubre |
+| --- | --- |
+| 1–11 | Parte 1: aceleración de una cadena bajo presupuesto (mochila 0/1, programación dinámica) |
+| 12 | Parte 2: cobertura mínima de auditoría (voraz con cota `H(d)`) |
+| 13 | Variante 1: cobertura ponderada |
+| 14 | Variante 2: presupuesto conjunto de aceleración y auditoría |
+| 15 | Variante 3: etapas en paralelo (grafo acíclico) |
+| 16 | Formato de los casos del monitor |
+| 17 | Lotes de casos |
+| 18 | Página web (`src/servidor.py`): abrirla, subir casos y leer la salida |
 
 **Sobre los nombres.** En este manual, *comprobación por fuerza bruta* es la verificación de la parte 1 que hace `src/comprobar.py`. La palabra *auditoría* se reserva para la segunda parte del Subproyecto 3, la cobertura mínima de auditoría (sección 12).
 
@@ -46,6 +57,9 @@ Todos los comandos de este manual se ejecutan desde la raíz del repositorio.
 | Experimentos de las variantes (E9–E12) | `python src/experimentos.py --variantes` |
 | Solo los de etapas en paralelo (E11–E12) | `python src/experimentos.py --dag` |
 | Experimentos de la Parte 2 (E5–E7) | `python src/experimentos.py --parte2` |
+| Correr un caso del monitor (con `parametros.variante` o sin ella) | `python src/main.py pruebas/casos/monitor_g3_variante_2.json` |
+| Abrir la página web | `python src/servidor.py` y abrir <http://127.0.0.1:8000> (sección 18) |
+| Subir un lote de casos | Desde la página web, botón «Subir archivo» (sección 17) |
 
 Por defecto las salidas se guardan en `resultados/`. Por cada caso, el programa imprime una línea en pantalla:
 
@@ -105,7 +119,7 @@ Un caso se rechaza si:
 - Algún número no es un entero mayor o igual a 0.
 - En alguna etapa `d > t`.
 
-**Sobre el caso del monitor.** El monitor compartió un caso de referencia (`casos/entrada_G3_mochila_20_nodos.json`) en otro formato: trae, además de los datos de aceleración, datos de auditoría y de variantes de entregas posteriores. Como esta entrega cubre solo la aceleración, el programa usa el formato de esta sección y no lee ese archivo; si se le pasa, lo reporta como inválido.
+**Sobre el caso del monitor.** El monitor compartió un caso de referencia (`casos/entrada_G3_mochila_20_nodos.json`) en otro formato. El programa también lee ese formato y lo convierte al de esta sección antes de validarlo; ver la sección 16.
 
 ## 5. Formato de salida
 
@@ -144,26 +158,42 @@ La cobertura de auditoría que menciona la guía no aplica, porque esta entrega 
 
 ```text
 src/
-├── lectura.py        lee y valida los casos
-├── aceleracion.py    algoritmo: tabla, reconstrucción y traza
-├── main.py           corre los casos, mide el tiempo y escribe las salidas
-├── tabla.py          dibuja en la terminal la tabla DP y la reconstrucción
-├── comprobar.py      comprueba por fuerza bruta y compara con la DP
-└── generar_casos.py  crea casos aleatorios reproducibles
+├── lectura.py           lee y valida los casos (formato propio y del monitor)
+├── aceleracion.py       Parte 1: tabla, reconstrucción, traza, conteo y dos filas
+├── auditoria.py         Parte 2 y variante ponderada: voraz, conteo, fuerza bruta, H(d)
+├── combinado.py         variante presupuesto conjunto
+├── dag.py               variante etapas en paralelo
+├── detalle_auditoria.py, detalle_combinado.py, detalle_dag.py   bloques del detalle
+├── main.py              corre los casos, mide el tiempo y escribe las salidas
+├── tabla.py             dibuja en la terminal la tabla DP y la reconstrucción
+├── conteo.py            bloque «Conteo por línea» de la Parte 1
+├── comprobar.py         comprueba por fuerza bruta y compara con la DP
+├── experimentos.py      experimentos E1–E12
+├── generar_casos.py     crea casos aleatorios reproducibles
+└── servidor.py          servidor local de la página web (sección 18)
+web/                     página: index.html, app.js, estilos.css, descripciones.js,
+                         pseudocodigo.js, claves.js (no calcula nada)
 pruebas/
-├── test_aceleracion.py
-└── casos/            casos propios, con respuesta esperada cuando n <= 16
+├── test_aceleracion.py, test_auditoria.py, test_combinado.py, test_dag.py
+├── test_monitor.py, test_lote.py, test_servidor.py
+└── casos/               casos propios, con respuesta esperada
+casos/                   caso de referencia del monitor, sin modificar (sección 16)
+casos_demo/              archivos para mostrar la subida en la web (sección 17)
+casos_web/               casos subidos desde la web (Git los ignora)
 resultados/
-├── <id>.json         resultado, tiempo y traza de cada caso
-├── resumen.json      una fila por caso
-└── comprobacion/     registro de la comprobación por fuerza bruta de cada caso
-casos/                caso de referencia del monitor (otro formato; ver sección 4)
+├── <id>.json            resultado, tiempo y traza de cada caso
+├── resumen.json         una fila por caso
+├── comprobacion/        registros del conteo y de la fuerza bruta
+└── experimentos/        CSV de E1–E12
+figuras/                 gráficas de los experimentos
 docs/
-├── manual_tecnico.tex este manual, en LaTeX (mismo estilo que el informe)
-├── MANUAL_TECNICO.md  este manual, en Markdown
-└── MANUAL_TECNICO.pdf versión en PDF
+├── manual_tecnico.tex   manual de la primera entrega, en LaTeX
+├── MANUAL_TECNICO.md    este manual, en Markdown
+├── MANUAL_TECNICO_FINAL.pdf  este manual, en PDF
+├── GUIA_WEB.md          guía detallada de la página web
+└── PSEUDOCODIGO.md, REPORTE_*.md
 informe/
-└── informe.tex       informe de la entrega
+└── informe.tex          informe de la entrega (se compila con pdflatex dos veces → informe.pdf)
 ```
 
 ### 6.1 `lectura.py`
@@ -291,7 +321,19 @@ Están en `pruebas/casos/`. La respuesta esperada se calculó por fuerza bruta, 
 
 ## 9. Pruebas automáticas
 
-`python -m unittest discover -s pruebas` corre 80 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, secciones 12.5 y 13), 14 del presupuesto conjunto (`pruebas/test_combinado.py`, sección 14.4) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, sección 15.4). Las de la Parte 1 son:
+`python -m unittest discover -s pruebas` corre 124 pruebas:
+
+| Archivo | Pruebas | Qué cubre |
+| --- | --- | --- |
+| `pruebas/test_aceleracion.py` | 23 | Parte 1 (lista abajo) |
+| `pruebas/test_auditoria.py` | 24 | Parte 2 y variante ponderada (secciones 12.5 y 13) |
+| `pruebas/test_combinado.py` | 14 | Presupuesto conjunto (sección 14.4) |
+| `pruebas/test_dag.py` | 19 | Etapas en paralelo (sección 15.4) |
+| `pruebas/test_monitor.py` | 17 | Lectura del formato del monitor (sección 16) |
+| `pruebas/test_lote.py` | 18 | Subida de lotes y del monitor completo (sección 17) |
+| `pruebas/test_servidor.py` | 9 | Las rutas de la API del servidor (sección 18) |
+
+Las de la Parte 1 son:
 
 - Los ejemplos con resultado y traza conocidos.
 - Los casos borde.
@@ -327,7 +369,7 @@ python -m unittest discover -s pruebas
 python src/main.py pruebas/casos --detalle
 ```
 
-El primer comando debe terminar con `Ran 47 tests` y `OK`. El segundo debe mostrar, para la Parte 1, 9 veces `Resultado: COINCIDE` y 1 vez `Resultado: SIN COMPROBAR`; para la Parte 2, los resultados de la sección 12.6.
+El primer comando debe terminar con `Ran 124 tests` y `OK`. El segundo debe mostrar, para la Parte 1, 9 veces `Resultado: COINCIDE` y 1 vez `Resultado: SIN COMPROBAR`; para la Parte 2, los resultados de la sección 12.6.
 
 ## 11. Limitaciones
 
@@ -336,7 +378,8 @@ El primer comando debe terminar con `Ran 47 tests` y `OK`. El segundo debe mostr
 - Si hay varias soluciones óptimas, devuelve una sola. Por cómo funciona la reconstrucción, cuando hay empate prefiere no acelerar la etapa de número mayor.
 - La tabla completa solo se guarda en la traza si tiene menos de 500 casillas, para que los archivos de salida no sean enormes.
 - La comprobación por fuerza bruta solo alcanza casos de hasta 20 etapas.
-- No lee el formato del caso de referencia del monitor (sección 4).
+- Del formato del monitor no usa `importancia` ni las variaciones de auditoría `"parcial"` (sección 16). Por consola, un archivo completo del monitor sin variante se lee solo como aceleración; para sacar los cinco problemas hay que subirlo en la web (sección 17).
+- Los lotes solo se leen desde la web; `src/main.py` corre un archivo por caso o una carpeta.
 - La fuerza bruta de la auditoría solo alcanza casos de hasta 20 interacciones; con más, el voraz se corre pero no se compara con el óptimo.
 - En el presupuesto conjunto, `combinada_exacta` usa esa fuerza bruta (hasta 20 interacciones); `combinada_voraz` no tiene ese límite. La fuerza bruta conjunta del veredicto solo corre con `m + n <= 22`.
 - En las etapas en paralelo, `dag_exacto` solo corre con `n <= 18`; con más etapas solo se corre la heurística.
@@ -687,3 +730,141 @@ Pruebas (`pruebas/test_dag.py`, 19): los tres casos contra su `esperado` y su tr
 - **E12:** con `n` = 8, 10, 12, 14, 16, 18 y `m = 2n`, el tiempo del exacto (contra `2^n·(n + m)`) y de la heurística (contra `n·(n + m)`) en un caso por `n` (`E12_exacto_vs_heuristica.csv`), y la razón duración heurística/duración exacta en 50 casos por `n` (`E12_razon_heuristica.csv`). Gráfica en `figuras/E12_exacto_vs_heuristica.png`.
 
 Los números están en el informe y en [`docs/REPORTE_DAG.md`](REPORTE_DAG.md).
+
+## 16. Formato de los casos del monitor
+
+El monitor entrega los casos en un formato distinto del propio. `lectura.py` lo reconoce (un objeto con `parametros` y `etapas` y sin `tipo`), lo convierte al formato propio con `convertir_monitor` y después lo valida con las mismas funciones de siempre (`validar_caso`, `validar_auditoria`, `validar_combinado`, `validar_dag`). Por eso `src/main.py` y la web aceptan los dos formatos sin opciones extra.
+
+```json
+{
+  "caso": "variante_3",
+  "parametros": { "variante": "paralelo_sin_cruce", "presupuesto_aceleracion_B": 20 },
+  "flujo": [ { "origen": "E01", "destino": "E02" } ],
+  "categorias_riesgo": [ { "id": "R1", "categoria": "privacidad", "importancia": 1 } ],
+  "etapas": [
+    { "id": "E01", "duracion_normal": 4, "costo_aceleracion": 1, "reduccion_tiempo_si_acelera": 2,
+      "costo_auditoria": 3, "riesgos_cubiertos_auditoria_completa": ["R1"],
+      "variaciones_auditoria": [ { "id": "completa", "costo": 3, "riesgos_cubiertos": ["R1"] } ] }
+  ]
+}
+```
+
+| Campo del monitor | Campo propio |
+| --- | --- |
+| `caso` | `id` |
+| `duracion_normal`, `costo_aceleracion`, `reduccion_tiempo_si_acelera` | `t`, `c`, `d` de la etapa |
+| `costo_auditoria`, `riesgos_cubiertos_auditoria_completa` | `costo` y `cubre` de una interacción con el id de la etapa |
+| `categorias_riesgo[].id` | `categorias` |
+| `flujo[]` (`origen`, `destino`) | `aristas` |
+
+`parametros.variante` decide qué problema es:
+
+| `parametros.variante` | Problema | Presupuesto que usa |
+| --- | --- | --- |
+| (sin variante) | Aceleración (Parte 1) | `presupuesto_aceleracion_B` |
+| `auditoria_ponderada` | Auditoría ponderada (sección 13) | — |
+| `presupuesto_conjunto` | Presupuesto conjunto (sección 14) | `presupuesto_conjunto_aceleracion_y_auditoria` |
+| `paralelo_sin_cruce`, `paralelo_con_cruces` | Etapas en paralelo (sección 15) | `presupuesto_aceleracion_B` |
+
+Reglas:
+
+- En aceleración y presupuesto conjunto, el `flujo` debe ser la cadena `E1 → E2 → … → En` en el orden de las etapas; si no, el caso se rechaza y el mensaje sugiere usar una variante en paralelo.
+- `importancia` (en los casos del monitor siempre es 1) y `variaciones_auditoria` no se usan.
+- Una variante desconocida se rechaza con la lista de las que se aceptan; un campo que falta se nombra con la etapa (por ejemplo `a la etapa E03 le falta 'costo_aceleracion'`).
+
+Los cuatro casos de variantes del monitor están en `pruebas/casos/monitor_g3_variante_1.json` a `_4.json`:
+
+| Caso | Variante | Resultado |
+| --- | --- | --- |
+| `monitor_g3_variante_1` | `auditoria_ponderada`, 10 etapas, 8 riesgos | Auditar E01, E06, E05 (3 de 10); óptimo 3 |
+| `monitor_g3_variante_2` | `presupuesto_conjunto`, `B = 30` | Exacta `a* = 7`, duración 120 → 89; voraz `aᵥ = 10`, 120 → 93; pérdida 4 |
+| `monitor_g3_variante_3` | `paralelo_sin_cruce`, `B = 20`, 11 aristas | Heurística 69 → 57; exacto 48 |
+| `monitor_g3_variante_4` | `paralelo_con_cruces`, `B = 24`, 16 aristas | Heurística 75 → 52; exacto 49 |
+
+El caso base `casos/entrada_G3_mochila_20_nodos.json` no trae variante: por consola se lee como aceleración (`python src/main.py casos/entrada_G3_mochila_20_nodos.json` da acelerar `[2, 3, 4, 6, 8, 12]`, costo 72/72, duración 501 → 446). Desde la web se sacan de él los cinco problemas (sección 17). `pruebas/test_monitor.py` revisa la conversión, cada variante y los mensajes de error.
+
+## 17. Lotes de casos
+
+Un **lote** es un archivo con varios casos: una lista `[caso, caso, …]` o un objeto `{"casos": [...]}`. Cada elemento puede estar en el formato propio o en el del monitor, con o sin variante. Un lote no puede traer otro lote adentro.
+
+```json
+{"casos": [
+  {"id": "lote_a", "B": 3, "etapas": [{"t": 5, "c": 2, "d": 2}]},
+  {"id": "lote_b", "tipo": "auditoria", "categorias": ["S"], "interacciones": [{"id": "I1", "cubre": ["S"]}]}
+]}
+```
+
+Un **archivo completo del monitor** (sin `parametros.variante`, como el caso base) también se trata como varios casos: el servidor arma hasta cinco, uno por problema.
+
+| Problema | Cómo se arma | Cuándo sale |
+| --- | --- | --- |
+| Aceleración | `B = presupuesto_aceleracion_B` | Solo si el flujo es la cadena en orden |
+| Auditoría | Cada etapa es una interacción que cubre `riesgos_cubiertos_auditoria_completa` | Siempre |
+| Ponderada | Igual, con costo `costo_auditoria` o, si falta, el de la variación `"completa"` | Siempre |
+| Presupuesto conjunto | `B = presupuesto_conjunto_aceleracion_y_auditoria` | Solo si existe ese parámetro |
+| En paralelo | `B = presupuesto_aceleracion_B`, aristas = `flujo` | Siempre |
+
+Las variaciones `"parcial"` se ignoran y la respuesta lo dice en una nota.
+
+Los lotes se suben desde la web (sección 18). El servidor valida **cada caso por separado** con `lectura.py`, guarda los buenos aunque alguno falle y responde con una fila por caso: ✓ con la pestaña donde se abre, o ✗ con el mensaje de error y una línea «Cómo arreglarlo». Responde 201 si guardó al menos uno y 400 si no guardó ninguno. Cada caso guardado queda en `casos_web/` con el nombre `AAAAMMDD-HHMMSS_<archivo>_<n.º de caso>_<problema>.json`.
+
+En `casos_demo/` hay archivos para probarlo: `lote_mixto_demo.json` (5 casos, uno por pestaña), `lote_con_un_error.json` (4 ✓ y 1 ✗), `monitor_completo_demo.json` (5 casos con la nota de las variaciones «parcial»), `monitor_variantes_demo.json` (4 casos del monitor) y siete archivos `mal_*.json` que deben fallar con un mensaje claro. `pruebas/test_lote.py` revisa la detección del formato, los cinco problemas del monitor completo, los lotes con casos malos, vacíos o anidados, la línea y columna de un JSON roto y que los archivos de `casos_demo/` fallen o carguen como se espera.
+
+`src/main.py` no lee lotes: por consola cada caso va en su propio archivo.
+
+## 18. Página web
+
+La carpeta `web/` tiene una página para ver, paso a paso, lo que hace cada algoritmo. **La página no calcula nada:** todo lo que muestra (tabla DP, reconstrucción, vueltas del voraz, rutas críticas, conteos, fuerza bruta) lo calcula `src/servidor.py` con las mismas funciones que usa `src/main.py`. Solo usa la biblioteca estándar de Python y no necesita internet.
+
+### 18.1 Cómo abrirla
+
+```bash
+python src/servidor.py
+```
+
+Después se abre <http://127.0.0.1:8000> en el navegador. Para otro puerto: `python src/servidor.py 8001`. Se detiene con Ctrl+C.
+
+### 18.2 Cómo subir casos
+
+- **Subir archivo** (cabecera, a la derecha): elige un `.json` del equipo. También se puede arrastrar el archivo sobre cualquier parte de la página.
+- **Pegar JSON**: una caja para pegar el texto y pulsar «Correr». Trae también el desplegable «Casos de demostración» con los archivos de `casos_demo/`.
+- **Formatos aceptados**: un resumen con un ejemplo de cada formato.
+
+Se aceptan el formato propio (secciones 4, 12.1, 13.1, 14.1 y 15.1), el del monitor (sección 16) y lotes (sección 17). Un caso suelto se abre directamente en la pestaña que le corresponde, aunque se haya subido desde otra. Un lote o un monitor completo muestra una tarjeta con una fila por caso y un botón «Abrir en …» para cada uno que cargó. Si un caso tiene un error, sale una alerta roja con el archivo, el formato detectado, el mensaje del servidor y «Cómo arreglarlo»; si el JSON está mal escrito, dice la línea y la columna.
+
+Los casos de `pruebas/casos/` ya aparecen como ejemplos, sin subir nada.
+
+### 18.3 Cómo leer la salida
+
+Hay una pestaña por problema: **Acelerar · Auditar · Ponderada · Presupuesto conjunto · En paralelo**. En cada una:
+
+- **Franja de resultado:** el desplegable «Ejemplos y casos subidos» (los subidos van primero, con su fecha), el título del caso, el resultado hasta el paso actual, las comprobaciones (✓ conteo igual a la fórmula, ✓ fuerza bruta) y el cambio de modo «Paso a paso» / «Ver todo».
+- **Paso a paso** (en pantallas de 1366×768 o más cabe todo sin bajar): a la izquierda, el enunciado resumido, los datos, las secciones del algoritmo, los botones Anterior / Siguiente / Reproducir (o las flechas ← →) y una frase que explica qué pasó en el paso; a la derecha, el dibujo del paso (la tabla DP, las vueltas del voraz, el grafo con la ruta crítica…).
+- **Ver todo:** el resultado completo en tarjetas, como el detalle de la consola.
+- **Paneles** (botones arriba del dibujo; se cierran con Esc o con la ✕):
+  - **Pseudocódigo:** el del informe y de `docs/PSEUDOCODIGO.md`, con su numeración, la columna «veces» (lo que contó el servidor, con su fórmula y el total) y las líneas del paso actual resaltadas.
+  - **Claves:** lo esencial de cada problema (modelo, tiempo, garantías) aplicado al caso abierto.
+  - **Datos completos:** el JSON del caso y sus tablas enteras.
+
+Qué debe verse en los ejemplos principales:
+
+| Pestaña | Ejemplo | Resultado |
+| --- | --- | --- |
+| Acelerar | `ejemplo_tres_etapas` | Acelerar [1, 3], costo 9 de 10, duración 22 → 15 |
+| Auditar | `auditoria_voraz_falla` | Voraz 3 (Caro, Ana, Beto), mínimo 2; 3/2 = 1,5 ≤ H(4) |
+| Ponderada | `ponderada_voraz_falla` | Voraz cuesta 45 (Y, W), mínimo 44 (X) |
+| Presupuesto conjunto | `combinado_con_perdida` | `a* = 44`, `aᵥ = 45`, pérdida 2 |
+| En paralelo | `dag_ramas` | Heurística 11 → 8 (B, A); exacto 11 → 7 (B, D) |
+
+### 18.4 La API
+
+La página habla con el servidor por estas rutas; también se pueden usar sin la página:
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/casos` | Lista los casos subidos y los ejemplos |
+| `POST /api/casos` | Recibe `{"nombre": "x.json", "texto": "<archivo>"}` (o `"contenido": <objeto>`), valida y guarda; responde `{"formato", "guardados", "fallidos", "notas"}` |
+| `GET /api/resolver?origen=subidos\|ejemplos&archivo=<nombre>` | Corre el caso y devuelve todo lo que la página dibuja |
+| `GET /api/demo?archivo=<nombre>` | El texto de un archivo de `casos_demo/` |
+
+`pruebas/test_servidor.py` llama directamente a estas funciones (sin red) y revisa que los resultados sean los mismos que los de `src/main.py`. La guía completa, con capturas en texto de la pantalla y un ejemplo de cada formato, está en [`docs/GUIA_WEB.md`](GUIA_WEB.md).
