@@ -789,6 +789,20 @@ E4: tabla vs.\ dos filas & $B=1000,\dots,16000$ & $n\cdot B$ & pendientes 1,10 y
 \end{figure}
 
 
+\subsection{Por qué este diseño y cómo mejorarlo}
+\label{sub:diseno1}
+
+\textbf{Qué se haría a lo bruto.} Probar todos los subconjuntos de etapas: $2^n$ combinaciones de $n$ sumas cada una, TIEMPO $\Theta(n\cdot 2^n)$ y MEMORIA $\Theta(n)$.
+
+\textbf{Qué se hizo y por qué ahorra tiempo.} Muchos subconjuntos repiten la misma pregunta («lo mejor con las primeras $i$ etapas y presupuesto $b$»): son subproblemas solapados. La tabla del Algoritmo~4 responde cada uno una sola vez, mirando solo la fila anterior (líneas 6--8), y la reconstrucción (líneas 12--15) recorre la tabla de abajo hacia arriba. Queda TIEMPO $\Theta(n\cdot B)$ y MEMORIA $\Theta(n\cdot B)$.
+
+\textbf{Con números reales} (\texttt{python src/main.py} y el botón «Comparar» de la página). En \texttt{aleatorio\_n15\_s7} ($n=15$, $B=33$) la tabla tiene $16\cdot 34=544$ casillas y tardó 0,071~ms con 8,1~KB; la fuerza bruta revisó $2^{15}=32\,768$ combinaciones en 41,6~ms, unas 500 veces más. En \texttt{aleatorio\_n200\_s1} ($n=200$, $B=824$) la tabla tiene $165\,825$ casillas (22,5~ms, 3\,156,6~KB); la fuerza bruta necesitaría $2^{200}\approx 1{,}6\cdot 10^{60}$ combinaciones y no se corre.
+
+\textbf{Cómo mejorarlo.} (1) MEMORIA $\Theta(B)$ con dos filas; para no perder la reconstrucción se guarda un bit por casilla (ya está: \texttt{resolver\_dos\_filas}; en E4, con $B=16\,000$, bajó de 103,89~MiB a 1,60~MiB) o se usa Hirschberg, que hace el trabajo unas dos veces y es más complicado. (2) Más rápido que $\Theta(n\cdot B)$ en general no: el algoritmo es pseudo-polinomial y uno polinomial en $n$ y $\log B$ resolvería la mochila, lo que implicaría P~$=$~NP. Con los casos del curso la tabla completa cabe y permite mostrar la reconstrucción, así que se dejó así.
+
+\textbf{En una frase.} Lo hicimos con programación dinámica porque la fuerza bruta repite subproblemas y prueba $2^n$ combinaciones; si quisiéramos menos memoria usaríamos dos filas y un bit por casilla.
+
+
 % ======================= PARTE 2: AUDITORÍA =======================
 \section{Parte 2: cobertura mínima de auditoría}
 \label{sec:auditoria}
@@ -1454,6 +1468,18 @@ El cociente del exacto con $2^n(n+m)$ se mantiene entre 26 y 32~ns: cada vez que
 \caption{E12: tiempo del exacto y de la heurística (escala log) y razón duración heurística/duración exacta en 50 casos por $n$. Las gráficas de E11 (tiempo, cociente y log-log) están en \texttt{figuras/}.}
 \label{fig:dag}
 \end{figure}
+
+\subsection{Por qué este diseño y cómo mejorarlo}
+\label{sub:diseno2}
+
+Resumen de \texttt{docs/EFICIENCIA\_Y\_DISENO.md}. Los números son de \texttt{python src/main.py} y del botón «Comparar» (mediana de 7 corridas y pico de \texttt{tracemalloc}).
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Auditar.} A lo bruto: hasta $2^m$ subconjuntos, TIEMPO $O(2^m\cdot m\cdot r)$. El voraz hace $k$ vueltas de $m$ interacciones (líneas 6--19 de la sección~4 de \texttt{docs/PSEUDOCODIGO.md}): TIEMPO $O(k\cdot m\cdot r)$, MEMORIA $\Theta(m+r)$, con garantía $H(d)$. En la variante~1 del monitor ($m=10$, $r=8$) hizo 30 evaluaciones en 0,011~ms y dio el óptimo, 3. Mejora posible: conjuntos como bits y una cola de prioridad con evaluación perezosa; no vale la pena con estos tamaños y se perdería el conteo por línea.
+  \item \textbf{Ponderada.} El mismo voraz con una sola línea distinta, la 14 (razón costo/nuevas con productos cruzados): TIEMPO $O(k\cdot m\cdot r)$. La fuerza bruta ponderada revisa los $2^m$ subconjuntos en TIEMPO $O(2^m)$ pasos y MEMORIA $\Theta(2^m)$. En la variante~1: voraz 40 evaluaciones, 0,017~ms, 0,5~KB, costo 14; fuerza bruta 1\,024 subconjuntos, 0,237~ms, 24,4~KB, costo 13. Mejora: lo mismo que en Auditar, y poda (\emph{branch and bound}) para el exacto usando el costo del voraz como cota.
+  \item \textbf{Presupuesto conjunto.} A lo bruto: cada auditoría por cada subconjunto de etapas, hasta $2^m\cdot 2^n$ pares. Como gastar más en auditar nunca deja más para acelerar, basta la auditoría más barata $a^*$, y la tabla de la mochila se llena una sola vez con $B$ y se lee en la columna $B-a^*$ (la voraz, en $B-a_v$ de la misma tabla): TIEMPO $O(2^m+n\cdot B)$, MEMORIA $\Theta(n\cdot B+2^m)$. En la variante~2 ($n=m=10$, $B=30$): exacta 0,261~ms con 1\,024 subconjuntos y 341 casillas; la fuerza bruta conjunta revisó 594\,944 pares en 47,4~ms, con el mismo ahorro, 31. Mejora: dos filas y bits en la tabla, y poda para $a^*$; con $m\le 20$ no hace falta.
+  \item \textbf{En paralelo.} A lo bruto: los $2^n$ subconjuntos con una ruta más larga cada uno, TIEMPO $O(2^n(n+m))$. El orden de Kahn se calcula una vez y la ruta más larga es una sola pasada sobre él, TIEMPO $\Theta(n+m)$; la heurística repite eso a lo sumo $n+1$ veces y acelera la etapa de mayor $d/c$ de la ruta crítica (empate: mayor $d$, luego menor índice): TIEMPO $O(n(n+m))$, MEMORIA $\Theta(n+m)$. En la variante~4 ($n=10$, $m=16$): 182 pasos en 0,056~ms, duración 52; el exacto revisó 1\,024 subconjuntos en 2,55~ms, duración 49. Mejora: recalcular la ruta solo desde la etapa acelerada y, para el exacto, poda con la cota de la heurística; el problema es fuertemente NP-difícil, así que no hay algoritmo pseudo-polinomial para un grafo cualquiera salvo P~$=$~NP.
+\end{itemize}
 
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}

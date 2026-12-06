@@ -25,6 +25,8 @@ Rutas:
                          carpeta entrega_<fecha>/ y .zip (como main.py --entrega)
   GET  /api/descargar?nombre=<.log | .json | entrega_*.zip>   el archivo tal cual
   GET  /api/controles    los casos de control de la guía (src/controles.py)
+  GET  /api/comparar?origen=...&archivo=...[&pestana=...]   el algoritmo del
+                         proyecto contra la fuerza bruta: tiempo y memoria (src/comparar.py)
 
 Una sola fuente de verdad: respuesta_de(tipo, datos) arma el diccionario que
 recibe la página; el mismo diccionario va al .json del log (bitacora.registrar)
@@ -653,6 +655,31 @@ def archivo_para_descargar(nombre):
     return _archivo_de_logs(nombre)
 
 
+def api_comparar(origen, archivo, pestana=None):
+    """GET /api/comparar?origen=...&archivo=...[&pestana=auditar|ponderada]: el algoritmo
+    del proyecto contra la fuerza bruta (y la voraz) del mismo caso, con tiempo y
+    memoria medidos como en la bitácora (src/comparar.py)."""
+    carpeta = _carpeta(origen)
+    if carpeta is None:
+        return 400, {"error": "'origen' debe ser 'subidos' o 'ejemplos'"}
+    if not nombre_valido(archivo):
+        return 400, {"error": "nombre de archivo no permitido"}
+    ruta = carpeta / archivo
+    if ruta.resolve().parent != carpeta.resolve() or not ruta.is_file():
+        return 404, {"error": f"no existe {archivo} en {origen}"}
+    try:
+        tipo, datos = leer_cualquiera(ruta)
+    except CasoInvalido as error:
+        return 400, {"error": str(error)}
+    from comparar import comparar_caso
+    try:
+        salida = comparar_caso(tipo, datos, pestana or None)
+    except Exception as error:   # igual que /api/resolver: la página muestra el error y la traza
+        return 500, {"error": f"la comparación de «{tipo}» lanzó {type(error).__name__}: {error}",
+                     "traza": _ultimas_lineas(traceback.format_exc())}
+    return 200, a_json({"archivo": archivo, **salida})
+
+
 def api_controles():
     """GET /api/controles: los casos de control de la guía, tal como están en src/controles.py."""
     from controles import CONTROLES
@@ -929,6 +956,10 @@ class Manejador(BaseHTTPRequestHandler):
             return self._api(api_log, parse_qs(url.query).get("nombre", [""])[0])
         if url.path == "/api/historial":
             return self._api(api_historial)
+        if url.path == "/api/comparar":
+            q = parse_qs(url.query)
+            return self._api(api_comparar, q.get("origen", [""])[0], q.get("archivo", [""])[0],
+                             q.get("pestana", [""])[0])
         if url.path == "/api/controles":
             return self._api(api_controles)
         if url.path == "/api/descargar":

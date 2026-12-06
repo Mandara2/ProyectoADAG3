@@ -14,7 +14,7 @@ y un veredicto:
      carpetas temporales, y llama /api/casos y /api/resolver para cada caso
      (los ejemplos y los de casos_demo/ subidos por POST): deben responder sin
      error y con las claves mínimas. Prueba además /api/log, /api/historial,
-     /api/entrega y la descarga del .zip.
+     /api/entrega, la descarga del .zip y /api/comparar.
   4. Resumen y veredicto. Termina con código 0 si todo está bien y 1 si no.
 
 No escribe nada dentro del repositorio: todo va a carpetas temporales que se
@@ -38,6 +38,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 CASOS = RAIZ / "pruebas" / "casos"
 DEMO = RAIZ / "casos_demo"
 # Claves que toda respuesta de /api/resolver debe traer (servidor.respuesta_de + el log).
+# Casos del botón «Comparar»: (archivo, pestaña, ¿la fuerza bruta no se corre por tamaño?).
+COMPARAR = [("ejemplo_tres_etapas.json", "acelerar", False), ("auditoria_voraz_falla.json", "auditar", False),
+            ("ponderada_voraz_falla.json", "ponderada", False), ("combinado_con_perdida.json", "conjunto", False),
+            ("dag_ramas.json", "paralelo", False), ("aleatorio_n200_s1.json", "acelerar", True)]
+CLAVES_COMPARAR = ["algoritmo", "resultado", "operaciones_o_combinaciones", "tiempo_ms", "memoria_kb",
+                   "cota_tiempo", "cota_memoria"]
 CLAVES_MINIMAS = ["tipo", "entrada", "resultado", "conteo", "verificacion", "veredicto", "log_nombre", "medicion"]
 SI, NO = "✓", "✗"
 
@@ -274,6 +280,14 @@ def servidor(informe, temporal):
             if ok:
                 codigo, crudo = pedir(base, "/api/descargar?nombre=" + quote(e["zip"]))
                 filas.append(("GET /api/descargar (.zip)", codigo == 200 and crudo[:2] == b"PK", f"HTTP {codigo}, {len(crudo)} bytes"))
+        # Botón «Comparar»: una pestaña de cada tipo y un caso grande que no corre la fuerza bruta.
+        for archivo, pestana, grande in COMPARAR:
+            codigo, c = pedir(base, f"/api/comparar?origen=ejemplos&archivo={quote(archivo)}&pestana={pestana}")
+            filas_c = c.get("filas", []) if isinstance(c, dict) else []
+            ok = (codigo == 200 and len(filas_c) >= 2 and all(not (set(CLAVES_COMPARAR) - set(f)) for f in filas_c)
+                  and filas_c[0]["corre"] and (not filas_c[-1]["corre"]) == grande)
+            filas.append((f"GET /api/comparar {archivo}", ok,
+                          f"HTTP {codigo}: {len(filas_c)} filas" + (f" · {c.get('conclusion', '')[:70]}" if ok else f" {c.get('error', '')}")))
     except (urllib.error.URLError, OSError, ValueError) as error:   # el servidor se cayó o no contestó
         filas.append(("servidor", False, f"{type(error).__name__}: {error}"))
     finally:

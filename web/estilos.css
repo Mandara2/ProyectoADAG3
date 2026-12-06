@@ -937,3 +937,15 @@ table.tabla-mano td:has(> input[type=checkbox]), table.tabla-mano td:has(> .camp
 .acciones-mano .separador { flex: 1 1 auto; }
 .acciones-mano .boton[disabled] { opacity: 0.45; cursor: not-allowed; filter: none; }
 .boton[hidden], pre[hidden] { display: none !important; }
+
+/* Panel «Comparar» */
+.conclusion-comparar { background: var(--gris-claro); border-radius: 8px; padding: 8px 12px; }
+.barras-comparar { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+.grupo-barras h3 { margin: 0 0 6px; font-size: 1rem; }
+.fila-barra { display: grid; grid-template-columns: 220px 1fr 110px; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9rem; }
+.nombre-barra { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pista-barra { height: 14px; background: var(--gris-claro); border-radius: 999px; overflow: hidden; }
+.relleno-barra { height: 100%; background: #f59e0b; border-radius: 999px; }
+.relleno-barra.propio { background: var(--acento); }
+.valor-barra { text-align: right; }
+th.propio { color: var(--acento); }

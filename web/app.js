@@ -657,7 +657,7 @@ async function resolver(id, valor) {
       visual: () => el("div", {}, contenidoOtros(otros)),
       resumen: pasos.length ? pasos[pasos.length - 1].resumen : "" });
   }
-  estado.vista[id] = { r, crudo: cuerpo, rastreo, otros, archivo, pasos, indice: 0 };
+  estado.vista[id] = { r, crudo: cuerpo, rastreo, otros, archivo, valor, pasos, indice: 0 };
   dibujarVista(id);
   if (estado.panelAbierto && estado.activa === id) dibujarDesplegable(true);
 }
@@ -922,7 +922,7 @@ function tarjetaEnunciado(id, r, archivo, compacta = false) {
 // Paneles desplegables: Pseudocódigo, Claves y Datos completos
 // ===========================================================================
 
-const PANELES = [["pseudo", "Pseudocódigo"], ["claves", "Claves"], ["datos", "Datos completos"], ["log", "Log"], ["historial", "Historial"]];
+const PANELES = [["pseudo", "Pseudocódigo"], ["claves", "Claves"], ["datos", "Datos completos"], ["log", "Log"], ["historial", "Historial"], ["comparar", "Comparar"]];
 
 function botonesPaneles() {
   return el("div", { class: "botones-paneles" }, PANELES.map(([tipo, nombre]) => el("button", {
@@ -1099,7 +1099,7 @@ function panelDatos(id, v, cuerpo) {
     el("section", { class: "algoritmo" }, el("h3", {}, "Tablas completas"), seguro("Tablas completas", () => DATOS_COMPLETOS[id](v.r))));
 }
 
-const CONTENIDO_PANEL = { pseudo: panelPseudo, claves: panelClaves, datos: panelDatos, log: panelLog, historial: panelHistorial };
+const CONTENIDO_PANEL = { pseudo: panelPseudo, claves: panelClaves, datos: panelDatos, log: panelLog, historial: panelHistorial, comparar: panelComparar };
 
 function lineaConteo(conteo, titulo = "Conteo de líneas") {
   if (!conteo) return el("div", { class: "comprobacion" }, el("b", {}, titulo + ":"), el("span", { class: "na" }, "no aplica"));

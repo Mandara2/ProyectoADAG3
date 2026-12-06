@@ -256,7 +256,7 @@ Otros comandos:
 python src/verificar.py
 ```
 
-Corre, en este orden: (1) todas las pruebas; (2) `src/main.py` sobre `pruebas/casos/` y sobre `casos_demo/`, y revisa caso por caso el historial y el `.json` de cada log (los casos buenos deben dar `CORRECTO` y «contado = fórmula»; los `mal_*` deben rechazarse); (3) levanta el servidor en un puerto libre y llama `/api/casos` y `/api/resolver` para cada caso (los ejemplos y los de `casos_demo/` subidos como en la página), revisando que la respuesta traiga las claves mínimas (`tipo`, `entrada`, `resultado`, `conteo`, `verificacion`, `veredicto`, `log_nombre`, `medicion`), y prueba además `/api/log`, `/api/historial`, `/api/entrega` y la descarga del `.zip`. Imprime una línea ✓/✗ por comprobación y al final `VEREDICTO: TODO BIEN ✓` (código de salida 0) o `VEREDICTO: HAY PROBLEMAS ✗` (código 1). No escribe nada en el repositorio: usa carpetas temporales.
+Corre, en este orden: (1) todas las pruebas; (2) `src/main.py` sobre `pruebas/casos/` y sobre `casos_demo/`, y revisa caso por caso el historial y el `.json` de cada log (los casos buenos deben dar `CORRECTO` y «contado = fórmula»; los `mal_*` deben rechazarse); (3) levanta el servidor en un puerto libre y llama `/api/casos` y `/api/resolver` para cada caso (los ejemplos y los de `casos_demo/` subidos como en la página), revisando que la respuesta traiga las claves mínimas (`tipo`, `entrada`, `resultado`, `conteo`, `verificacion`, `veredicto`, `log_nombre`, `medicion`), y prueba además `/api/log`, `/api/historial`, `/api/entrega`, la descarga del `.zip` y `/api/comparar` (una pestaña de cada tipo y un caso grande). Imprime una línea ✓/✗ por comprobación y al final `VEREDICTO: TODO BIEN ✓` (código de salida 0) o `VEREDICTO: HAY PROBLEMAS ✗` (código 1). No escribe nada en el repositorio: usa carpetas temporales.
 
 ## Después de cambiar el código
 
@@ -317,7 +317,7 @@ Por cada caso se crea `resultados/<id>.json`, y además `resultados/resumen.json
 python -m unittest discover -s pruebas
 ```
 
-Hoy son 155 pruebas. Se saltan 10 cuando faltan archivos que no están en el repositorio: 8 necesitan el caso base del monitor (`casos/entrada_G3_mochila_20_nodos.json`; 7 de `test_lote.py` y 1 de `test_monitor.py`, que ya se saltaba) y 2 los controles de la guía de las variantes 3 y 4. Además de las que siguen están `pruebas/test_controles_guia.py` (controles, desempate y ruta lexicográfica contra fuerza bruta), `pruebas/test_bitacora.py` (formato de los logs, historial, resumen y `--entrega`), `pruebas/test_monitor.py`, `pruebas/test_lote.py`, `pruebas/test_servidor.py` y `pruebas/test_robustez.py` (un resolver que lanza una excepción, un campo nuevo y uno que falta: el servidor responde, el log queda escrito y `main.py` sigue con los demás casos; y las rutas del log, el historial y la entrega). Las primeras 80: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
+Hoy son 163 pruebas. Se saltan 10 cuando faltan archivos que no están en el repositorio: 8 necesitan el caso base del monitor (`casos/entrada_G3_mochila_20_nodos.json`; 7 de `test_lote.py` y 1 de `test_monitor.py`, que ya se saltaba) y 2 los controles de la guía de las variantes 3 y 4. Además de las que siguen están `pruebas/test_controles_guia.py` (controles, desempate y ruta lexicográfica contra fuerza bruta), `pruebas/test_bitacora.py` (formato de los logs, historial, resumen y `--entrega`), `pruebas/test_monitor.py`, `pruebas/test_lote.py`, `pruebas/test_servidor.py` `pruebas/test_comparar.py` (el botón «Comparar»: una prueba por pestaña y un caso grande que no corre la fuerza bruta) y `pruebas/test_robustez.py` (un resolver que lanza una excepción, un campo nuevo y uno que falta: el servidor responde, el log queda escrito y `main.py` sigue con los demás casos; y las rutas del log, el historial y la entrega). Las primeras 80: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
 
 - Los ejemplos con respuesta conocida.
 - Los casos borde: presupuesto 0, sin etapas, costo mayor que el presupuesto y costo 0.
@@ -347,6 +347,7 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 │   ├── bitacora.py      logs de entrega (.log y .json), historial.csv, resumen y --entrega
 │   ├── servidor.py      servidor de la página web (solo biblioteca estándar)
 │   ├── verificar.py     comprueba todo con un comando: pruebas, main.py y servidor
+│   ├── comparar.py      botón «Comparar»: algoritmo del proyecto vs fuerza bruta, con tiempo y memoria
 │   ├── tabla.py         dibuja en la terminal la tabla DP y la reconstrucción
 │   ├── conteo.py        bloque «Conteo por línea» del detalle de cada caso
 │   ├── comprobar.py     comprueba por fuerza bruta y compara con la DP
@@ -366,6 +367,7 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 ├── requirements.txt     matplotlib, solo para las gráficas
 ├── docs/
 │   ├── PSEUDOCODIGO.md  pseudocódigo numerado de los algoritmos (referencia del conteo)
+│   ├── EFICIENCIA_Y_DISENO.md por qué cada algoritmo es así, sus cotas y cómo mejorarlo
 │   ├── REPORTE_CONTEO_Y_EXPERIMENTOS.md qué cambió con el conteo por línea y los experimentos
 │   ├── REPORTE_AUDITORIA.md qué se hizo en la Parte 2, en palabras simples
 │   ├── REPORTE_PONDERADA.md qué se hizo en la variante ponderada, en palabras simples
@@ -546,6 +548,7 @@ y abrir <http://127.0.0.1:8000> en el navegador (`python src/servidor.py 8765` u
 - **Ingresar a mano:** botón de la cabecera. Abre un formulario con tablas editables para la pestaña elegida (agregar y quitar filas): B y etapas $(t, c, d)$ en Acelerar; categorías e interacciones con una casilla por categoría en Auditar (más el costo en Ponderada); B, etapas e interacciones con costo en Presupuesto conjunto; B, etapas y flechas origen → destino en En paralelo, con el botón «Cargar control de la guía» (aristas y $B$ del control; los $t, c, d$ se escriben a mano porque la guía no los da). Valida mientras se escribe, con el mensaje al lado del dato (vacío, negativo, $d > t$, categoría sin cubrir, flecha a una etapa que no existe) y no deja enviar mientras haya errores. «Enviar y abrir» guarda el caso en `casos_web/` y lo abre; «Ver JSON» muestra y copia el JSON en formato propio.
 - **Log:** panel con el `.log` del caso abierto, igual que en `resultados/logs/`, con las secciones [1]–[6] plegables y los botones «Copiar», «Descargar .log» y «Descargar .json». La franja de resultado muestra el tiempo medido, la memoria pico y «contado = fórmula ✓» de ese log.
 - **Historial:** panel con `resultados/historial.csv` como tabla (fecha, caso, tipo, resultado, tiempo, ✓), un filtro por tipo y casillas para elegir casos; «Descargar entrega (.zip)» arma lo mismo que `--entrega` con los casos elegidos.
+- **Comparar:** panel que corre en el caso abierto el algoritmo del proyecto contra la fuerza bruta (y la voraz, en Presupuesto conjunto) que ya están en el proyecto, medidos igual que el log (mediana de 7 corridas y pico de `tracemalloc`): tabla con resultado, operaciones o combinaciones, tiempo, memoria y cotas de TIEMPO y MEMORIA, dos barras y una conclusión. Si el caso es más grande que el límite de la fuerza bruta, la fila dice «no se corre: 2^n = … combinaciones». Lo calcula `src/comparar.py` (`GET /api/comparar?origen=…&archivo=…`). Por qué cada algoritmo es así y cómo mejorarlo: [`docs/EFICIENCIA_Y_DISENO.md`](docs/EFICIENCIA_Y_DISENO.md).
 
 Más detalles, con un ejemplo de cada formato, en [`docs/GUIA_WEB.md`](docs/GUIA_WEB.md).
 

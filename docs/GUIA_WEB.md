@@ -59,7 +59,7 @@ En una pantalla de 1366×768 o más grande, la página ocupa exactamente el alto
 
 ### Paneles desplegables
 
-Arriba de la columna derecha hay tres botones que abren un panel sobre la derecha (no empuja el contenido). Dentro del panel se puede pasar de uno a otro, y se cierra con **Esc** o con la **✕**.
+Arriba de la columna derecha hay seis botones (Pseudocódigo, Claves, Datos completos, Log, Historial y Comparar) que abren un panel sobre la derecha (no empuja el contenido). Dentro del panel se puede pasar de uno a otro, y se cierra con **Esc** o con la **✕**.
 
 - **Pseudocódigo**: el pseudocódigo exacto del proyecto con su numeración de líneas (`web/pseudocodigo.js`). Los algoritmos del informe se copian como salen en `informe/informe.tex`; Auditoría-FB, Auditoría-Ponderada-FB, Pérdida, Orden-Topológico y Ruta-Más-Larga, como salen en `docs/PSEUDOCODIGO.md`. Si el caso trae conteo, al lado de cada línea aparece la columna **veces** (lo que contó el servidor) con su fórmula y el total. En el paso a paso se resaltan las líneas del paso actual (por ejemplo, llenar una fila de la tabla = líneas 6–8; reconstruir = 14–15; una vuelta del voraz = 8–19).
 
@@ -73,6 +73,18 @@ Arriba de la columna derecha hay tres botones que abren un panel sobre la derech
 
 - **Claves**: lo esencial para la sustentación de cada pestaña (qué resuelve, modelo, tiempo, garantías), con una línea verde que lo aplica al caso abierto (`web/claves.js`).
 - **Datos completos**: el JSON del caso (con botón para copiarlo) y sus tablas enteras, para cuando la columna izquierda solo muestra un resumen.
+- **Log** y **Historial**: el `.log` del caso abierto y `resultados/historial.csv`, con la descarga de la entrega en `.zip`.
+- **Comparar** (`web/comparar.js`, servidor `GET /api/comparar`, lógica en `src/comparar.py`): corre en el caso abierto el algoritmo del proyecto y las otras formas de resolverlo que ya están en el proyecto, y los mide igual que el log (tiempo = mediana de 7 corridas, 1 si la fuerza bruta es grande; memoria = pico de `tracemalloc` en una corrida aparte). Muestra una tabla (algoritmo, resultado, operaciones o combinaciones, tiempo, memoria, cota de TIEMPO y de MEMORIA), dos barras (tiempo y memoria) y una conclusión, por ejemplo «DP del proyecto tardó 0,071 ms contra 41,6 ms de fuerza bruta: 500 veces más rápido».
+
+  | Pestaña | Qué compara |
+  |---|---|
+  | Acelerar | DP del proyecto vs fuerza bruta (2^n); no hay fuerza bruta recursiva en el proyecto |
+  | Auditar | voraz vs fuerza bruta (2^m subconjuntos) |
+  | Ponderada | voraz con costos vs fuerza bruta ponderada (2^m) |
+  | Presupuesto conjunto | exacta vs voraz vs fuerza bruta conjunta (2^m·2^n pares) |
+  | En paralelo | heurística vs exacto (2^n) |
+
+  Si el caso pasa del límite que el proyecto ya usa para esa fuerza bruta (n ≤ 20 en Acelerar, m ≤ 20 en Auditar y Ponderada, m + n ≤ 22 en Presupuesto conjunto, n ≤ 18 en En paralelo), la fila dice «no se corre: 2^n = … combinaciones» y no trae tiempo. Por qué cada algoritmo es así y cómo se podría mejorar: [`docs/EFICIENCIA_Y_DISENO.md`](EFICIENCIA_Y_DISENO.md).
 
 **Por qué esta distribución.** En un portátil o un proyector de 1366×768 se ve todo sin bajar: la franja con el resultado, la frase que explica el paso y el dibujo, grande, a la derecha. Lo que se consulta de vez en cuando (pseudocódigo, claves, datos completos) va en paneles que se abren encima y no quitan espacio.
 
