@@ -43,6 +43,8 @@ const estado = {
   verMas: {},       // pestaña -> enunciado abierto en la columna izquierda
   panelAbierto: null, // "pseudo" | "claves" | "datos" | null
   pegar: null,      // nodos de la caja «Pegar JSON»
+  logError: {},     // pestaña -> .log del último error del servidor (si lo hubo)
+  historial: { filtro: "", elegidos: new Set() },
   reproduccion: null,
 };
 
@@ -195,6 +197,7 @@ function construir() {
   construirAcciones();
   construirPegar();
   document.body.append(construirFormatos());
+  document.body.append(construirMano());
   construirArrastre();
   document.addEventListener("keydown", teclas);
   window.addEventListener("resize", alCambiarTamano);
@@ -217,7 +220,10 @@ function construirAcciones() {
     entrada,
     el("button", { class: "boton secundario", type: "button", id: "boton-pegar", "aria-expanded": "false", "aria-controls": "pegar",
       onclick: () => alternarPegar() }, "Pegar JSON"),
-    el("button", { class: "boton secundario", type: "button", onclick: abrirFormatos }, "Formatos aceptados"));
+    el("button", { class: "boton secundario", type: "button", onclick: abrirFormatos }, "Formatos aceptados"),
+    el("button", { class: "boton secundario", type: "button", id: "boton-mano",
+      title: "Escribe un caso en tablas (filas que se agregan y se quitan) para la pestaña abierta. Se valida antes de enviarlo.",
+      onclick: () => abrirMano(estado.activa) }, "Ingresar a mano"));
 }
 
 /** Caja flotante «Pegar JSON» (bajo la cabecera, a la derecha). También carga los casos de demostración. */
@@ -616,20 +622,42 @@ async function resolver(id, valor) {
   if (pedido !== estado.pedidos[id]) return;
   if (codigo !== 200) {
     estado.vista[id] = null;
+    estado.logError[id] = cuerpo && cuerpo.log_nombre ? cuerpo.log_nombre : null;
     dibujarFranja(id);
-    vista.replaceChildren(alertaError(archivo, null, cuerpo.error || `error ${codigo}`, comoArreglar(cuerpo.error, cuerpo)));
+    vista.replaceChildren(alertaServidor(archivo, codigo, cuerpo));
     if (estado.panelAbierto && estado.activa === id) dibujarDesplegable(true);
     return;
   }
-  let pasos;
+  estado.logError[id] = null;
+  const rastreo = vigilar(cuerpo);
+  const r = rastreo.r;
+  rastreoActual = rastreo;
+  let pasos, fallo = null;
   try {
-    pasos = CONSTRUCTORES[id](cuerpo);
+    pasos = CONSTRUCTORES[id](r);
   } catch (error) {
     console.error(error);
-    vista.replaceChildren(tarjetaRoja("Error al preparar el paso a paso", el("p", {}, String(error))));
-    return;
+    fallo = error;
+    pasos = pasosDesdeInforme(id, r, error);
   }
-  estado.vista[id] = { r: cuerpo, archivo, pasos, indice: 0 };
+  // Se ensaya todo lo que la página puede leer de la respuesta, para saber qué campos no conoce.
+  ensayar(() => INFORMES[id](r, el("div")));
+  ensayar(() => DATOS_COMPACTOS[id](r));
+  ensayar(() => DATOS_COMPLETOS[id](r));
+  ensayar(() => COMPROBACIONES[id](r));
+  ensayar(() => medicionFranja(r));
+  ensayar(() => resumenAutomatico(r));
+  ensayar(() => window.PSEUDOCODIGO.PESTANAS[id].forEach((b) => b.conteo && b.conteo(r)));
+  ensayar(() => window.CLAVES[id].forEach((c) => c.caso && ensayar(() => c.caso(r))));
+  ensayar(() => [r.veredicto, r.log, r.log_nombre, r.log_correcto, r.log_error, r.tipo]);
+  const otros = otrosDatos(cuerpo, rastreo.usados);
+  if (otros.length && !fallo) {
+    pasos.push({ seccion: "Otros datos", titulo: "Otros datos",
+      frase: `La respuesta del servidor trae ${plural(otros.length, "campo", "campos")} que esta página no conoce: ${otros.map(([k]) => k).join(", ")}. Se muestran tal cual, sin tocar el JavaScript.`,
+      visual: () => el("div", {}, contenidoOtros(otros)),
+      resumen: pasos.length ? pasos[pasos.length - 1].resumen : "" });
+  }
+  estado.vista[id] = { r, crudo: cuerpo, rastreo, otros, archivo, pasos, indice: 0 };
   dibujarVista(id);
   if (estado.panelAbierto && estado.activa === id) dibujarDesplegable(true);
 }
@@ -647,12 +675,17 @@ function dibujarVista(id) {
     const informe = el("div", { class: "informe" });
     const p = pestanaPorId(id);
     informe.append(el("p", { class: "intro-pestana" }, el("b", {}, p.nombre + ": "), p.intro));
-    informe.append(tarjetaEnunciado(id, v.r, v.archivo));
+    rastreoActual = v.rastreo;
+    informe.append(seguro("Enunciado", () => tarjetaEnunciado(id, v.r, v.archivo)));
     try {
       INFORMES[id](v.r, informe);
-    } catch (error) {
+    } catch (error) {     // falló antes de llegar a sus secciones (por ejemplo, al leer la entrada)
       console.error(error);
-      informe.append(tarjetaRoja("Error al dibujar el resultado", el("p", {}, String(error))));
+      informe.append(tarjetaCruda("Resultado", error, v.crudo && v.crudo.resultado));
+    }
+    if (v.otros && v.otros.length) {
+      const numeradas = [...informe.querySelectorAll(".tarjeta > h2")].filter((h) => /^\d+\./.test(h.textContent)).length;
+      informe.append(tarjeta(`${numeradas + 1}. Otros datos`, contenidoOtros(v.otros)));
     }
     vista.append(el("div", { class: "barra-todo" }, chips, botonesPaneles()), informe);
     const titulos = [...informe.querySelectorAll(".tarjeta > h2")].filter((h) => /^\d+\./.test(h.textContent));
@@ -710,21 +743,17 @@ function mostrarPaso(id) {
     el("p", {}, paso.frase));
 
   const desplazamiento = lado.scrollTop;
+  rastreoActual = v.rastreo;
   lado.replaceChildren(
-    tarjetaEnunciado(id, v.r, v.archivo, true),
-    el("section", { class: "tarjeta compacta datos-compactos" }, el("h3", {}, "Datos"), DATOS_COMPACTOS[id](v.r)),
+    seguro("Enunciado", () => tarjetaEnunciado(id, v.r, v.archivo, true)),
+    el("section", { class: "tarjeta compacta datos-compactos" }, el("h3", {}, "Datos"), seguro("", () => DATOS_COMPACTOS[id](v.r))),
     el("div", { class: "bloque-controles" }, chips, controles, progreso),
     frase);
   lado.scrollTop = desplazamiento;
   tituloPaso.replaceChildren(el("span", { class: "numero-paso" }, `Paso ${v.indice + 1}/${v.pasos.length}`), " ", paso.titulo);
 
   const visual = el("div", { class: "visual aparece" });
-  try {
-    visual.append(paso.visual());
-  } catch (error) {
-    console.error(error);
-    visual.append(tarjetaRoja("Error al dibujar este paso", el("p", {}, String(error))));
-  }
+  visual.append(seguro(paso.titulo, () => paso.visual()));
   lienzo.replaceChildren(visual);
   ajustar(lienzo);
   requestAnimationFrame(() => {
@@ -828,14 +857,30 @@ function dibujarFranja(id) {
   if (!v) { info.replaceChildren(); return; }
   const paso = estado.modo[id] === "todo" ? v.pasos[v.pasos.length - 1] : v.pasos[v.indice];
   const d = DESC[clave(v.archivo)];
+  const sinRomper = (fn, siFalla) => { try { return fn(); } catch (error) { console.error(error); return siFalla; } };
+  rastreoActual = v.rastreo;
   info.replaceChildren(
     el("div", { class: "franja-titulo" },
-      el("b", {}, d ? d.titulo : String(v.r.entrada.id)),
+      el("b", {}, d ? d.titulo : sinRomper(() => String(v.r.entrada.id), v.archivo)),
       el("span", { class: "ayuda mono" }, v.archivo)),
     el("div", { class: "franja-resultado" }, paso.resumen),
     el("div", { class: "franja-checks" },
-      COMPROBACIONES[id](v.r).map(([rotulo, ok]) => el("span", { class: "check " + (ok === true ? "si" : ok === false ? "no" : "na") },
-        rotulo, " ", ok === true ? "✓" : ok === false ? "✗" : "—"))));
+      sinRomper(() => COMPROBACIONES[id](v.r), [["Comprobaciones", null]]).map(([rotulo, ok]) => el("span", { class: "check " + (ok === true ? "si" : ok === false ? "no" : "na") },
+        rotulo, " ", ok === true ? "✓" : ok === false ? "✗" : "—"))),
+    sinRomper(() => medicionFranja(v.r), null));
+}
+
+/** Paso a paso de reserva: si el constructor falló, una vuelta por sección del informe (cada una protegida). */
+function pasosDesdeInforme(id, r, error) {
+  const cont = el("div");
+  try { INFORMES[id](r, cont); } catch (e) { cont.append(tarjetaCruda("Resultado", e, valorEn(r, "resultado"))); }
+  const tarjetas = [...cont.children];
+  const aviso = `No se pudo armar el paso a paso (${error.name}: ${error.message}). Se muestran las secciones del informe una por una; las que no se pudieron dibujar traen los datos crudos.`;
+  return tarjetas.map((t, k) => {
+    const h = t.querySelector("h2");
+    const titulo = h ? h.textContent.replace(/^\d+\.\s*/, "") : `Parte ${k + 1}`;
+    return { seccion: titulo, titulo, frase: aviso, visual: () => t.cloneNode(true), resumen: "paso a paso no disponible: se muestran las secciones" };
+  });
 }
 
 // ----- Enunciado -----
@@ -877,7 +922,7 @@ function tarjetaEnunciado(id, r, archivo, compacta = false) {
 // Paneles desplegables: Pseudocódigo, Claves y Datos completos
 // ===========================================================================
 
-const PANELES = [["pseudo", "Pseudocódigo"], ["claves", "Claves"], ["datos", "Datos completos"]];
+const PANELES = [["pseudo", "Pseudocódigo"], ["claves", "Claves"], ["datos", "Datos completos"], ["log", "Log"], ["historial", "Historial"]];
 
 function botonesPaneles() {
   return el("div", { class: "botones-paneles" }, PANELES.map(([tipo, nombre]) => el("button", {
@@ -914,6 +959,7 @@ function dibujarDesplegable(nuevo = false) {
   const previo = d.querySelector(".desplegable-cuerpo");
   const desplazamiento = !nuevo && previo ? previo.scrollTop : 0;
   const cuerpo = el("div", { class: "desplegable-cuerpo", tabindex: "-1" });
+  if (v) rastreoActual = v.rastreo;
   try {
     CONTENIDO_PANEL[tipo](id, v, cuerpo);
   } catch (error) {
@@ -1006,7 +1052,7 @@ function panelPseudo(id, v, cuerpo) {
   }
   for (const b of window.PSEUDOCODIGO.PESTANAS[id]) {
     const resaltadas = new Set(marcas.filter((m) => m.alg === b.alg).flatMap((m) => m.lineas));
-    cuerpo.append(bloquePseudocodigo(b, r, resaltadas));
+    cuerpo.append(seguro(b.titulo || b.alg, () => bloquePseudocodigo(b, r, resaltadas)));
   }
 }
 
@@ -1038,7 +1084,7 @@ function panelClaves(id, v, cuerpo) {
 
 function panelDatos(id, v, cuerpo) {
   if (!v) { cuerpo.append(el("p", { class: "na" }, "Abre un caso para ver sus datos.")); return; }
-  const texto = jsonCompacto(v.r.entrada);
+  const texto = jsonCompacto(v.crudo ? v.crudo.entrada : v.r.entrada);
   const boton = el("button", { class: "boton pequeno secundario", type: "button", onclick: async () => {
     try { await navigator.clipboard.writeText(texto); boton.textContent = "Copiado ✓"; }
     catch { boton.textContent = "No se pudo copiar"; }
@@ -1050,10 +1096,10 @@ function panelDatos(id, v, cuerpo) {
       el("p", { class: "ayuda" }, `Como lo leyó el servidor · ${v.archivo}`),
       boton,
       el("pre", { class: "json" }, texto)),
-    el("section", { class: "algoritmo" }, el("h3", {}, "Tablas completas"), DATOS_COMPLETOS[id](v.r)));
+    el("section", { class: "algoritmo" }, el("h3", {}, "Tablas completas"), seguro("Tablas completas", () => DATOS_COMPLETOS[id](v.r))));
 }
 
-const CONTENIDO_PANEL = { pseudo: panelPseudo, claves: panelClaves, datos: panelDatos };
+const CONTENIDO_PANEL = { pseudo: panelPseudo, claves: panelClaves, datos: panelDatos, log: panelLog, historial: panelHistorial };
 
 function lineaConteo(conteo, titulo = "Conteo de líneas") {
   if (!conteo) return el("div", { class: "comprobacion" }, el("b", {}, titulo + ":"), el("span", { class: "na" }, "no aplica"));
@@ -1478,16 +1524,16 @@ function datosAcelerar(r) {
 function informeAcelerar(r, cont) {
   const { B, etapas } = r.entrada;
   const res = r.resultado;
-  cont.append(tarjeta("1. Datos", tablaEtapas(etapas, res.etapas_aceleradas),
-    datoLinea(["Presupuesto B =", B], ["Duración sin acelerar:", res.duracion_original], ["Etapas:", etapas.length])));
-  cont.append(tarjeta("2. La cadena", el("p", { class: "ayuda" }, "Las etapas van una detrás de otra. En verde, las que se aceleran."),
-    cadena(etapas, res.etapas_aceleradas)));
-  cont.append(tarjeta("3. Tabla DP", el("p", { class: "ayuda" }, "DP[i][b] = lo máximo que se puede ahorrar con las primeras i etapas y presupuesto b."),
-    tablaDP(res.traza, { alto: true })));
-  cont.append(tarjeta("4. Reconstrucción", el("p", { class: "ayuda" }, "Se recorre la tabla desde la última etapa: si DP[i][b] cambió respecto a la fila de arriba, la etapa i se aceleró."),
-    tablaReconstruccion(res.traza.reconstruccion)));
-  cont.append(tarjeta("5. Resultado", resultadoGrandeAcelerar(res)));
-  cont.append(tarjeta("6. Comprobaciones", comprobacionesAcelerar(r)));
+  seccion(cont, "1. Datos", () => [tablaEtapas(etapas, res.etapas_aceleradas),
+    datoLinea(["Presupuesto B =", B], ["Duración sin acelerar:", res.duracion_original], ["Etapas:", etapas.length])]);
+  seccion(cont, "2. La cadena", () => [el("p", { class: "ayuda" }, "Las etapas van una detrás de otra. En verde, las que se aceleran."),
+    cadena(etapas, res.etapas_aceleradas)]);
+  seccion(cont, "3. Tabla DP", () => [el("p", { class: "ayuda" }, "DP[i][b] = lo máximo que se puede ahorrar con las primeras i etapas y presupuesto b."),
+    tablaDP(res.traza, { alto: true })]);
+  seccion(cont, "4. Reconstrucción", () => [el("p", { class: "ayuda" }, "Se recorre la tabla desde la última etapa: si DP[i][b] cambió respecto a la fila de arriba, la etapa i se aceleró."),
+    tablaReconstruccion(res.traza.reconstruccion)]);
+  seccion(cont, "5. Resultado", () => [resultadoGrandeAcelerar(res)]);
+  seccion(cont, "6. Comprobaciones", () => [comprobacionesAcelerar(r)]);
 }
 
 // ===========================================================================
@@ -1607,26 +1653,23 @@ function informeAuditoria(r, cont, ponderada) {
   const { categorias, interacciones } = r.entrada;
   const res = r.resultado;
   if (!res.factible) {
-    cont.append(tarjeta("1. Datos", matrizCobertura(categorias, interacciones, { conCosto: ponderada, faltantes: res.faltantes }),
-      datoLinea(["Categorías:", categorias.length], ["Interacciones:", interacciones.length])));
-    cont.append(tarjetaRoja("Nadie cubre: " + res.faltantes.join(", "),
-      el("p", {}, "Ninguna interacción cubre " + (res.faltantes.length > 1 ? "estas categorías" : "esta categoría") +
-        ", así que no hay forma de auditarlas todas. No se corre el voraz.")));
+    seccion(cont, "1. Datos", () => [matrizCobertura(categorias, interacciones, { conCosto: ponderada, faltantes: res.faltantes }),
+      datoLinea(["Categorías:", categorias.length], ["Interacciones:", interacciones.length])]);
+    seccion(cont, "Nadie cubre: " + res.faltantes.join(", "), () => [el("p", {}, "Ninguna interacción cubre " + (res.faltantes.length > 1 ? "estas categorías" : "esta categoría") +
+        ", así que no hay forma de auditarlas todas. No se corre el voraz.")], { roja: true });
     return;
   }
   const voraz = ponderada ? res.ponderado : res;
-  cont.append(tarjeta("1. Datos",
-    el("p", { class: "ayuda" }, "● = la interacción cubre esa categoría. En verde, las que elige el voraz" + (ponderada ? " con costos." : ".")),
+  seccion(cont, "1. Datos", () => [el("p", { class: "ayuda" }, "● = la interacción cubre esa categoría. En verde, las que elige el voraz" + (ponderada ? " con costos." : ".")),
     matrizCobertura(categorias, interacciones, { elegidas: voraz.elegidas, conCosto: ponderada }),
-    datoLinea(["Categorías:", categorias.length], ["Interacciones:", interacciones.length])));
-  cont.append(tarjeta("2. Vueltas del voraz",
-    el("p", { class: "ayuda" }, ponderada
+    datoLinea(["Categorías:", categorias.length], ["Interacciones:", interacciones.length])]);
+  seccion(cont, "2. Vueltas del voraz", () => [el("p", { class: "ayuda" }, ponderada
       ? "En cada vuelta se calcula, para cada interacción, cuántas categorías nuevas cubre y la razón costo/nuevas. Se elige la de menor razón."
       : "En cada vuelta se cuenta cuántas categorías que faltan cubre cada interacción. Se elige la que más cubre."),
-    tablaVueltas(voraz.pasos, interacciones, ponderada)));
-  cont.append(tarjeta("3. Resultado", resultadoAuditoria(r, ponderada)));
-  cont.append(tarjeta("4. Comprobaciones", ponderada
-    ? lineaConteo(r.conteo && r.conteo.ponderado, "Conteo de líneas (voraz con costos)") : lineaConteo(r.conteo)));
+    tablaVueltas(voraz.pasos, interacciones, ponderada)]);
+  seccion(cont, "3. Resultado", () => [resultadoAuditoria(r, ponderada)]);
+  seccion(cont, "4. Comprobaciones", () => [ponderada
+    ? lineaConteo(r.conteo && r.conteo.ponderado, "Conteo de líneas (voraz con costos)") : lineaConteo(r.conteo)]);
 }
 
 // ===========================================================================
@@ -1634,7 +1677,7 @@ function informeAuditoria(r, cont, ponderada) {
 // ===========================================================================
 
 function resumenConjunto(r) {
-  const res = r.resultado, ex = res.exacta, vz = res.voraz;
+  const res = r.resultado, ex = res.exacta || {}, vz = res.voraz || {};
   if (ex.estado !== "ok" && vz.estado !== "ok") return "no alcanza el presupuesto para auditar";
   const partes = [];
   if (res.perdida != null) partes.push(`pérdida ${res.perdida}`);
@@ -1668,7 +1711,7 @@ function comprobacionesConjunto(r) {
 
 function pasosConjunto(r) {
   const { B, etapas, categorias, interacciones } = r.entrada;
-  const res = r.resultado, ex = res.exacta, vz = res.voraz;
+  const res = r.resultado, ex = res.exacta || {}, vz = res.voraz || {};
   const okEx = ex.estado === "ok", okVz = vz.estado === "ok";
   const D0 = etapas.reduce((s, e) => s + e.t, 0);
   const pasos = [];
@@ -1740,32 +1783,29 @@ function datosConjunto(r) {
 
 function informeConjunto(r, cont) {
   const { B, etapas, categorias, interacciones } = r.entrada;
-  const res = r.resultado, ex = res.exacta, vz = res.voraz;
+  const res = r.resultado, ex = res.exacta || {}, vz = res.voraz || {};
   const okEx = ex.estado === "ok", okVz = vz.estado === "ok";
   let n = 0;
   const sec = (titulo) => `${++n}. ${titulo}`;
-  cont.append(tarjeta(sec("Datos"),
-    datoLinea(["Presupuesto único B =", B], ["Etapas:", etapas.length], ["Interacciones:", interacciones.length]),
+  seccion(cont, sec("Datos"), () => [datoLinea(["Presupuesto único B =", B], ["Etapas:", etapas.length], ["Interacciones:", interacciones.length]),
     el("h3", {}, "Etapas (cadena)"), tablaEtapas(etapas, []),
-    el("h3", {}, "Interacciones para auditar"), matrizCobertura(categorias, interacciones, { conCosto: true })));
+    el("h3", {}, "Interacciones para auditar"), matrizCobertura(categorias, interacciones, { conCosto: true })]);
   if (!okEx || !okVz) {
-    cont.append(tarjetaRoja("No alcanza el presupuesto",
-      !okEx ? el("p", {}, el("b", {}, "Auditoría más barata: "), ex.motivo) : null,
-      !okVz ? el("p", {}, el("b", {}, "Auditoría del voraz: "), vz.motivo) : null));
+    seccion(cont, "No alcanza el presupuesto", () => [!okEx ? el("p", {}, el("b", {}, "Auditoría más barata: "), ex.motivo) : null,
+      !okVz ? el("p", {}, el("b", {}, "Auditoría del voraz: "), vz.motivo) : null], { roja: true });
   }
   if (okEx || okVz) {
-    cont.append(tarjeta(sec("Cómo se reparte B"),
-      el("p", { class: "ayuda" }, "Primero se paga la auditoría; lo que sobra se usa para acelerar etapas."),
+    seccion(cont, sec("Cómo se reparte B"), () => [el("p", { class: "ayuda" }, "Primero se paga la auditoría; lo que sobra se usa para acelerar etapas."),
       okEx ? barraPresupuesto("Auditoría más barata a*", ex.a, B, "sobra-exacta") : null,
-      okVz ? barraPresupuesto("Auditoría del voraz aᵥ", vz.a, B, "sobra-voraz") : null));
+      okVz ? barraPresupuesto("Auditoría del voraz aᵥ", vz.a, B, "sobra-voraz") : null]);
   }
   if (res.ultima_fila) {
-    cont.append(tarjeta(sec("Última fila de la tabla"),
-      el("p", { class: "ayuda" }, "DP[n][b] = cuánto se ahorra acelerando con presupuesto b. La tabla se llena una sola vez y se lee en la columna que sobra."),
-      tablaUltimaFila(res.ultima_fila, okEx ? B - ex.a : -1, okVz ? B - vz.a : -1)));
+    seccion(cont, sec("Última fila de la tabla"), () => [el("p", { class: "ayuda" }, "DP[n][b] = cuánto se ahorra acelerando con presupuesto b. La tabla se llena una sola vez y se lee en la columna que sobra.",
+        res.casillas_tabla != null ? ` La tabla completa tiene ${res.casillas_tabla} casillas.` : ""),
+      tablaUltimaFila(res.ultima_fila, okEx ? B - ex.a : -1, okVz ? B - vz.a : -1)]);
   }
-  if (okEx || okVz) cont.append(tarjeta(sec("Resultado"), resultadoConjunto(r)));
-  cont.append(tarjeta(sec("Comprobaciones"), comprobacionesConjunto(r)));
+  if (okEx || okVz) seccion(cont, sec("Resultado"), () => [resultadoConjunto(r)]);
+  seccion(cont, sec("Comprobaciones"), () => [comprobacionesConjunto(r)]);
 }
 
 // ===========================================================================
@@ -1794,6 +1834,7 @@ function resultadoParalelo(r) {
       tarjetaRes("Heurística", h, res.etapas.heuristica, ""),
       ex ? tarjetaRes("Exacto (prueba todas las combinaciones)", ex, res.etapas.exacto, "verde")
         : el("div", { class: "subtarjeta" }, el("h3", {}, "Exacto"), el("p", { class: "na" }, "no aplica: demasiadas etapas para probar todas las combinaciones"))),
+    typeof res.tiempo_exacto_ms === "number" ? el("p", { class: "ayuda" }, `El exacto tardó ${num(res.tiempo_exacto_ms)} ms (una corrida).`) : null,
     el("div", { class: "leyenda" },
       el("span", { style: "--c:#1f9d55;--f:#bfe8cf" }, "acelerada"),
       el("span", { style: "--c:#f59e0b;--f:#fff4dc" }, "en la ruta crítica final")));
@@ -1883,26 +1924,21 @@ function datosParalelo(r) {
 
 function informeParalelo(r, cont) {
   const { B, etapas, aristas } = r.entrada;
-  const res = r.resultado, h = res.heuristica;
-  const ruta0 = rutaOriginal(h);
-  cont.append(tarjeta("1. Datos",
-    tabla([{ t: "Etapa" }, { t: "t (dura)", num: true }, { t: "c (costo)", num: true }, { t: "d (ahorra)", num: true }],
+  const res = r.resultado, h = res.heuristica || {};
+  const ruta0 = () => rutaOriginal(h);   // se calcula dentro de cada sección: si falla, solo esa sección lo muestra
+  seccion(cont, "1. Datos", () => [tabla([{ t: "Etapa" }, { t: "t (dura)", num: true }, { t: "c (costo)", num: true }, { t: "d (ahorra)", num: true }],
       etapas.map((e) => [{ v: e.id, th: true, clase: "fila" }, e.t, e.c, e.d]), { alto: true }),
     el("h3", {}, "Flechas (la de la izquierda va antes)"),
     el("div", {}, aristas.length ? aristas.map(([u, v]) => el("span", { class: "chip" }, `${u} → ${v}`))
       : el("span", { class: "na" }, "no hay flechas: todas las etapas son independientes")),
-    datoLinea(["Presupuesto B =", B], ["Duración sin acelerar:", h.duracion_original])));
-  cont.append(tarjeta("2. El grafo",
-    el("p", { class: "ayuda" }, "Cada columna es un nivel: a la izquierda, las etapas que no esperan a nadie. Borde ámbar = ruta crítica."),
-    grafo(etapas, aristas, res.orden_topologico, { ruta: ruta0 })));
-  cont.append(tarjeta("3. Orden topológico",
-    el("p", { class: "ayuda" }, "Un orden en el que cada etapa aparece después de todas las que debe esperar."),
-    el("div", { class: "texto-orden" }, res.orden_topologico.join(" → "))));
-  cont.append(tarjeta("4. Diagrama de tiempo (sin acelerar)",
-    el("p", { class: "ayuda" }, `En ámbar, la ruta crítica: ${ruta0.join(" → ")}.`),
-    gantt(res.etapas.original, ruta0, "original")));
-  cont.append(tarjeta("5. Heurística, vuelta por vuelta",
-    el("p", { class: "ayuda" }, "En cada vuelta se busca la ruta crítica y, entre sus etapas que caben en el presupuesto, se acelera la de mayor razón d/c."),
+    datoLinea(["Presupuesto B =", B], ["Duración sin acelerar:", h.duracion_original])]);
+  seccion(cont, "2. El grafo", () => [el("p", { class: "ayuda" }, "Cada columna es un nivel: a la izquierda, las etapas que no esperan a nadie. Borde ámbar = ruta crítica."),
+    grafo(etapas, aristas, res.orden_topologico, { ruta: ruta0() })]);
+  seccion(cont, "3. Orden topológico", () => [el("p", { class: "ayuda" }, "Un orden en el que cada etapa aparece después de todas las que debe esperar."),
+    el("div", { class: "texto-orden" }, res.orden_topologico.join(" → "))]);
+  seccion(cont, "4. Diagrama de tiempo (sin acelerar)", () => [el("p", { class: "ayuda" }, `En ámbar, la ruta crítica: ${ruta0().join(" → ")}.`),
+    gantt(res.etapas.original, ruta0(), "original")]);
+  seccion(cont, "5. Heurística, vuelta por vuelta", () => [el("p", { class: "ayuda" }, "En cada vuelta se busca la ruta crítica y, entre sus etapas que caben en el presupuesto, se acelera la de mayor razón d/c."),
     tabla([{ t: "Vuelta" }, { t: "Ruta crítica" }, { t: "Duración", num: true }, { t: "Candidatas (d/c)" }, { t: "Elegida" }, { t: "Presupuesto restante", num: true }],
       h.pasos.map((p) => [
         { v: String(p.paso), th: true, clase: "fila" },
@@ -1913,9 +1949,9 @@ function informeParalelo(r, cont) {
           : el("span", { class: "na" }, "ninguna cabe"),
         p.elegida ? negrita(p.elegida) : el("span", { class: "na" }, "se detiene"),
         p.presupuesto_restante,
-      ]), { alto: true })));
-  cont.append(tarjeta("6. Resultado", resultadoParalelo(r)));
-  cont.append(tarjeta("7. Comprobaciones", comprobacionesParalelo(r)));
+      ]), { alto: true })]);
+  seccion(cont, "6. Resultado", () => [resultadoParalelo(r)]);
+  seccion(cont, "7. Comprobaciones", () => [comprobacionesParalelo(r)]);
 }
 
 // ===========================================================================

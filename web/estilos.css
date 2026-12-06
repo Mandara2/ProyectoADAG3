@@ -886,3 +886,54 @@ dialog.formatos::backdrop { background: rgba(20, 30, 50, 0.35); }
 @media (prefers-reduced-motion: reduce) {
   .barra-progreso > div { transition: none; }
 }
+
+/* =================================================================
+   Dibujo defensivo, mediciones, log, historial y entrada a mano
+   ================================================================= */
+
+.tarjeta-cruda { border-left: 4px solid var(--ambar); }
+.aviso-crudo { margin: 0 0 6px; }
+pre.json.crudo, pre.json.traza, pre.json-mano {
+  background: var(--gris-claro); border: 1px solid var(--borde); border-radius: 8px;
+  padding: 10px 12px; overflow: auto; max-height: 360px; font-family: var(--mono); font-size: 0.85rem; margin: 6px 0;
+  white-space: pre;
+}
+.alerta pre.json.traza { background: #fff; color: var(--texto); }
+
+.franja-medicion { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.86rem; color: var(--suave); }
+.franja-medicion .medida b { font-family: var(--mono); color: var(--texto); }
+
+.acciones-log { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.log { border: 1px solid var(--borde); border-radius: 8px; background: #fbfbfc; padding: 6px 8px; }
+.log-texto { font-family: var(--mono); font-size: 0.8rem; line-height: 1.4; margin: 0; white-space: pre; overflow-x: auto; }
+.log-seccion > summary { cursor: pointer; font-weight: 700; padding: 4px 0; color: #1a3aa8; }
+.log-seccion[open] > summary { border-bottom: 1px dashed var(--borde); margin-bottom: 4px; }
+
+table.historial td { font-size: 0.86rem; vertical-align: top; }
+table.historial .resultado-corto { display: inline-block; max-width: 22em; }
+.resultado-entrega .tarjeta { margin: 8px 0 12px; }
+
+dialog.mano { width: min(1040px, calc(100vw - 32px)); }
+.mano .formatos-cabeza { gap: 12px; }
+.mano .formatos-cabeza h2 { margin-right: auto; font-size: 1.15rem; }
+.fila-campos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 22px; margin: 10px 0; }
+.bloque-mano { border-top: 1px solid var(--borde); padding: 10px 0 12px; }
+.bloque-mano h3 { margin: 0 0 8px; font-size: 1rem; }
+.bloque-mano > .boton { margin-top: 8px; }
+.campo { display: inline-flex; flex-direction: column; vertical-align: top; gap: 2px; }
+.campo input[type=text], .campo select {
+  font: inherit; font-size: 0.95rem; padding: 4px 6px; border: 1px solid #c5ccd6; border-radius: 6px; background: #fff;
+}
+.campo [aria-invalid="true"] { border-color: var(--rojo); background: var(--rojo-claro); }
+.campo input[type=checkbox][aria-invalid="true"] { outline: 2px solid var(--rojo); }
+.error-campo { color: var(--rojo); font-size: 0.8rem; line-height: 1.25; max-width: 16em; }
+.error-campo:empty { display: none; }
+table.tabla-mano td { vertical-align: top; padding: 4px 6px; }
+table.tabla-mano td:has(> input[type=checkbox]), table.tabla-mano td:has(> .campo > input[type=checkbox]) { text-align: center; }
+.quitar-fila { color: var(--suave); }
+.resumen-errores .aviso { position: static; margin: 10px 0 6px; box-shadow: none; }
+.resumen-errores .bloque { display: block; }
+.acciones-mano { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.acciones-mano .separador { flex: 1 1 auto; }
+.acciones-mano .boton[disabled] { opacity: 0.45; cursor: not-allowed; filter: none; }
+.boton[hidden], pre[hidden] { display: none !important; }

@@ -16,12 +16,27 @@ Rutas:
   GET  /api/demo?archivo=<nombre>   texto de un archivo de casos_demo/
   GET  /api/resolver?origen=subidos|ejemplos&archivo=<nombre>
                          además deja el log del caso en resultados/logs/ y una
-                         línea en resultados/historial.csv (bitacora.registrar)
+                         línea en resultados/historial.csv (bitacora.registrar).
+                         Si el resolver lanza una excepción: 500 con {"error",
+                         "traza"} y un .log con el traceback.
+  GET  /api/log?nombre=<AAAAMMDD-HHMMSS_id.log>   texto del .log y de su .json
+  GET  /api/historial    resultados/historial.csv como {"columnas", "filas"}
+  POST /api/entrega      {"indices": [...]} filas del historial: resumen,
+                         carpeta entrega_<fecha>/ y .zip (como main.py --entrega)
+  GET  /api/descargar?nombre=<.log | .json | entrega_*.zip>   el archivo tal cual
+  GET  /api/controles    los casos de control de la guía (src/controles.py)
 
-Las funciones api_listar, api_guardar y api_resolver devuelven
-(código_http, cuerpo) y no dependen de la red: las pruebas las llaman directo.
+Una sola fuente de verdad: respuesta_de(tipo, datos) arma el diccionario que
+recibe la página; el mismo diccionario va al .json del log (bitacora.registrar)
+y main.py lo usa igual. Las funciones api_* devuelven (código_http, cuerpo) y
+no dependen de la red: las pruebas las llaman directo.
+
+Variables de entorno (las usa src/verificar.py para no ensuciar el repositorio):
+  ADAG_CASOS_WEB     carpeta de los casos subidos (por defecto casos_web/)
+  ADAG_RESULTADOS    carpeta de logs e historial (por defecto resultados/)
 """
 
+import csv
 import json
 import mimetypes
 import os
@@ -29,6 +44,7 @@ import re
 import sys
 import tempfile
 import time
+import traceback
 from datetime import datetime
 from fractions import Fraction
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -74,11 +90,13 @@ from main import REPETICIONES, medir
 
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_WEB = RAIZ / "web"
-CARPETA_SUBIDOS = RAIZ / "casos_web"
+CARPETA_SUBIDOS = Path(os.environ.get("ADAG_CASOS_WEB") or RAIZ / "casos_web")
 CARPETA_EJEMPLOS = RAIZ / "pruebas" / "casos"
 CARPETA_DEMO = RAIZ / "casos_demo"
 # Logs con formato de entrega de cada caso resuelto desde la página (bitacora.py).
-CARPETA_RESULTADOS = RAIZ / "resultados"
+CARPETA_RESULTADOS = Path(os.environ.get("ADAG_RESULTADOS") or RAIZ / "resultados")
+# Líneas finales del traceback que se mandan a la página cuando un resolver falla.
+LINEAS_TRAZA_WEB = 12
 
 # La tabla DP completa solo se envía si tiene a lo sumo estas casillas.
 MAX_CASILLAS_TABLA_WEB = 2500
@@ -446,29 +464,199 @@ def api_resolver(origen, archivo):
     except CasoInvalido as error:
         return 400, {"error": str(error)}
 
-    inicio = time.perf_counter()
-    respuesta = RESOLVEDORES[tipo](datos)
-    respuesta = {"tipo": tipo, "entrada": _entrada(tipo, datos), **respuesta,
-                 "tiempo_total_ms": (time.perf_counter() - inicio) * 1000}
-    respuesta.update(_registrar_log(ruta, origen, tipo, datos))
+    formato, variante = _formato_de(ruta, origen)
+    try:
+        respuesta = respuesta_de(tipo, datos)
+    except Exception as error:   # el algoritmo falló: la página muestra el error, no una pantalla en blanco
+        traza = traceback.format_exc()
+        cuerpo = {"error": f"el resolver de «{tipo}» lanzó {type(error).__name__}: {error}",
+                  "traza": _ultimas_lineas(traza), "tipo": tipo, "archivo": archivo}
+        try:
+            r = bitacora.registrar_error(ruta.resolve(), formato, tipo, datos, error, traza, CARPETA_RESULTADOS,
+                                         variante)
+            cuerpo.update(log=str(r["log"]), log_nombre=r["log"].name)
+        except Exception as error_log:
+            cuerpo["log_error"] = f"{type(error_log).__name__}: {error_log}"
+        return 500, a_json(cuerpo)
+    respuesta.update(_registrar_log(ruta, formato, variante, tipo, datos, respuesta))
     return 200, a_json(respuesta)
 
 
-def _registrar_log(ruta, origen, tipo, datos):
+def respuesta_de(tipo, datos):
+    """El diccionario de resultado de un caso ya validado: lo que recibe la página.
+
+    Es la única fuente de verdad: api_resolver lo manda a la página, y
+    bitacora.registrar (desde aquí y desde main.py) lo guarda completo en el
+    .json del log y muestra en el .log los campos que no conoce.
+    """
+    inicio = time.perf_counter()
+    respuesta = RESOLVEDORES[tipo](datos)
+    return {"tipo": tipo, "entrada": _entrada(tipo, datos), **respuesta,
+            "tiempo_total_ms": (time.perf_counter() - inicio) * 1000}
+
+
+def _ultimas_lineas(traza):
+    return str(traza).rstrip().splitlines()[-LINEAS_TRAZA_WEB:]
+
+
+def _formato_de(ruta, origen):
+    try:
+        formato, variante = bitacora.describir_formato(json.loads(ruta.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        formato, variante = "propio", None
+    return f"web · {origen} · {formato}", variante
+
+
+def _registrar_log(ruta, formato, variante, tipo, datos, respuesta):
     """Deja el log con formato de entrega (bitacora.py) en CARPETA_RESULTADOS/logs/.
 
-    Si algo falla al escribirlo, el caso igual se responde: el error va en "log_error".
+    Devuelve las claves que se agregan a la respuesta: log, log_nombre,
+    log_correcto y medicion (tiempo mediano, memoria pico, contado = fórmula,
+    tal como quedaron en el .json del log). Si algo falla al escribirlo, el
+    caso igual se responde: el error va en "log_error".
     """
     try:
-        try:
-            formato, variante = bitacora.describir_formato(json.loads(ruta.read_text(encoding="utf-8")))
-        except (OSError, ValueError):
-            formato, variante = "propio", None
-        r = bitacora.registrar(ruta.resolve(), f"web · {origen} · {formato}", tipo, datos, CARPETA_RESULTADOS,
-                               variante)
-        return {"log": str(r["log"]), "log_correcto": r["correcto"]}
+        r = bitacora.registrar(ruta.resolve(), formato, tipo, datos, CARPETA_RESULTADOS, variante,
+                               respuesta=a_json(respuesta))
+        eficiencia = r["registro"].get("eficiencia", {})
+        return {"log": str(r["log"]), "log_nombre": r["log"].name, "log_correcto": r["correcto"],
+                "medicion": {"tiempo_ms_mediana": eficiencia.get("tiempo_ms_mediana"),
+                             "repeticiones": eficiencia.get("repeticiones"),
+                             "memoria_pico_kb": eficiencia.get("memoria_pico_kb"),
+                             "que_se_mide": eficiencia.get("que_se_mide"),
+                             "coincide_formula": eficiencia.get("coincide_formula"),
+                             "veredicto": r["registro"].get("veredicto"),
+                             "otros_datos": list(r["registro"].get("otros_datos", {}))}}
     except Exception as error:   # el log no debe impedir que la página muestre el caso
         return {"log_error": f"{type(error).__name__}: {error}"}
+
+
+# ---------------------------------------------------------------------------
+# Logs, historial y entrega (los mismos archivos que deja main.py)
+# ---------------------------------------------------------------------------
+
+PATRON_LOG = re.compile(r"^[\w.-]+\.(log|json)$")
+PATRON_ZIP = re.compile(r"^entrega_[\w-]+\.zip$")
+
+
+def _carpeta_logs():
+    return CARPETA_RESULTADOS / "logs"
+
+
+def _archivo_de_logs(nombre):
+    """La ruta de un .log/.json de resultados/logs/, o None si el nombre no es válido o no existe."""
+    if not isinstance(nombre, str) or not PATRON_LOG.match(nombre) or ".." in nombre:
+        return None
+    ruta = _carpeta_logs() / nombre
+    if ruta.resolve().parent != _carpeta_logs().resolve() or not ruta.is_file():
+        return None
+    return ruta
+
+
+def api_log(nombre):
+    """GET /api/log?nombre=...: el texto del .log y el de su .json (si existe)."""
+    ruta = _archivo_de_logs(nombre)
+    if ruta is None or ruta.suffix != ".log":
+        return 404, {"error": f"no existe el log {nombre} en resultados/logs"}
+    json_ruta = ruta.with_suffix(".json")
+    return 200, {"nombre": ruta.name, "texto": ruta.read_text(encoding="utf-8"),
+                 "json_nombre": json_ruta.name if json_ruta.is_file() else None,
+                 "json_texto": json_ruta.read_text(encoding="utf-8") if json_ruta.is_file() else None}
+
+
+def _leer_historial():
+    ruta = CARPETA_RESULTADOS / "historial.csv"
+    if not ruta.is_file():
+        return list(bitacora.COLUMNAS_HISTORIAL), []
+    with open(ruta, encoding="utf-8", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        return list(lector.fieldnames or bitacora.COLUMNAS_HISTORIAL), list(lector)
+
+
+def ubicar_log(fila, usados=None):
+    """El .log que escribió esa fila del historial: <fecha>_<id>.log (o -2, -3, …)."""
+    try:
+        sello = datetime.fromisoformat(fila["fecha"]).strftime("%Y%m%d-%H%M%S")
+    except (KeyError, TypeError, ValueError):
+        return None
+    base = f"{sello}_{bitacora._seguro(fila.get('id') or 'caso')}"
+    candidatos = [_carpeta_logs() / f"{base}.log"] + sorted(_carpeta_logs().glob(f"{base}-*.log"))
+    for ruta in candidatos:
+        if ruta.is_file() and (usados is None or ruta not in usados):
+            return ruta
+    return None
+
+
+def api_historial():
+    """GET /api/historial: las filas de historial.csv (la más nueva primero) con su log."""
+    columnas, filas = _leer_historial()
+    usados, salida = set(), []
+    for indice, fila in enumerate(filas):
+        log = ubicar_log(fila, usados) if fila.get("tipo") != "inválido" else None
+        if log:
+            usados.add(log)
+        salida.append({**fila, "indice": indice, "log_nombre": log.name if log else None})
+    salida.reverse()
+    return 200, {"columnas": columnas, "filas": salida}
+
+
+def api_entrega(cuerpo):
+    """POST /api/entrega con {"indices": [...]}: arma la entrega de esas filas del historial.
+
+    Igual que main.py --entrega: un <fecha>_resumen.log, la carpeta
+    entrega_<fecha>/ con los .log, .json, el resumen e historial.csv, y su .zip.
+    """
+    indices = cuerpo.get("indices") if isinstance(cuerpo, dict) else None
+    if not isinstance(indices, list) or not indices or not all(isinstance(i, int) for i in indices):
+        return 400, {"error": "'indices' debe ser una lista no vacía de números de fila del historial"}
+    _, filas = _leer_historial()
+    usados, ubicados = set(), {}
+    for indice, fila in enumerate(filas):          # mismo orden que api_historial: mismos logs
+        log = ubicar_log(fila, usados) if fila.get("tipo") != "inválido" else None
+        if log:
+            usados.add(log)
+        ubicados[indice] = log
+    registros, faltan = [], []
+    for i in indices:
+        if not 0 <= i < len(filas):
+            faltan.append({"indice": i, "motivo": "no existe esa fila"})
+            continue
+        log = ubicados[i]
+        if log is None:
+            faltan.append({"indice": i, "id": filas[i].get("id"), "motivo": "no se encontró su .log"})
+            continue
+        json_ruta = log.with_suffix(".json")
+        veredicto = None
+        if json_ruta.is_file():
+            try:
+                veredicto = json.loads(json_ruta.read_text(encoding="utf-8")).get("veredicto")
+            except ValueError:
+                pass
+        registros.append({"log": log, "json": json_ruta if json_ruta.is_file() else None, "fila": filas[i],
+                          "correcto": veredicto == "CORRECTO"})
+    if not registros:
+        return 400, {"error": "ninguna de las filas elegidas tiene un .log", "faltan": faltan}
+    ahora = datetime.now().replace(microsecond=0)
+    resumen = bitacora.escribir_resumen(registros, CARPETA_RESULTADOS, ahora)
+    carpeta, zip_ruta = bitacora.empaquetar_entrega(registros, resumen, CARPETA_RESULTADOS, ahora)
+    return 200, {"carpeta": carpeta.name, "zip": zip_ruta.name, "tamano": zip_ruta.stat().st_size,
+                 "archivos": sorted(p.name for p in carpeta.iterdir()), "casos": len(registros), "faltan": faltan}
+
+
+def archivo_para_descargar(nombre):
+    """La ruta de un .log/.json de resultados/logs/ o de un entrega_*.zip de resultados/, o None."""
+    if isinstance(nombre, str) and PATRON_ZIP.match(nombre):
+        ruta = CARPETA_RESULTADOS / nombre
+        if ruta.resolve().parent == CARPETA_RESULTADOS.resolve() and ruta.is_file():
+            return ruta
+        return None
+    return _archivo_de_logs(nombre)
+
+
+def api_controles():
+    """GET /api/controles: los casos de control de la guía, tal como están en src/controles.py."""
+    from controles import CONTROLES
+    return 200, {"controles": [{"clave": clave, **{k: v for k, v in c.items()}} for clave, c in CONTROLES.items()]}
 
 
 # ---------------------------------------------------------------------------
@@ -709,8 +897,24 @@ class Manejador(BaseHTTPRequestHandler):
         try:
             codigo, cuerpo = funcion(*argumentos)
         except Exception as error:   # un fallo inesperado no debe tumbar el servidor
-            codigo, cuerpo = 500, {"error": f"error interno: {type(error).__name__}: {error}"}
+            codigo, cuerpo = 500, {"error": f"error interno: {type(error).__name__}: {error}",
+                                   "traza": _ultimas_lineas(traceback.format_exc())}
         self._enviar(codigo, cuerpo)
+
+    def _descargar(self, nombre):
+        ruta = archivo_para_descargar(nombre)
+        if ruta is None:
+            return self._enviar(404, {"error": f"no se puede descargar {nombre}"})
+        tipo = {".log": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8",
+                ".zip": "application/zip"}[ruta.suffix]
+        cuerpo = ruta.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("Content-Disposition", f'attachment; filename="{ruta.name}"')
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(cuerpo)
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -721,12 +925,21 @@ class Manejador(BaseHTTPRequestHandler):
             return self._api(api_resolver, q.get("origen", [""])[0], q.get("archivo", [""])[0])
         if url.path == "/api/demo":
             return self._api(api_demo, parse_qs(url.query).get("archivo", [""])[0])
+        if url.path == "/api/log":
+            return self._api(api_log, parse_qs(url.query).get("nombre", [""])[0])
+        if url.path == "/api/historial":
+            return self._api(api_historial)
+        if url.path == "/api/controles":
+            return self._api(api_controles)
+        if url.path == "/api/descargar":
+            return self._descargar(parse_qs(url.query).get("nombre", [""])[0])
         if url.path.startswith("/api/"):
             return self._enviar(404, {"error": "ruta desconocida"})
         self._estatico(unquote(url.path))
 
     def do_POST(self):
-        if urlparse(self.path).path != "/api/casos":
+        ruta = urlparse(self.path).path
+        if ruta not in ("/api/casos", "/api/entrega"):
             return self._enviar(404, {"error": "ruta desconocida"})
         largo = int(self.headers.get("Content-Length") or 0)
         if largo > MAX_CUERPO:
@@ -737,7 +950,7 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(400, error_json(error))
         except UnicodeDecodeError as error:
             return self._enviar(400, {"error": f"el cuerpo no es texto UTF-8 ({error})"})
-        self._api(api_guardar, cuerpo)
+        self._api(api_guardar if ruta == "/api/casos" else api_entrega, cuerpo)
 
     def _estatico(self, ruta_url):
         if not CARPETA_WEB.is_dir():

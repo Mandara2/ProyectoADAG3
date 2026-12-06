@@ -21,6 +21,9 @@ Proyecto semestral de **Análisis y Diseño de Algoritmos (2026-B)**, Universida
 - [Casos de control de la guía](#casos-de-control-de-la-guía)
 - [Logs con formato de entrega](#logs-con-formato-de-entrega)
 - [Sustentación: ejecutar datos nuevos](#sustentación-ejecutar-datos-nuevos)
+- [Casos y resultados esperados](#casos-y-resultados-esperados)
+- [Comprobar todo con un comando](#comprobar-todo-con-un-comando)
+- [Después de cambiar el código](#después-de-cambiar-el-código)
 - [Formato de entrada](#formato-de-entrada)
 - [Formato de salida](#formato-de-salida)
 - [Pruebas](#pruebas)
@@ -183,6 +186,91 @@ Tipos: Aceleración, Auditoría, Ponderada, Presupuesto conjunto, Paralelo sin c
 
 Un caso inválido (por ejemplo $d > t$ o un ciclo) se informa en pantalla, queda en el historial como `inválido` y no detiene los demás.
 
+## Casos y resultados esperados
+
+Cada archivo de `pruebas/casos/` y de `casos_demo/`, el comando que lo corre y lo que debe salir (columna `resultado` de `resultados/historial.csv`; la terminal muestra lo mismo con más detalle). En Aceleración, «acelera {…}, D₀→D» son las etapas aceleradas y la duración antes y después; en Auditoría, el tamaño del voraz y el mínimo; en Ponderada, el costo del voraz y el mínimo; en Presupuesto conjunto, $a^*$, $a_v$ y la pérdida; en Paralelo, las etapas y la duración final de la heurística y del exacto. Todos los casos válidos deben terminar con veredicto `CORRECTO` y «contado = fórmula ✓» en su log (salvo `auditoria_no_factible`, donde el conteo no aplica). Si un número cambia después de tocar el código, `python src/verificar.py` lo marca.
+
+**`pruebas/casos/`** (casos propios con respuesta conocida):
+
+| Caso | Comando | Resultado esperado |
+| --- | --- | --- |
+| `aleatorio_n15_s7.json` | `python src/main.py pruebas/casos/aleatorio_n15_s7.json` | Aceleración: acelera {11 etapas}, 156→69 |
+| `aleatorio_n200_s1.json` | `python src/main.py pruebas/casos/aleatorio_n200_s1.json` | Aceleración: acelera {113 etapas}, 2130→1188 |
+| `auditoria_borde_una_cubre_todo.json` | `python src/main.py pruebas/casos/auditoria_borde_una_cubre_todo.json` | Auditoría: voraz 1, mínimo 1 |
+| `auditoria_ejemplo.json` | `python src/main.py pruebas/casos/auditoria_ejemplo.json` | Auditoría: voraz 2, mínimo 2 |
+| `auditoria_no_factible.json` | `python src/main.py pruebas/casos/auditoria_no_factible.json` | Auditoría: no factible (falta {T}) |
+| `auditoria_voraz_falla.json` | `python src/main.py pruebas/casos/auditoria_voraz_falla.json` | Auditoría: voraz 3, mínimo 2 |
+| `borde_costo_cero.json` | `python src/main.py pruebas/casos/borde_costo_cero.json` | Aceleración: acelera {1}, 9→7 |
+| `borde_nada_cabe.json` | `python src/main.py pruebas/casos/borde_nada_cabe.json` | Aceleración: acelera {}, 9→9 |
+| `borde_presupuesto_cero.json` | `python src/main.py pruebas/casos/borde_presupuesto_cero.json` | Aceleración: acelera {}, 9→9 |
+| `borde_sin_reduccion.json` | `python src/main.py pruebas/casos/borde_sin_reduccion.json` | Aceleración: acelera {2}, 9→5 |
+| `borde_todo_cabe.json` | `python src/main.py pruebas/casos/borde_todo_cabe.json` | Aceleración: acelera {1, 2, 3}, 16→5 |
+| `combinado_con_perdida.json` | `python src/main.py pruebas/casos/combinado_con_perdida.json` | Presupuesto conjunto: a*=44, aᵥ=45, pérdida 2 |
+| `combinado_infactible.json` | `python src/main.py pruebas/casos/combinado_infactible.json` | Presupuesto conjunto: a*=44, aᵥ=45, pérdida - |
+| `combinado_sin_perdida.json` | `python src/main.py pruebas/casos/combinado_sin_perdida.json` | Presupuesto conjunto: a*=5, aᵥ=5, pérdida 0 |
+| `dag_cadena_heuristica_falla.json` | `python src/main.py pruebas/casos/dag_cadena_heuristica_falla.json` | Paralelo sin cruce: heur {1, 2} 120; exacto {2, 3} 60 (control ✓) |
+| `dag_cadena_igual_parte1.json` | `python src/main.py pruebas/casos/dag_cadena_igual_parte1.json` | Paralelo sin cruce: heur {1, 3} 15; exacto {1, 3} 15 (control ✓) |
+| `dag_ramas.json` | `python src/main.py pruebas/casos/dag_ramas.json` | Paralelo sin cruce: heur {A, B} 8; exacto {B, D} 7 |
+| `ejemplo_almuerzo.json` | `python src/main.py pruebas/casos/ejemplo_almuerzo.json` | Aceleración: acelera {2, 3}, 28→6 |
+| `ejemplo_tres_etapas.json` | `python src/main.py pruebas/casos/ejemplo_tres_etapas.json` | Aceleración: acelera {1, 3}, 22→15 |
+| `monitor_g3_variante_1.json` | `python src/main.py pruebas/casos/monitor_g3_variante_1.json` | Ponderada: costo 14, mínimo 13 |
+| `monitor_g3_variante_2.json` | `python src/main.py pruebas/casos/monitor_g3_variante_2.json` | Presupuesto conjunto: a*=7, aᵥ=10, pérdida 4 |
+| `monitor_g3_variante_3.json` | `python src/main.py pruebas/casos/monitor_g3_variante_3.json` | Paralelo sin cruce: heur {E02, E03, E06, E07} 57; exacto {E01, E02, E07, E10} 48 |
+| `monitor_g3_variante_4.json` | `python src/main.py pruebas/casos/monitor_g3_variante_4.json` | Paralelo con cruces: heur {E01, E02, E07, E08, E09, E10} 52; exacto {E01, E05, E07, E09, E10} 49 |
+| `ponderada_ejemplo.json` | `python src/main.py pruebas/casos/ponderada_ejemplo.json` | Ponderada: costo 5, mínimo 5 |
+| `ponderada_voraz_falla.json` | `python src/main.py pruebas/casos/ponderada_voraz_falla.json` | Ponderada: costo 45, mínimo 44 |
+| `voraz_por_razon_falla.json` | `python src/main.py pruebas/casos/voraz_por_razon_falla.json` | Aceleración: acelera {2, 3}, 280→60 |
+
+**`casos_demo/`** (formatos de entrada y archivos que deben rechazarse; un lote da una línea por caso):
+
+| Caso | Comando | Resultado esperado |
+| --- | --- | --- |
+| `lote_con_un_error.json` | `python src/main.py casos_demo/lote_con_un_error.json` | lote_aceleracion → Aceleración: acelera {1, 2}, 18→13<br>lote_auditoria → Auditoría: voraz 2, mínimo 2<br>inválido: en la etapa 1 no se cumple d <= t (5 > 3)<br>lote_combinado → Presupuesto conjunto: a*=4, aᵥ=4, pérdida 0<br>lote_dag → Paralelo sin cruce: heur {A, C} 6; exacto {A, C} 6 |
+| `lote_mixto_demo.json` | `python src/main.py casos_demo/lote_mixto_demo.json` | mixto_aceleracion → Aceleración: acelera {2, 4}, 28→20<br>mixto_auditoria → Auditoría: voraz 2, mínimo 2<br>mixto_ponderada → Ponderada: costo 8, mínimo 8<br>mixto_combinado → Presupuesto conjunto: a*=7, aᵥ=7, pérdida 0<br>mixto_dag → Paralelo sin cruce: heur {A, B} 10; exacto {A, B} 10 |
+| `mal_categoria_inexistente.json` | `python src/main.py casos_demo/mal_categoria_inexistente.json` | inválido: I2 cubre 'Z', que no está en 'categorias' |
+| `mal_ciclo.json` | `python src/main.py casos_demo/mal_ciclo.json` | inválido: el grafo tiene un ciclo: no se pueden ordenar las etapas A, B, C |
+| `mal_d_mayor_t.json` | `python src/main.py casos_demo/mal_d_mayor_t.json` | inválido: en la etapa 2 no se cumple d <= t (4 > 3) |
+| `mal_falta_campo.json` | `python src/main.py casos_demo/mal_falta_campo.json` | inválido: a la etapa 2 le falta 'c' |
+| `mal_flujo_no_cadena_conjunto.json` | `python src/main.py casos_demo/mal_flujo_no_cadena_conjunto.json` | inválido: (formato del monitor) el flujo no es la cadena de las etapas en orden; para etapas en paralelo use la variante 'paralelo_sin_cruce' o 'paralelo_con_cruces' |
+| `mal_json_roto.json` | `python src/main.py casos_demo/mal_json_roto.json` | inválido: el archivo no es JSON válido (Expecting ',' delimiter: line 6 column 5 (char 84)) |
+| `mal_variante.json` | `python src/main.py casos_demo/mal_variante.json` | inválido: (formato del monitor) variante desconocida 'paralelo_rapido'; se conocen 'auditoria_ponderada', 'presupuesto_conjunto', 'paralelo_sin_cruce', 'paralelo_con_cruces' |
+| `monitor_completo_demo.json` | `python src/main.py casos_demo/monitor_completo_demo.json` | monitor_completo_demo_aceleracion → Aceleración: acelera {1, 3, 5}, 65→51<br>monitor_completo_demo_auditoria → Auditoría: voraz 2, mínimo 2<br>monitor_completo_demo_ponderada → Ponderada: costo 13, mínimo 13<br>monitor_completo_demo_conjunto → Presupuesto conjunto: a*=13, aᵥ=13, pérdida 0<br>monitor_completo_demo_dag → Paralelo con cruces: heur {E01, E02, E06} 52; exacto {E01, E03, E05} 51 (control ✓) |
+| `monitor_variantes_demo.json` | `python src/main.py casos_demo/monitor_variantes_demo.json` | demo_auditoria_ponderada → Ponderada: costo 6, mínimo 6<br>demo_presupuesto_conjunto → Presupuesto conjunto: a*=7, aᵥ=7, pérdida 0<br>demo_paralelo_sin_cruce → Paralelo sin cruce: heur {E02, E04} 15; exacto {E01, E03, E05} 13<br>demo_paralelo_con_cruces → Paralelo con cruces: heur {E02, E04, E05} 16; exacto {E01, E02, E04} 16 |
+
+Los `mal_*.json` deben salir como `inválido` con ese mensaje, sin detener los demás casos; en `lote_con_un_error.json` el tercer caso es el inválido y los otros cuatro se resuelven.
+
+Otros comandos:
+
+| Qué | Comando | Qué debe pasar |
+| --- | --- | --- |
+| Todos los casos propios | `python src/main.py pruebas/casos` | una línea por caso, los logs en `resultados/logs/` y una fila por caso en `resultados/historial.csv` |
+| Los casos de demostración | `python src/main.py casos_demo` | los válidos se resuelven y los `mal_*` salen como `inválido` |
+| Entrega en `.zip` | `python src/main.py pruebas/casos --entrega` | además, `resultados/entrega_<fecha>/` y `resultados/entrega_<fecha>.zip` con los `.log`, los `.json`, el resumen y `historial.csv` |
+| Página web | `python src/servidor.py` (o `python src/servidor.py 8765` para otro puerto) | abre en <http://127.0.0.1:8000> (o el puerto elegido) |
+| Pruebas | `python -m unittest discover -s pruebas` | `OK (skipped=10)` |
+| Todo de una vez | `python src/verificar.py` | `VEREDICTO: TODO BIEN ✓` en menos de un minuto |
+
+## Comprobar todo con un comando
+
+```bash
+python src/verificar.py
+```
+
+Corre, en este orden: (1) todas las pruebas; (2) `src/main.py` sobre `pruebas/casos/` y sobre `casos_demo/`, y revisa caso por caso el historial y el `.json` de cada log (los casos buenos deben dar `CORRECTO` y «contado = fórmula»; los `mal_*` deben rechazarse); (3) levanta el servidor en un puerto libre y llama `/api/casos` y `/api/resolver` para cada caso (los ejemplos y los de `casos_demo/` subidos como en la página), revisando que la respuesta traiga las claves mínimas (`tipo`, `entrada`, `resultado`, `conteo`, `verificacion`, `veredicto`, `log_nombre`, `medicion`), y prueba además `/api/log`, `/api/historial`, `/api/entrega` y la descarga del `.zip`. Imprime una línea ✓/✗ por comprobación y al final `VEREDICTO: TODO BIEN ✓` (código de salida 0) o `VEREDICTO: HAY PROBLEMAS ✗` (código 1). No escribe nada en el repositorio: usa carpetas temporales.
+
+## Después de cambiar el código
+
+Si en la sustentación se cambia un algoritmo o un resolver:
+
+1. Correr `python src/verificar.py`.
+2. Si dice `TODO BIEN ✓`, listo: la terminal, los logs y la página siguen de acuerdo.
+3. Si hay un ✗, mirar en qué parte está:
+   - **Parte 1 (pruebas):** correr `python -m unittest discover -s pruebas` y leer el bloque `FAIL` o `ERROR`: dice qué prueba falló, el archivo y la línea. Un `FAIL` con números distintos quiere decir que el algoritmo ahora da otro resultado que el esperado.
+   - **Parte 2 (main.py):** correr `python src/main.py <archivo>` sobre el caso con ✗. Si el algoritmo lanzó una excepción, la terminal dice `<caso>: ERROR, Tipo: mensaje`, los demás casos siguen y el programa termina con código 2; el traceback completo queda en el `.log` del caso (sección `[3] TRAZA`) y en el historial la fila dice `ERROR: …`.
+   - **Parte 3 (servidor):** abrir la página en el caso con ✗. Si el resolver lanzó una excepción, el servidor responde 500 y la página muestra una alerta con el mensaje y las últimas líneas de la traza; la última dice archivo, línea y error. El servidor sigue funcionando para los demás casos.
+
+La página está hecha para no romperse con los cambios: el log y la página se arman con la misma respuesta del resolver (`servidor.respuesta_de`); si a la respuesta le falta un campo o lo trae con otra forma, la sección que lo usa muestra «No se pudo dibujar esta parte; se muestran los datos crudos» con el JSON de esa parte y el resto se dibuja igual; un campo nuevo aparece al final en «Otros datos» (clave → valor) y en el log, en `[2] RESULTADO`, como «Otros datos del resultado».
+
 ## Formato de entrada
 
 Un archivo `.json` por caso:
@@ -229,7 +317,7 @@ Por cada caso se crea `resultados/<id>.json`, y además `resultados/resumen.json
 python -m unittest discover -s pruebas
 ```
 
-Hoy son 145 pruebas. Se saltan 10 cuando faltan archivos que no están en el repositorio: 8 necesitan el caso base del monitor (`casos/entrada_G3_mochila_20_nodos.json`; 7 de `test_lote.py` y 1 de `test_monitor.py`, que ya se saltaba) y 2 los controles de la guía de las variantes 3 y 4. Además de las que siguen están `pruebas/test_controles_guia.py` (controles, desempate y ruta lexicográfica contra fuerza bruta), `pruebas/test_bitacora.py` (formato de los logs, historial, resumen y `--entrega`), `pruebas/test_monitor.py`, `pruebas/test_lote.py` y `pruebas/test_servidor.py`. Las primeras 80: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
+Hoy son 155 pruebas. Se saltan 10 cuando faltan archivos que no están en el repositorio: 8 necesitan el caso base del monitor (`casos/entrada_G3_mochila_20_nodos.json`; 7 de `test_lote.py` y 1 de `test_monitor.py`, que ya se saltaba) y 2 los controles de la guía de las variantes 3 y 4. Además de las que siguen están `pruebas/test_controles_guia.py` (controles, desempate y ruta lexicográfica contra fuerza bruta), `pruebas/test_bitacora.py` (formato de los logs, historial, resumen y `--entrega`), `pruebas/test_monitor.py`, `pruebas/test_lote.py`, `pruebas/test_servidor.py` y `pruebas/test_robustez.py` (un resolver que lanza una excepción, un campo nuevo y uno que falta: el servidor responde, el log queda escrito y `main.py` sigue con los demás casos; y las rutas del log, el historial y la entrega). Las primeras 80: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
 
 - Los ejemplos con respuesta conocida.
 - Los casos borde: presupuesto 0, sin etapas, costo mayor que el presupuesto y costo 0.
@@ -256,6 +344,9 @@ La lista de casos propios y qué prueba cada uno está en el [manual técnico](d
 │   ├── detalle_dag.py   bloques [1]-[8] del detalle de un caso dag
 │   ├── detalle_combinado.py bloques [1]-[7] del detalle de un caso combinado
 │   ├── main.py          corre los casos, mide el tiempo y guarda las salidas
+│   ├── bitacora.py      logs de entrega (.log y .json), historial.csv, resumen y --entrega
+│   ├── servidor.py      servidor de la página web (solo biblioteca estándar)
+│   ├── verificar.py     comprueba todo con un comando: pruebas, main.py y servidor
 │   ├── tabla.py         dibuja en la terminal la tabla DP y la reconstrucción
 │   ├── conteo.py        bloque «Conteo por línea» del detalle de cada caso
 │   ├── comprobar.py     comprueba por fuerza bruta y compara con la DP
@@ -445,13 +536,16 @@ La carpeta `web/` tiene una página para ver los resultados con tablas, cajitas 
 python src/servidor.py
 ```
 
-y abrir <http://127.0.0.1:8000> en el navegador. Hay una pestaña por variante: Acelerar, Auditar, Ponderada, Presupuesto conjunto y En paralelo.
+y abrir <http://127.0.0.1:8000> en el navegador (`python src/servidor.py 8765` usa otro puerto). Hay una pestaña por variante: Acelerar, Auditar, Ponderada, Presupuesto conjunto y En paralelo.
 
 - **Ver un ejemplo:** elegirlo en el desplegable «Ejemplos y casos subidos» de la franja de resultado (muestra los casos de `pruebas/casos/` de esa pestaña).
 - **Subir un caso:** con los botones de la cabecera «Subir archivo» o «Pegar JSON», o arrastrando el archivo sobre la página. Se acepta el formato propio, el del monitor (con o sin variante: un archivo completo del monitor da un caso por problema) y lotes de casos. El servidor valida cada caso con `src/lectura.py`; si tiene un error (por ejemplo $d > t$), se muestra una alerta roja con «Cómo arreglarlo». Los casos válidos se guardan en `casos_web/` y aparecen primero en el desplegable, con su fecha. Cada caso se abre en la pestaña que le corresponde.
 - **Paso a paso o Ver todo:** el paso a paso muestra cada parte del algoritmo con una frase que explica qué pasó, todo en una sola pantalla y sin scroll de página; «Ver todo» muestra el informe completo.
 - **Paneles:** «Pseudocódigo» (el del informe y de `docs/PSEUDOCODIGO.md`, con las veces que corrió cada línea y las líneas del paso actual resaltadas), «Claves» (lo esencial para la sustentación) y «Datos completos» (el JSON y las tablas enteras). Se cierran con Esc o con la ✕.
 - **Casos de demostración:** en la caja «Pegar JSON», los archivos de `casos_demo/` (lotes, monitor completo y archivos que deben fallar).
+- **Ingresar a mano:** botón de la cabecera. Abre un formulario con tablas editables para la pestaña elegida (agregar y quitar filas): B y etapas $(t, c, d)$ en Acelerar; categorías e interacciones con una casilla por categoría en Auditar (más el costo en Ponderada); B, etapas e interacciones con costo en Presupuesto conjunto; B, etapas y flechas origen → destino en En paralelo, con el botón «Cargar control de la guía» (aristas y $B$ del control; los $t, c, d$ se escriben a mano porque la guía no los da). Valida mientras se escribe, con el mensaje al lado del dato (vacío, negativo, $d > t$, categoría sin cubrir, flecha a una etapa que no existe) y no deja enviar mientras haya errores. «Enviar y abrir» guarda el caso en `casos_web/` y lo abre; «Ver JSON» muestra y copia el JSON en formato propio.
+- **Log:** panel con el `.log` del caso abierto, igual que en `resultados/logs/`, con las secciones [1]–[6] plegables y los botones «Copiar», «Descargar .log» y «Descargar .json». La franja de resultado muestra el tiempo medido, la memoria pico y «contado = fórmula ✓» de ese log.
+- **Historial:** panel con `resultados/historial.csv` como tabla (fecha, caso, tipo, resultado, tiempo, ✓), un filtro por tipo y casillas para elegir casos; «Descargar entrega (.zip)» arma lo mismo que `--entrega` con los casos elegidos.
 
 Más detalles, con un ejemplo de cada formato, en [`docs/GUIA_WEB.md`](docs/GUIA_WEB.md).
 

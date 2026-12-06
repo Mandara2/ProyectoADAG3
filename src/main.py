@@ -10,6 +10,11 @@ para enviar. Se aceptan archivos en formato propio, del monitor (con
 variante, o completo: un caso por problema) y lotes ([caso, ...] o
 {"casos": [...]}).
 
+El .json de cada log guarda completa la misma respuesta que recibe la página
+(servidor.respuesta_de). Si un caso lanza una excepción, su .log lleva el
+error y el traceback (veredicto ERROR), los demás casos siguen y al final el
+programa termina con código 2.
+
 Con un solo archivo se muestra el detalle completo del caso en cinco bloques:
 datos, programación dinámica (tabla y reconstrucción), conteo por línea del
 Algoritmo 4, comprobación por fuerza bruta y veredicto. Con una carpeta solo se muestra una línea por caso,
@@ -34,6 +39,7 @@ heurística paso a paso, exacto, comparación y veredicto.
 import json
 import sys
 import time
+import traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -550,6 +556,7 @@ def main():
     detalle = entrada.is_file() or any(a in ("--detalle", "--tabla") for a in sys.argv[1:])
     ahora = datetime.now().replace(microsecond=0)
     resumen, registros = [], []
+    errores = 0
     for ruta in casos:
         partes = expandir(ruta)
         for formato, variante, origen in partes:
@@ -561,8 +568,19 @@ def main():
                 resumen.append({"archivo": nombre.name, "estado": f"inválido: {error}"})
                 registros.append(bitacora.registrar_invalido(ruta, error, salida, ahora))
                 continue
-            resumen.append(correr_validado(nombre, tipo, datos, salida, detalle))
-            registros.append(bitacora.registrar(ruta, formato, tipo, datos, salida, variante))
+            try:
+                # La misma respuesta que recibe la página (servidor.respuesta_de): va al .json del log.
+                from servidor import respuesta_de       # import local: servidor importa main
+                respuesta = respuesta_de(tipo, datos)
+                resumen.append(correr_validado(nombre, tipo, datos, salida, detalle))
+                registros.append(bitacora.registrar(ruta, formato, tipo, datos, salida, variante, respuesta=respuesta))
+            except Exception as error:   # un caso que falla no detiene a los demás
+                traza = traceback.format_exc()
+                print(f"{nombre.name}: ERROR, {type(error).__name__}: {error}")
+                resumen.append({"archivo": nombre.name, "estado": f"error: {type(error).__name__}: {error}"})
+                registros.append(bitacora.registrar_error(ruta, formato, tipo, datos, error, traza, salida,
+                                                          variante, ahora))
+                errores += 1
     with open(salida / "resumen.json", "w", encoding="utf-8") as archivo:
         json.dump(resumen, archivo, ensure_ascii=False, indent=2)
 
@@ -579,6 +597,9 @@ def main():
         carpeta, zip_ruta = bitacora.empaquetar_entrega(registros, ruta_resumen, salida, ahora)
         print(f"Entrega: {carpeta}")
         print(f"Zip listo para enviar: {zip_ruta} ({zip_ruta.stat().st_size} bytes)")
+    if errores:
+        print(f"{errores} caso(s) terminaron con ERROR: el traceback está en su .log.")
+        return 2
     return 0
 
 

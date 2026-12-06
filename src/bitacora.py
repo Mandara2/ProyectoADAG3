@@ -88,6 +88,24 @@ TIPOS = {
 }
 VARIANTE_A_CLASE = {"paralelo_sin_cruce": "paralelo_sin_cruce", "paralelo_con_cruces": "paralelo_con_cruces"}
 
+# Campos de la respuesta de servidor.RESOLVEDORES (la misma que recibe la página)
+# que el .log ya escribe con su propio formato. Cualquier otro campo, por ejemplo
+# uno que alguien agregue a un resolver, sale en [2] RESULTADO como «Otros datos»
+# y queda completo en el .json (clave "respuesta"): no hay que tocar este archivo.
+CAMPOS_CONOCIDOS = {
+    "": {"tipo", "entrada", "resultado", "conteo", "verificacion", "veredicto", "tiempo_ms", "tiempo_total_ms"},
+    "aceleracion": {"costo_usado", "duracion_final", "duracion_original", "etapas_aceleradas", "presupuesto",
+                    "reduccion", "traza"},
+    "auditoria": {"cubre_todo", "elegidas", "factible", "faltantes", "indices", "pasos", "ponderado", "tamano"},
+    "combinado": {"H_d", "casillas_tabla", "d", "exacta", "perdida", "perdida_teorica_max", "tope", "traza_voraz",
+                  "ultima_fila", "voraz"},
+    "dag": {"aristas", "etapas", "exacto", "heuristica", "orden_topologico", "tiempo_exacto_ms"},
+}
+# Largo máximo con el que se escribe en el .log el valor de un campo de «Otros datos».
+MAX_TEXTO_OTRO = 300
+# Líneas del traceback que se guardan cuando un caso falla.
+MAX_LINEAS_TRAZA = 40
+
 
 # ---------------------------------------------------------------------------
 # Utilidades
@@ -751,13 +769,36 @@ def ruta_mostrada(ruta):
         return str(ruta)
 
 
-def registrar(archivo, formato, tipo, datos, salida, variante=None, ahora=None):
+def otros_datos(tipo, respuesta):
+    """[(clave, valor)] de la respuesta del resolver que el .log no conoce (ver CAMPOS_CONOCIDOS)."""
+    if not isinstance(respuesta, dict):
+        return []
+    otros = [(k, v) for k, v in respuesta.items()
+             if k not in CAMPOS_CONOCIDOS[""] and not str(k).startswith(("log", "medicion"))]
+    resultado = respuesta.get("resultado")
+    if isinstance(resultado, dict):
+        otros += [(f"resultado.{k}", v) for k, v in resultado.items() if k not in CAMPOS_CONOCIDOS.get(tipo, set())]
+    return otros
+
+
+def _texto_corto(valor):
+    try:
+        texto = json.dumps(a_json(valor), ensure_ascii=False)
+    except (TypeError, ValueError):
+        texto = repr(valor)
+    return texto if len(texto) <= MAX_TEXTO_OTRO else texto[:MAX_TEXTO_OTRO - 1] + "…"
+
+
+def registrar(archivo, formato, tipo, datos, salida, variante=None, ahora=None, respuesta=None):
     """Escribe el .log y el .json del caso y agrega su línea al historial.
 
     archivo: ruta (o nombre) del archivo de entrada, tal como se mostrará.
     formato: «propio», «monitor (variante)», «lote #k», ...
     tipo, datos: lo que devuelve lectura.leer_cualquiera.
-    Devuelve {"log", "json", "fila"}: rutas escritas y la fila del historial.
+    respuesta: el diccionario que devuelve servidor.RESOLVEDORES[tipo] (el mismo
+        que recibe la página). Va completo al .json y sus campos desconocidos
+        salen en [2] RESULTADO como «Otros datos».
+    Devuelve {"log", "json", "fila", "correcto", "registro"}.
     """
     ahora = ahora or datetime.now().replace(microsecond=0)
     sello = ahora.strftime("%Y%m%d-%H%M%S")
@@ -770,6 +811,10 @@ def registrar(archivo, formato, tipo, datos, salida, variante=None, ahora=None):
     semilla = semilla_de(id_caso)
 
     inf = construir_informe(tipo, datos, clase)
+    otros = otros_datos(tipo, respuesta)
+    if otros:
+        inf.resultado.append("Otros datos del resultado (campos de la respuesta que este log no conoce):")
+        inf.resultado += [f"  {k} = {_texto_corto(v)}" for k, v in otros]
 
     # Mediciones aparte: no tocan la corrida de la que salen el resultado y el conteo.
     tiempo_ms = medir_tiempo(inf.funcion_medida)
@@ -821,6 +866,8 @@ def registrar(archivo, formato, tipo, datos, salida, variante=None, ahora=None):
                        "que_se_mide": inf.que_se_mide, "otras": extras},
         "verificacion": [{"comprobacion": c, "ok": ok} for c, ok in inf.comprobaciones],
         "control": inf.control, "veredicto": "CORRECTO" if correcto else "REVISAR", "fallas": fallas,
+        "otros_datos": {k: v for k, v in otros},
+        "respuesta": respuesta,
     }
     ruta_json.write_text(json.dumps(a_json(registro), ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -829,7 +876,57 @@ def registrar(archivo, formato, tipo, datos, salida, variante=None, ahora=None):
             "coincide_formula": _si_no(inf.coincide_formula),
             "coincide_control": _si_no(inf.control["ok"]) if inf.control else "no aplica"}
     agregar_historial(salida / "historial.csv", fila)
-    return {"log": ruta_log, "json": ruta_json, "fila": fila, "correcto": correcto}
+    return {"log": ruta_log, "json": ruta_json, "fila": fila, "correcto": correcto, "registro": registro}
+
+
+def registrar_error(archivo, formato, tipo, datos, error, traza, salida, variante=None, ahora=None):
+    """Un caso válido cuyo resolver lanzó una excepción: .log y .json con el traceback.
+
+    traza: el texto de traceback.format_exc(). Se guardan las últimas
+    MAX_LINEAS_TRAZA líneas. El veredicto es ERROR y la línea del historial lo dice.
+    """
+    ahora = ahora or datetime.now().replace(microsecond=0)
+    salida = Path(salida)
+    carpeta = salida / "logs"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    try:
+        clase = clase_de(tipo, datos, variante)
+    except Exception:                          # los datos mismos pueden ser el problema
+        clase = {"auditoria": "auditoria", "combinado": "conjunto", "dag": "paralelo_sin_cruce"}.get(tipo, "aceleracion")
+    try:
+        id_caso = _id_de(tipo, datos)
+    except Exception:
+        id_caso = Path(str(archivo)).stem
+    archivo = ruta_mostrada(archivo)
+    mensaje = f"{type(error).__name__}: {error}"
+    lineas_traza = [l for l in str(traza).rstrip().splitlines()][-MAX_LINEAS_TRAZA:]
+    secciones = [
+        (1, "ENTRADA", [f"Datos leídos: {_texto_corto(datos)}"]),
+        (2, "RESULTADO", [f"No se obtuvo: el resolver lanzó {mensaje}"]),
+        (3, "TRAZA", ["Traceback (últimas líneas):"] + ["  " + l for l in lineas_traza]),
+        (4, "EFICIENCIA", ["No se midió: el caso no terminó."]),
+        (5, "VERIFICACIÓN", ["No aplica: no hay resultado que comprobar."]),
+        (6, "VEREDICTO", [f"ERROR: {mensaje}"]),
+    ]
+    texto = _encabezado(ahora, id_caso, clase, archivo, formato, semilla_de(id_caso))
+    for numero, titulo, cuerpo in secciones:
+        texto += [f"[{numero}] {titulo}", "-" * ANCHO]
+        for linea in cuerpo:
+            texto += _envolver(linea)
+        texto.append("")
+    texto[-1] = "=" * ANCHO
+    ruta_log = _destino(carpeta, ahora.strftime("%Y%m%d-%H%M%S"), id_caso, ".log")
+    ruta_log.write_text("\n".join(texto) + "\n", encoding="utf-8")
+    ruta_json = ruta_log.with_suffix(".json")
+    registro = {"fecha": ahora.isoformat(), "archivo": str(archivo), "formato": formato, "id": id_caso,
+                "tipo": TIPOS[clase], "clase": clase, "version": version_git(), "python": platform.python_version(),
+                "veredicto": "ERROR", "error": mensaje, "traza": lineas_traza}
+    ruta_json.write_text(json.dumps(a_json(registro), ensure_ascii=False, indent=2), encoding="utf-8")
+    fila = {"fecha": ahora.isoformat(sep=" "), "archivo": str(archivo), "id": id_caso, "tipo": TIPOS[clase],
+            "resultado": f"ERROR: {mensaje}", "tiempo_ms": "", "memoria_kb": "", "coincide_formula": "sin comprobar",
+            "coincide_control": "no aplica"}
+    agregar_historial(salida / "historial.csv", fila)
+    return {"log": ruta_log, "json": ruta_json, "fila": fila, "correcto": False, "registro": registro}
 
 
 def _si_no(valor):
