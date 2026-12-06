@@ -303,7 +303,31 @@ Ruta-Más-Larga(L, suc, t, n)
 
 La duración del flujo es mejor = máx fin[v]. La ruta crítica se lee siguiendo prev desde u*
 hasta llegar a una etapa sin prev (O(n), aparte). Las comparaciones son estrictas: en un empate
-se queda la primera etapa en el orden.
+se queda la primera etapa en el orden. Esa ruta sirve para el conteo, pero no es la que se reporta:
+si hay varias rutas de duración máxima, la guía pide la **lexicográficamente menor**, y «la primera
+en el orden» no siempre lo es. Por eso la ruta crítica la arma Ruta-Crítica, una pasada aparte que
+no cambia esta función ni su conteo por línea.
+
+```
+Ruta-Crítica(L, suc, t, id, n)
+ 1  crear cola[1..n] en 0, sig[1..n] en ninguna, tiene_pred[1..n] en falso
+ 2  para k <- n hasta 1 descendiendo
+ 3      v <- L[k];  mejor <- ninguna
+ 4      para cada u en suc[v]
+ 5          tiene_pred[u] <- verdadero
+ 6          si mejor = ninguna o cola[u] > cola[mejor] o (cola[u] = cola[mejor] y id[u] < id[mejor])
+ 7              mejor <- u
+ 8      sig[v] <- mejor;  cola[v] <- t[v] + (cola[mejor] si mejor ≠ ninguna, si no 0)
+ 9  s <- la etapa sin predecesoras de mayor cola (empate: menor id)
+10  devolver s, sig[s], sig[sig[s]], ... hasta ninguna
+```
+
+cola[v] es la ruta más larga que empieza en v. Cuando varias sucesoras empatan se elige la de menor
+id: dos sucesoras distintas tienen ids distintos, así que la comparación lexicográfica de sus colas
+se decide en el primer elemento, y por inducción la cola elegida es la lexicográficamente menor.
+Cada arista se mira una vez y cada etapa un número fijo de veces: Θ(n + m). La duración no cambia
+(máx cola = máx fin, porque t ≥ 0) y la ruta siempre va de una etapa sin predecesoras a una sin
+sucesoras.
 
 ### Veces por línea
 
@@ -351,15 +375,17 @@ etapa de menor índice con una suma. Solo se usa con n ≤ 18.
 DAG-Heurística(t, c, d, B, suc, n)
  1  L <- Orden-Topológico(n, suc);  t' <- t;  resto <- B;  S <- {}
  2  repetir
- 3      (D, u*, prev) <- Ruta-Más-Larga(L, suc, t', n);  R <- ruta crítica desde u*
+ 3      D <- Ruta-Más-Larga(L, suc, t', n).mejor;  R <- Ruta-Crítica(L, suc, t', id, n)
  4      C <- { i ∈ R : i ∉ S, d[i] > 0, c[i] ≤ resto }
  5      si C está vacío  devolver (S, D)
- 6      i <- la etapa de C con mayor d[i] / c[i]   (empate: la primera en R)
+ 6      i <- la etapa de C con mayor d[i] / c[i]   (empate: mayor d[i]; luego menor índice)
  7      S <- S ∪ {i};  resto <- resto − c[i];  t'[i] <- t[i] − d[i]
 ```
 
 - d[i] / c[i] se compara con productos cruzados (d[i]·c[j] > d[j]·c[i]); c[i] = 0 cuenta como
-  razón infinita y, entre dos de costo 0, gana la de mayor d.
+  razón infinita (dos razones infinitas empatan). Desempate de la guía: si las razones empatan,
+  gana la de mayor d[i]; si también empatan, la de menor índice de etapa.
+- R es la ruta crítica lexicográficamente menor (Ruta-Crítica, sección 10).
 - d[i] > 0: acelerar una etapa que no reduce nada no cambia la duración.
 - Costo: cada vuelta cuesta Θ(n + m) (ruta, ruta crítica y candidatas) y acelera una etapa
   distinta, así que hay a lo sumo n + 1 vueltas: O(n · (n + m)).

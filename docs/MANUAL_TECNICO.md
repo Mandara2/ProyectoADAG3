@@ -651,7 +651,7 @@ El flujo es un grafo acíclico dirigido con `n` etapas y `m` aristas de preceden
 
 - **Duración:** orden topológico (Kahn) y programación dinámica sobre ese orden: `fin[v] = t[v] + máx fin[u]` sobre las predecesoras `u`. Conteo línea por línea: `8n + 5m + 7` para el orden y `5n + 2m + 3 + w + y` para la ruta (`w` = veces que mejora un inicio, `y` = veces que mejora la duración); en total entre `13n + 7m + 10` y `14n + 8m + 10`, es decir `Θ(n + m)`.
 - **Exacto:** revisa los `2^n` subconjuntos que caben en `B` y se queda con el de menor duración (empate: menor costo). `O(2^n·(n + m))`, solo con `n <= 18`.
-- **Heurística:** en cada paso recalcula la ruta crítica y acelera, entre sus etapas no aceleradas con `d > 0` que caben en el presupuesto restante, la de mayor `d/c` (empate: la primera en la ruta). `O(n·(n + m))`. Nunca pasa del presupuesto, pero no siempre es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
+- **Heurística:** en cada paso recalcula la ruta crítica y acelera, entre sus etapas no aceleradas con `d > 0` que caben en el presupuesto restante, la de mayor `d/c` (empate: mayor `d`; luego menor índice). Si hay varias rutas críticas, toma la lexicográficamente menor. `O(n·(n + m))`. Nunca pasa del presupuesto, pero no siempre es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
 
 ### 15.1 Formato
 

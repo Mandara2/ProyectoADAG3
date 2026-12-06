@@ -21,6 +21,9 @@ from lectura import leer_cualquiera  # noqa: E402
 
 CASOS = RAIZ / "pruebas" / "casos"
 MONITOR_COMPLETO = RAIZ / "casos" / "entrada_G3_mochila_20_nodos.json"
+# El caso base del monitor no se versiona (.gitignore): sin él, estas pruebas se saltan.
+sin_monitor = unittest.skipUnless(MONITOR_COMPLETO.is_file(),
+                                  f"falta {MONITOR_COMPLETO.name} en casos/ (no se versiona; ver casos/LEEME.md)")
 
 
 def cargar(ruta):
@@ -34,9 +37,12 @@ class ConCarpetaTemporal(unittest.TestCase):
         self.subidos = self.temporal / "casos_web"
         self._original = servidor.CARPETA_SUBIDOS
         servidor.CARPETA_SUBIDOS = self.subidos
+        self._resultados = servidor.CARPETA_RESULTADOS
+        servidor.CARPETA_RESULTADOS = self.temporal / "resultados_web"
 
     def tearDown(self):
         servidor.CARPETA_SUBIDOS = self._original
+        servidor.CARPETA_RESULTADOS = self._resultados
         shutil.rmtree(self.temporal, ignore_errors=True)
 
     def guardados_en_disco(self):
@@ -92,6 +98,7 @@ class MonitorConVariante(ConCarpetaTemporal):
                 self.assertEqual(leer_cualquiera(guardado), leer_cualquiera(archivo))
 
 
+@sin_monitor
 class MonitorCompleto(ConCarpetaTemporal):
     """c) Un archivo del monitor sin variante: sale un caso por problema."""
 
@@ -168,6 +175,7 @@ class Lotes(ConCarpetaTemporal):
                 cargar(CASOS / "monitor_g3_variante_1.json"),
                 cargar(MONITOR_COMPLETO)]
 
+    @sin_monitor
     def test_lista(self):
         codigo, r = servidor.api_guardar({"nombre": "lote.json", "contenido": self.lote()})
         self.assertEqual(codigo, 201)
@@ -179,6 +187,7 @@ class Lotes(ConCarpetaTemporal):
         self.assertEqual(len(self.guardados_en_disco()), 7)
         self.assertRegex(r["guardados"][0]["archivo"], r"^\d{8}-\d{6}_lote_1_aceleracion\.json$")
 
+    @sin_monitor
     def test_objeto_con_casos(self):
         codigo, r = servidor.api_guardar({"nombre": "lote.json", "contenido": {"casos": self.lote()[:2]}})
         self.assertEqual(codigo, 201)

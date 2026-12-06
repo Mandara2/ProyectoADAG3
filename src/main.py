@@ -1,6 +1,14 @@
 """Corre uno o varios casos y guarda resultado, tiempo y traza.
 
-Uso: python src/main.py <archivo.json | carpeta> [carpeta_de_salida] [--detalle]
+Uso: python src/main.py <archivo.json | carpeta> [carpeta_de_salida] [--detalle] [--entrega]
+
+Cada caso deja además un log con formato de entrega en <salida>/logs/
+(AAAAMMDD-HHMMSS_<id>.log y .json, ver bitacora.py) y una línea en
+<salida>/historial.csv; con varios casos, un <fecha>_resumen.log. Con
+--entrega se arma <salida>/entrega_<fecha>/ con todo eso y un .zip listo
+para enviar. Se aceptan archivos en formato propio, del monitor (con
+variante, o completo: un caso por problema) y lotes ([caso, ...] o
+{"casos": [...]}).
 
 Con un solo archivo se muestra el detalle completo del caso en cinco bloques:
 datos, programación dinámica (tabla y reconstrucción), conteo por línea del
@@ -26,8 +34,10 @@ heurística paso a paso, exacto, comparación y veredicto.
 import json
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
+import bitacora
 import detalle_auditoria as da
 import detalle_combinado as dc
 import detalle_dag as dd
@@ -425,6 +435,11 @@ def correr_caso(ruta, salida, detalle=False):
     except CasoInvalido as error:
         print(f"{ruta.name}: INVÁLIDO, {error}")
         return {"archivo": ruta.name, "estado": f"inválido: {error}"}
+    return correr_validado(ruta, tipo, datos, salida, detalle)
+
+
+def correr_validado(ruta, tipo, datos, salida, detalle=False):
+    """Procesa un caso ya leído y validado (tipo, datos de leer_cualquiera)."""
     if tipo == "auditoria":
         return correr_auditoria(ruta, *datos, salida, detalle)
     if tipo == "dag":
@@ -462,26 +477,108 @@ def correr_caso(ruta, salida, detalle=False):
     return fila
 
 
+# ---------------------------------------------------------------------------
+# Formatos de archivo: propio, monitor con variante, monitor completo y lote
+# ---------------------------------------------------------------------------
+
+def expandir(ruta):
+    """Los casos que salen de un archivo: [(formato, variante, origen)].
+
+    origen es la ruta (el caso se lee con leer_cualquiera) o un dict ya en
+    formato propio (salido de un lote o de un monitor completo). Un monitor
+    completo (sin parametros.variante) da un caso por problema, igual que la
+    página web; el primero es el de aceleración (la primera entrega).
+    """
+    from servidor import _casos_monitor_completo   # import local: servidor importa main
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            contenido = json.load(archivo)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return [("propio", None, ruta)]            # correr_caso informa el error
+    formato, variante = bitacora.describir_formato(contenido)
+    if formato == "lote":
+        elementos = contenido if isinstance(contenido, list) else contenido["casos"]
+        salida = []
+        for k, elemento in enumerate(elementos, start=1):
+            f_k, v_k = bitacora.describir_formato(elemento)
+            if f_k == "lote":
+                salida.append((f"lote #{k}", None, CasoInvalido("un lote no puede traer otro lote adentro")))
+            elif f_k.startswith("monitor completo"):
+                salida += _expandir_monitor_completo(elemento, f"lote #{k} · ", _casos_monitor_completo)
+            else:
+                salida.append((f"lote #{k} · {f_k}", v_k, elemento))
+        return salida
+    if formato.startswith("monitor completo"):
+        return _expandir_monitor_completo(contenido, "", _casos_monitor_completo)
+    return [(formato, variante, ruta)]
+
+
+def _expandir_monitor_completo(contenido, prefijo, casos_monitor_completo):
+    from servidor import PROBLEMAS_MONITOR
+    casos, _ = casos_monitor_completo(contenido)
+    return [(f"{prefijo}monitor completo → {problema}", PROBLEMAS_MONITOR[problema][1], caso)
+            for problema, caso in casos]
+
+
+def _leer_origen(origen):
+    """(tipo, datos) de una ruta o de un dict en formato propio. Lanza CasoInvalido."""
+    if isinstance(origen, CasoInvalido):
+        raise origen
+    if isinstance(origen, Path):
+        return leer_cualquiera(origen)
+    from servidor import _validar                  # valida con lectura.py sobre un temporal
+    return _validar(origen)
+
+
 def main():
-    opciones = {"--detalle", "--tabla"}
+    opciones = {"--detalle", "--tabla", "--entrega"}
     argumentos = [a for a in sys.argv[1:] if a not in opciones]
     if not argumentos:
-        print("Uso: python src/main.py <archivo.json | carpeta> [carpeta_de_salida] [--detalle]")
+        print("Uso: python src/main.py <archivo.json | carpeta> [carpeta_de_salida] [--detalle] [--entrega]")
         return 1
 
     entrada = Path(argumentos[0])
     salida = Path(argumentos[1]) if len(argumentos) > 1 else Path("resultados")
     salida.mkdir(parents=True, exist_ok=True)
+    entrega = "--entrega" in sys.argv[1:]
 
     casos = listar_casos(entrada, incluir_auditoria=True)
     if not casos:
         print(f"No se encontraron casos .json en {entrada}")
         return 1
 
-    detalle = entrada.is_file() or any(a in opciones for a in sys.argv[1:])
-    resumen = [correr_caso(ruta, salida, detalle) for ruta in casos]
+    detalle = entrada.is_file() or any(a in ("--detalle", "--tabla") for a in sys.argv[1:])
+    ahora = datetime.now().replace(microsecond=0)
+    resumen, registros = [], []
+    for ruta in casos:
+        partes = expandir(ruta)
+        for formato, variante, origen in partes:
+            nombre = ruta if len(partes) == 1 else Path(f"{ruta}#{formato.split(' ·')[0]}")
+            try:
+                tipo, datos = _leer_origen(origen)
+            except CasoInvalido as error:
+                print(f"{nombre.name}: INVÁLIDO, {error}")
+                resumen.append({"archivo": nombre.name, "estado": f"inválido: {error}"})
+                registros.append(bitacora.registrar_invalido(ruta, error, salida, ahora))
+                continue
+            resumen.append(correr_validado(nombre, tipo, datos, salida, detalle))
+            registros.append(bitacora.registrar(ruta, formato, tipo, datos, salida, variante))
     with open(salida / "resumen.json", "w", encoding="utf-8") as archivo:
         json.dump(resumen, archivo, ensure_ascii=False, indent=2)
+
+    print()
+    for r in registros:
+        if r["log"]:
+            print(f"Log: {r['log']}")
+    ruta_resumen = None
+    if len(registros) > 1 or entrega:
+        ruta_resumen = bitacora.escribir_resumen(registros, salida, ahora)
+        print(f"Resumen: {ruta_resumen}")
+    print(f"Historial: {salida / 'historial.csv'}")
+    if entrega:
+        carpeta, zip_ruta = bitacora.empaquetar_entrega(registros, ruta_resumen, salida, ahora)
+        print(f"Entrega: {carpeta}")
+        print(f"Zip listo para enviar: {zip_ruta} ({zip_ruta.stat().st_size} bytes)")
     return 0
 
 

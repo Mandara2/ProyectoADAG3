@@ -178,9 +178,10 @@ class ServidorAceptaElFormato(unittest.TestCase):
 
     def test_api_guardar_y_resolver(self):
         import servidor
-        original = servidor.CARPETA_SUBIDOS
+        original, resultados = servidor.CARPETA_SUBIDOS, servidor.CARPETA_RESULTADOS
         with tempfile.TemporaryDirectory() as carpeta:
-            servidor.CARPETA_SUBIDOS = Path(carpeta)
+            servidor.CARPETA_SUBIDOS = Path(carpeta) / "subidos"
+            servidor.CARPETA_RESULTADOS = Path(carpeta) / "resultados"
             try:
                 codigo, entrada = servidor.api_guardar({"nombre": "variante_2.json", "contenido": crudo(2)})
                 self.assertEqual(codigo, 201)
@@ -189,7 +190,7 @@ class ServidorAceptaElFormato(unittest.TestCase):
                 self.assertEqual(codigo, 200)
                 self.assertEqual(r["resultado"]["perdida"], 4)
             finally:
-                servidor.CARPETA_SUBIDOS = original
+                servidor.CARPETA_SUBIDOS, servidor.CARPETA_RESULTADOS = original, resultados
 
 
 if __name__ == "__main__":

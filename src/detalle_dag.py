@@ -49,13 +49,14 @@ def escribir_orden(caso, escribir):
 
 def escribir_ruta_inicial(caso, orden, suc, escribir):
     etapas = caso["etapas"]
-    dur, ultima, prev, fin = ruta_mas_larga(orden, suc, [e["t"] for e in etapas])
+    t = [e["t"] for e in etapas]
+    dur, _, prev, fin = ruta_mas_larga(orden, suc, t)
     escribir("Programación dinámica en ese orden: fin[v] = inicio más temprano de v + t_v.")
     for v in orden:
         antes = etapas[prev[v]]["id"] if prev[v] != -1 else "-"
         escribir(f"  {etapas[v]['id']}: termina en {fin[v]} (viene de {antes})")
-    ruta = [etapas[v]["id"] for v in ruta_critica(prev, ultima)]
-    escribir(f"Ruta crítica inicial: {_lista(ruta)}, duración {dur}")
+    ruta = [etapas[v]["id"] for v in ruta_critica(orden, suc, t, [e["id"] for e in etapas])]
+    escribir(f"Ruta crítica inicial (la lexicográficamente menor): {_lista(ruta)}, duración {dur}")
     return dur
 
 
@@ -86,7 +87,8 @@ def escribir_conteo(caso, escribir):
 
 def escribir_heuristica(resultado, caso, escribir):
     escribir("En cada paso: ruta crítica actual; entre sus etapas no aceleradas que caben en el")
-    escribir("presupuesto restante (y con d > 0), se acelera la de mayor d/c.")
+    escribir("presupuesto restante (y con d > 0), se acelera la de mayor d/c; empate: mayor d,")
+    escribir("luego menor índice. Con varias rutas críticas se toma la lexicográficamente menor.")
     for p in resultado["pasos"]:
         escribir(f"  paso {p['paso']}: ruta {_lista(p['ruta_critica'])}, duración {p['duracion']}")
         if p["elegida"] is None:

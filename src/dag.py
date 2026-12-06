@@ -8,6 +8,7 @@ Cada función sigue docs/PSEUDOCODIGO.md:
   orden_topologico   sección 9  (Kahn),           T = 8n + 5m + 7
   ruta_mas_larga     sección 10 (DP en el orden),  T = 5n + 2m + 3 + w + y
   dag_exacto         sección 11, O(2^n·(n+m)), solo con n <= 18
+  ruta_critica       sección 10, la lexicográficamente menor, Θ(n + m)
   dag_heuristica     sección 11, O(n·(n+m))
 
 Las funciones contar_orden y contar_ruta son las mismas con un contador por
@@ -143,9 +144,12 @@ def ruta_mas_larga(orden, suc, t):
     """ini[v] = momento más temprano en que v puede empezar.
 
     Devuelve (duracion, ultima, prev, fin): duracion = máximo fin[v], ultima =
-    la etapa donde termina la ruta crítica (en un empate, la primera en el
-    orden), prev[v] = predecesora de v en una ruta más larga hasta v (-1 si
-    ninguna) y fin[v] = ini[v] + t[v].
+    la primera etapa en el orden con fin = duracion, prev[v] = predecesora de
+    v en una ruta más larga hasta v (-1 si ninguna) y fin[v] = ini[v] + t[v].
+    La ruta crítica que se reporta NO sale de prev (las comparaciones
+    estrictas dejan «la primera en el orden», que no siempre es la
+    lexicográficamente menor): la arma ruta_critica en una pasada aparte, así
+    que esta función y su conteo por línea no cambian.
     """
     n = len(orden)
     ini = [0] * n; prev = [-1] * n; fin = [0] * n; mejor = 0; ultima = -1   # línea 1
@@ -202,14 +206,46 @@ def contar_ruta(orden, suc, t):
     return (mejor, ultima, prev, fin), v_, v_[9], v_[6]
 
 
-def ruta_critica(prev, ultima):
-    """La ruta crítica como lista de índices, de la primera etapa a la última. O(n)."""
+def ruta_critica(orden, suc, t, ids):
+    """La ruta crítica lexicográficamente menor, como lista de índices. Θ(n + m).
+
+    Una ruta va de una etapa sin predecesoras a una sin sucesoras. Entre las
+    de duración máxima (la que da ruta_mas_larga) devuelve la de menor
+    secuencia de ids, comparada elemento por elemento (guía de la segunda
+    entrega). Es una pasada aparte que no toca ruta_mas_larga ni su conteo.
+
+    Se recorre el orden topológico al revés: cola[v] = t[v] + máx cola[u]
+    sobre las sucesoras u de v es la ruta más larga que empieza en v, y sig[v]
+    es la sucesora que la logra; si varias empatan, la de menor id. Dos
+    sucesoras distintas tienen ids distintos, así que comparar sus colas
+    lexicográficamente se decide en el primer id: por eso basta elegir la de
+    menor id para quedarse con la cola lexicográficamente menor. La ruta
+    empieza en la etapa sin predecesoras de mayor cola (empate: menor id).
+    Cada arista se mira una vez y cada etapa dos: Θ(n + m).
+    """
+    n = len(orden)
+    cola = [0] * n; sig = [-1] * n; tiene_pred = [False] * n
+
+    def gana(u, v):            # u le gana a v: más larga o, si empatan, menor id
+        return v == -1 or cola[u] > cola[v] or (cola[u] == cola[v] and ids[u] < ids[v])
+
+    for v in reversed(orden):
+        mejor = -1
+        for u in suc[v]:
+            tiene_pred[u] = True
+            if gana(u, mejor):
+                mejor = u
+        sig[v] = mejor
+        cola[v] = t[v] + (cola[mejor] if mejor != -1 else 0)
+    inicio = -1
+    for v in range(n):
+        if not tiene_pred[v] and gana(v, inicio):
+            inicio = v
     ruta = []
-    v = ultima
+    v = inicio
     while v != -1:
         ruta.append(v)
-        v = prev[v]
-    ruta.reverse()
+        v = sig[v]
     return ruta
 
 
@@ -291,28 +327,40 @@ def dag_exacto(caso):
                 mejor, mejor_dur, mejor_costo = s, dur, costo_de[s]         # línea 7
     indices = [i for i in range(n) if mejor >> i & 1]
     tt = _duraciones(etapas, set(indices))
-    _, ultima, prev, _ = ruta_mas_larga(orden, suc, tt)
+    ids = [e["id"] for e in etapas]
     return {                                               # línea 8
         "aceleradas": _ids(caso, indices),
         "indices": [i + 1 for i in indices],
         "costo": mejor_costo,
         "duracion": mejor_dur,
         "duracion_original": ruta_mas_larga(orden, suc, t)[0],
-        "ruta_critica": _ids(caso, ruta_critica(prev, ultima)),
+        "ruta_critica": _ids(caso, ruta_critica(orden, suc, tt, ids)),
         "revisados": 1 << n,
         "caben": caben,
     }
 
 
 def _mejor_razon(etapas, i, j):
-    """True si d_i/c_i > d_j/c_j (c = 0 cuenta como razón infinita; entre dos
-    infinitas gana la de mayor d). Sin decimales: productos cruzados."""
+    """True si la etapa i le gana a la j como candidata de la heurística.
+
+    Orden de desempate (guía de la segunda entrega, variantes 3 y 4):
+      1. mayor razón d_i/c_i (sin decimales: productos cruzados; c = 0 cuenta
+         como razón infinita, y dos razones infinitas empatan);
+      2. si empatan, mayor d_i;
+      3. si empatan, menor índice de etapa (orden del archivo).
+    """
     ci, cj, di, dj = etapas[i]["c"], etapas[j]["c"], etapas[i]["d"], etapas[j]["d"]
     if ci == 0 or cj == 0:
-        if ci == 0 and cj == 0:
-            return di > dj
-        return ci == 0
-    return di * cj > dj * ci
+        if ci != cj:
+            return ci == 0                     # solo una es infinita
+        izquierda = derecha = 0                # las dos infinitas: empatan
+    else:
+        izquierda, derecha = di * cj, dj * ci
+    if izquierda != derecha:
+        return izquierda > derecha
+    if di != dj:
+        return di > dj
+    return i < j
 
 
 def _texto_razon(e):
@@ -323,12 +371,15 @@ def _texto_razon(e):
 
 
 def dag_heuristica(caso, con_traza=True):
-    """En cada paso recalcula la ruta crítica y acelera, entre sus etapas aún
-    no aceleradas con d > 0 que caben en el presupuesto restante, la de mayor
-    d/c (empate: la primera en la ruta). Para cuando ninguna cabe.
+    """En cada paso recalcula la ruta crítica (la lexicográficamente menor si
+    hay varias de duración máxima; ver ruta_critica) y acelera, entre sus
+    etapas aún no aceleradas con d > 0 que caben en el presupuesto restante,
+    la de mayor d/c; si empatan, la de mayor d, y si también empatan, la de
+    menor índice de etapa (ver _mejor_razon). Para cuando ninguna cabe.
 
-    Cada paso cuesta O(n + m) y hay a lo sumo n pasos (cada uno acelera una
-    etapa distinta): O(n·(n+m)). El orden topológico se calcula una vez.
+    Cada paso cuesta O(n + m) (ruta más larga, ruta crítica y candidatas) y
+    hay a lo sumo n + 1 pasos (cada uno acelera una etapa distinta):
+    O(n·(n+m)). El orden topológico se calcula una vez.
 
     Devuelve {"aceleradas" (ids, en el orden en que se eligieron), "indices",
     "costo", "duracion", "duracion_original", "ruta_critica", "pasos"}. Cada
@@ -345,11 +396,12 @@ def dag_heuristica(caso, con_traza=True):
     elegida_set = set()
     pasos = []
     duracion_original = None
+    ids = [e["id"] for e in etapas]
     while True:
-        dur, ultima, prev, _ = ruta_mas_larga(orden, suc, tt)
+        dur = ruta_mas_larga(orden, suc, tt)[0]
         if duracion_original is None:
             duracion_original = dur
-        ruta = ruta_critica(prev, ultima)
+        ruta = ruta_critica(orden, suc, tt, ids)
         candidatas = [i for i in ruta
                       if i not in elegida_set and etapas[i]["d"] > 0 and etapas[i]["c"] <= resto]
         mejor = None

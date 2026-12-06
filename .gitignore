@@ -12,3 +12,10 @@ __pycache__/
 # Casos subidos desde la página web (src/servidor.py); solo se versiona la carpeta.
 /casos_web/*
 !/casos_web/.gitkeep
+
+# Logs con formato de entrega (src/bitacora.py): se regeneran en cada corrida y
+# llevan fecha y hora en el nombre; no se versionan.
+/resultados/logs/
+/resultados/historial.csv
+/resultados/entrega_*/
+/resultados/entrega_*.zip

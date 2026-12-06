@@ -17,6 +17,8 @@
     "duracion": 120,
     "duracion_original": 280,
     "ruta_critica": [
+      "1",
+      "2",
       "3"
     ],
     "pasos": [
@@ -39,6 +41,7 @@
       {
         "paso": 2,
         "ruta_critica": [
+          "1",
           "2",
           "3"
         ],
@@ -53,6 +56,8 @@
       {
         "paso": 3,
         "ruta_critica": [
+          "1",
+          "2",
           "3"
         ],
         "duracion": 120,
@@ -62,7 +67,7 @@
       }
     ]
   },
-  "tiempo_heuristica_ms": 0.014679999731015414,
+  "tiempo_heuristica_ms": 0.03126002848148346,
   "exacto": {
     "aceleradas": [
       "2",
@@ -76,10 +81,12 @@
     "duracion": 60,
     "duracion_original": 280,
     "ruta_critica": [
-      "1"
+      "1",
+      "2",
+      "3"
     ],
     "revisados": 8,
     "caben": 7
   },
-  "tiempo_exacto_ms": 0.01630000042496249
+  "tiempo_exacto_ms": 0.027200207114219666
 }

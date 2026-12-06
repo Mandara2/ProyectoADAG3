@@ -15,6 +15,8 @@ Rutas:
                          variante) y lotes; ver api_guardar.
   GET  /api/demo?archivo=<nombre>   texto de un archivo de casos_demo/
   GET  /api/resolver?origen=subidos|ejemplos&archivo=<nombre>
+                         además deja el log del caso en resultados/logs/ y una
+                         línea en resultados/historial.csv (bitacora.registrar)
 
 Las funciones api_listar, api_guardar y api_resolver devuelven
 (código_http, cuerpo) y no dependen de la red: las pruebas las llaman directo.
@@ -33,6 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import bitacora
 import detalle_auditoria as da
 import detalle_combinado as dc
 import detalle_dag as dd
@@ -74,6 +77,8 @@ CARPETA_WEB = RAIZ / "web"
 CARPETA_SUBIDOS = RAIZ / "casos_web"
 CARPETA_EJEMPLOS = RAIZ / "pruebas" / "casos"
 CARPETA_DEMO = RAIZ / "casos_demo"
+# Logs con formato de entrega de cada caso resuelto desde la página (bitacora.py).
+CARPETA_RESULTADOS = RAIZ / "resultados"
 
 # La tabla DP completa solo se envía si tiene a lo sumo estas casillas.
 MAX_CASILLAS_TABLA_WEB = 2500
@@ -445,7 +450,25 @@ def api_resolver(origen, archivo):
     respuesta = RESOLVEDORES[tipo](datos)
     respuesta = {"tipo": tipo, "entrada": _entrada(tipo, datos), **respuesta,
                  "tiempo_total_ms": (time.perf_counter() - inicio) * 1000}
+    respuesta.update(_registrar_log(ruta, origen, tipo, datos))
     return 200, a_json(respuesta)
+
+
+def _registrar_log(ruta, origen, tipo, datos):
+    """Deja el log con formato de entrega (bitacora.py) en CARPETA_RESULTADOS/logs/.
+
+    Si algo falla al escribirlo, el caso igual se responde: el error va en "log_error".
+    """
+    try:
+        try:
+            formato, variante = bitacora.describir_formato(json.loads(ruta.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            formato, variante = "propio", None
+        r = bitacora.registrar(ruta.resolve(), f"web · {origen} · {formato}", tipo, datos, CARPETA_RESULTADOS,
+                               variante)
+        return {"log": str(r["log"]), "log_correcto": r["correcto"]}
+    except Exception as error:   # el log no debe impedir que la página muestre el caso
+        return {"log_error": f"{type(error).__name__}: {error}"}
 
 
 # ---------------------------------------------------------------------------

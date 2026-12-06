@@ -18,6 +18,9 @@ Proyecto semestral de **Análisis y Diseño de Algoritmos (2026-B)**, Universida
 - [El algoritmo](#el-algoritmo)
 - [Instalación](#instalación)
 - [Uso](#uso)
+- [Casos de control de la guía](#casos-de-control-de-la-guía)
+- [Logs con formato de entrega](#logs-con-formato-de-entrega)
+- [Sustentación: ejecutar datos nuevos](#sustentación-ejecutar-datos-nuevos)
 - [Formato de entrada](#formato-de-entrada)
 - [Formato de salida](#formato-de-salida)
 - [Pruebas](#pruebas)
@@ -131,6 +134,55 @@ ejemplo_tres_etapas: acelerar [1, 3], costo 9/10, duración 22 -> 15, 0.007 ms
 voraz_por_razon_falla: acelerar [2, 3], costo 50/50, duración 280 -> 60, 0.011 ms
 ```
 
+## Casos de control de la guía
+
+La guía de la segunda entrega fija tres controles. El total, el subconjunto y la duración deben salir de los algoritmos tal como están: el desempate no se ajusta para forzar un número. Cada control se comprueba en la sección `[5] VERIFICACIÓN` de su log (`Control de la guía: ✓/✗`), en la columna `coincide_control` de `resultados/historial.csv` y en `pruebas/test_controles_guia.py`.
+
+| Control | Comando | Resultado esperado (guía) |
+| --- | --- | --- |
+| Variante 3, paralelo sin cruce: A→B, A→C, B→C, C→D, $B = 4$ | `python src/main.py pruebas/casos/control_v3_paralelo.json` | heurística $\{B\}$, duración 35; óptimo $\{C\}$, duración 28 |
+| Variante 4, ramas que se cruzan: A→B, A→C, B→D, C→E, B→E, C→D, E→F, D→F, $B = 7$ | `python src/main.py pruebas/casos/control_v4_cruces.json` | heurística $\{B, F\}$, duración 22, ruta final A→C→E→F; óptimo $\{A, E, F\}$, costo 7, duración 15, ruta final A→B→E→F |
+| Cadena = mochila de la Parte 1 | `python src/main.py pruebas/casos/dag_cadena_igual_parte1.json` | exacto $\{1, 3\}$, costo 9, duración 22 → 15, lo mismo que `python src/main.py pruebas/casos/ejemplo_tres_etapas.json` |
+
+> **Pendiente:** `control_v3_paralelo.json` y `control_v4_cruces.json` todavía no están en `pruebas/casos/`: la guía da las aristas y los resultados, pero no los $t, c, d$ de cada etapa, y no se inventaron. Hay que copiarlos con los datos de la guía en formato `dag` (ver [el formato](#variante-etapas-en-paralelo)), con `"id"` igual al nombre del archivo sin `.json`. Mientras falten, sus dos pruebas se saltan con un mensaje que lo dice. Si están pero las aristas o $B$ no son los de la guía, el control da ✗.
+
+Reglas de la guía que ya aplica el código (`src/dag.py`):
+
+- **Desempate de la heurística** (variantes 3 y 4): mayor $d_i/c_i$ (productos cruzados; $c_i = 0$ cuenta como razón infinita); si empatan, mayor $d_i$; si también, menor índice de etapa.
+- **Ruta crítica:** si hay varias de duración máxima, se reporta la lexicográficamente menor (comparando la secuencia de ids). La arma `ruta_critica` en una pasada aparte, $\Theta(n+m)$; la duración y el conteo por línea de `ruta_mas_larga` no cambian.
+- **Ponderada:** el log cita $H(d)$ (Chvátal, 1979) y guarda la traza de cada elección (`traza` en el `.json`).
+- **Presupuesto conjunto:** con la última fila de la DP se reporta la pérdida $DP[n][B-a^*] - DP[n][B-a_v]$ y su tope teórico.
+- **Solución base de la primera entrega:** `python src/main.py pruebas/casos/ejemplo_tres_etapas.json` sigue corriendo igual.
+
+## Logs con formato de entrega
+
+Cada vez que se corre un caso, con `python src/main.py <archivo o carpeta>` o desde la página web, se escribe en `resultados/logs/`:
+
+- `AAAAMMDD-HHMMSS_<id>.log`: texto en español, ancho 80, con cabecera (caso, tipo, archivo, formato, versión de git, Python, semilla) y seis secciones: `[1] ENTRADA`, `[2] RESULTADO`, `[3] TRAZA`, `[4] EFICIENCIA` (ecuación $T(\dots)$ con sus cantidades, operaciones contadas contra la fórmula ✓/✗, cotas de tiempo y memoria, tiempo medido como mediana de 7 repeticiones y memoria pico con `tracemalloc`), `[5] VERIFICACIÓN` (fuerza bruta, garantía $H(d)$, control de la guía) y `[6] VEREDICTO`.
+- `AAAAMMDD-HHMMSS_<id>.json`: lo mismo, para máquina.
+
+y se agrega una línea a `resultados/historial.csv` (`fecha, archivo, id, tipo, resultado, tiempo_ms, memoria_kb, coincide_formula, coincide_control`). Con una carpeta o un lote se escribe además `resultados/logs/<fecha>_resumen.log` con una fila por caso. El tiempo y la memoria se miden en corridas aparte de la que da el resultado y de la que cuenta las operaciones, así que no alteran ni el conteo ni el tiempo. Lo hace `src/bitacora.py`; los logs no se versionan (`.gitignore`).
+
+Tipos: Aceleración, Auditoría, Ponderada, Presupuesto conjunto, Paralelo sin cruce y Paralelo con cruces. Un caso del monitor toma el tipo de su `parametros.variante`; en un caso propio de grafo se llama «con cruces» si dos etapas comparten dos o más sucesoras.
+
+## Sustentación: ejecutar datos nuevos
+
+1. Copiar el JSON nuevo en `casos/` (o en cualquier carpeta). Se acepta:
+   - **formato propio** (`{"id", "B", "etapas"}` o con `"tipo"`: `auditoria`, `combinado`, `dag`);
+   - **monitor con variante** (`parametros.variante` = `auditoria_ponderada`, `presupuesto_conjunto`, `paralelo_sin_cruce` o `paralelo_con_cruces`);
+   - **monitor completo** (sin `parametros.variante`): da un caso por problema, igual que la página web; el primero es el de aceleración de la primera entrega;
+   - **lote**: `[caso, caso, ...]` o `{"casos": [...]}`, cada uno en cualquiera de los formatos anteriores.
+2. Correr, con un archivo o con la carpeta:
+
+   ```bash
+   python src/main.py casos/archivo_nuevo.json --entrega
+   ```
+
+   La terminal muestra el detalle de cada caso, la ruta de cada log y al final la carpeta `resultados/entrega_<fecha>/` (los `.log`, los `.json`, el resumen y `historial.csv`) y el `.zip` de esa carpeta, con su tamaño.
+3. Enviar el `.zip` (`resultados/entrega_<fecha>.zip`).
+
+Un caso inválido (por ejemplo $d > t$ o un ciclo) se informa en pantalla, queda en el historial como `inválido` y no detiene los demás.
+
 ## Formato de entrada
 
 Un archivo `.json` por caso:
@@ -177,7 +229,7 @@ Por cada caso se crea `resultados/<id>.json`, y además `resultados/resumen.json
 python -m unittest discover -s pruebas
 ```
 
-Son 80 pruebas: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
+Hoy son 145 pruebas. Se saltan 10 cuando faltan archivos que no están en el repositorio: 8 necesitan el caso base del monitor (`casos/entrada_G3_mochila_20_nodos.json`; 7 de `test_lote.py` y 1 de `test_monitor.py`, que ya se saltaba) y 2 los controles de la guía de las variantes 3 y 4. Además de las que siguen están `pruebas/test_controles_guia.py` (controles, desempate y ruta lexicográfica contra fuerza bruta), `pruebas/test_bitacora.py` (formato de los logs, historial, resumen y `--entrega`), `pruebas/test_monitor.py`, `pruebas/test_lote.py` y `pruebas/test_servidor.py`. Las primeras 80: 23 de la Parte 1 (`pruebas/test_aceleracion.py`), 24 de la Parte 2 y su variante ponderada (`pruebas/test_auditoria.py`, ver [Parte 2](#parte-2-cobertura-mínima-de-auditoría)) 14 del presupuesto conjunto (`pruebas/test_combinado.py`, ver [la variante](#variante-presupuesto-conjunto)) y 19 de las etapas en paralelo (`pruebas/test_dag.py`, ver [la variante](#variante-etapas-en-paralelo)). Las de la Parte 1 cubren:
 
 - Los ejemplos con respuesta conocida.
 - Los casos borde: presupuesto 0, sin etapas, costo mayor que el presupuesto y costo 0.
@@ -348,7 +400,7 @@ El flujo es un grafo acíclico dirigido con $n$ etapas y $m$ aristas de preceden
 
 - **Duración** (`orden_topologico` y `ruta_mas_larga` en `src/dag.py`): orden topológico de Kahn y programación dinámica sobre ese orden. El conteo línea por línea da $8n + 5m + 7$ para el orden y $5n + 2m + 3 + w + y$ para la ruta, en total entre $13n + 7m + 10$ y $14n + 8m + 10$: $\Theta(n + m)$.
 - **Exacto** (`dag_exacto`): revisa los $2^n$ subconjuntos de etapas que caben en $B$ y se queda con el de menor duración. $O(2^n (n+m))$, solo con $n \le 18$.
-- **Heurística** (`dag_heuristica`): en cada paso recalcula la ruta crítica y acelera, entre sus etapas que caben en el presupuesto restante, la de mayor $d/c$. $O(n (n+m))$. No es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
+- **Heurística** (`dag_heuristica`): en cada paso recalcula la ruta crítica (la lexicográficamente menor si hay varias) y acelera, entre sus etapas que caben en el presupuesto restante, la de mayor $d/c$; si empatan, la de mayor $d$, y luego la de menor índice. $O(n (n+m))$. No es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
 
 **Formato de un caso dag** (el programa rechaza un grafo con ciclos y dice qué etapas quedaron en el ciclo):
 

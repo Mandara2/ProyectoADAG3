@@ -1,0 +1,223 @@
+{
+  "id": "variante_2",
+  "tipo": "combinado",
+  "B": 30,
+  "n": 10,
+  "m": 10,
+  "r": 6,
+  "exacta": {
+    "estado": "ok",
+    "a": 7,
+    "auditar": [
+      "E01",
+      "E02"
+    ],
+    "subconjuntos_revisados": 1024,
+    "presupuesto_aceleracion": 23,
+    "etapas_aceleradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "costo_aceleracion": 23,
+    "gasto_total": 30,
+    "reduccion": 31,
+    "duracion_original": 120,
+    "duracion_final": 89,
+    "reconstruccion": [
+      {
+        "etapa": 10,
+        "b": 23,
+        "DP[i][b]": 31,
+        "DP[i-1][b]": 31,
+        "decision": "no acelerar",
+        "presupuesto_restante": 23
+      },
+      {
+        "etapa": 9,
+        "b": 23,
+        "DP[i][b]": 31,
+        "DP[i-1][b]": 31,
+        "decision": "no acelerar",
+        "presupuesto_restante": 23
+      },
+      {
+        "etapa": 8,
+        "b": 23,
+        "DP[i][b]": 31,
+        "DP[i-1][b]": 31,
+        "decision": "no acelerar",
+        "presupuesto_restante": 23
+      },
+      {
+        "etapa": 7,
+        "b": 23,
+        "DP[i][b]": 31,
+        "DP[i-1][b]": 31,
+        "decision": "no acelerar",
+        "presupuesto_restante": 23
+      },
+      {
+        "etapa": 6,
+        "b": 23,
+        "DP[i][b]": 31,
+        "DP[i-1][b]": 27,
+        "decision": "acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 5,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 19,
+        "decision": "acelerar",
+        "presupuesto_restante": 14
+      },
+      {
+        "etapa": 4,
+        "b": 14,
+        "DP[i][b]": 19,
+        "DP[i-1][b]": 16,
+        "decision": "acelerar",
+        "presupuesto_restante": 12
+      },
+      {
+        "etapa": 3,
+        "b": 12,
+        "DP[i][b]": 16,
+        "DP[i-1][b]": 9,
+        "decision": "acelerar",
+        "presupuesto_restante": 7
+      },
+      {
+        "etapa": 2,
+        "b": 7,
+        "DP[i][b]": 9,
+        "DP[i-1][b]": 5,
+        "decision": "acelerar",
+        "presupuesto_restante": 4
+      },
+      {
+        "etapa": 1,
+        "b": 4,
+        "DP[i][b]": 5,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 0
+      }
+    ]
+  },
+  "voraz": {
+    "estado": "ok",
+    "a": 10,
+    "auditar": [
+      "E03",
+      "E01",
+      "E02"
+    ],
+    "presupuesto_aceleracion": 20,
+    "etapas_aceleradas": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "costo_aceleracion": 20,
+    "gasto_total": 30,
+    "reduccion": 27,
+    "duracion_original": 120,
+    "duracion_final": 93,
+    "reconstruccion": [
+      {
+        "etapa": 10,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 27,
+        "decision": "no acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 9,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 27,
+        "decision": "no acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 8,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 27,
+        "decision": "no acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 7,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 27,
+        "decision": "no acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 6,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 27,
+        "decision": "no acelerar",
+        "presupuesto_restante": 20
+      },
+      {
+        "etapa": 5,
+        "b": 20,
+        "DP[i][b]": 27,
+        "DP[i-1][b]": 19,
+        "decision": "acelerar",
+        "presupuesto_restante": 14
+      },
+      {
+        "etapa": 4,
+        "b": 14,
+        "DP[i][b]": 19,
+        "DP[i-1][b]": 16,
+        "decision": "acelerar",
+        "presupuesto_restante": 12
+      },
+      {
+        "etapa": 3,
+        "b": 12,
+        "DP[i][b]": 16,
+        "DP[i-1][b]": 9,
+        "decision": "acelerar",
+        "presupuesto_restante": 7
+      },
+      {
+        "etapa": 2,
+        "b": 7,
+        "DP[i][b]": 9,
+        "DP[i-1][b]": 5,
+        "decision": "acelerar",
+        "presupuesto_restante": 4
+      },
+      {
+        "etapa": 1,
+        "b": 4,
+        "DP[i][b]": 5,
+        "DP[i-1][b]": 0,
+        "decision": "acelerar",
+        "presupuesto_restante": 0
+      }
+    ]
+  },
+  "d": 4,
+  "H_d": 2.0833333333333335,
+  "tope": 14,
+  "perdida": 4,
+  "perdida_teorica_max": 9,
+  "tiempo_ms": 0.44478001073002815
+}

@@ -20,8 +20,7 @@
     ],
     "costo_usado": 29,
     "duracion_final": 69,
-    "tiempo_ms": 0.04501999937929213,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.06743995472788811
   },
   {
     "archivo": "aleatorio_n200_s1.json",
@@ -146,8 +145,7 @@
     ],
     "costo_usado": 824,
     "duracion_final": 1188,
-    "tiempo_ms": 12.93017999996664,
-    "coincide_con_fuerza_bruta": null
+    "tiempo_ms": 22.69353996962309
   },
   {
     "archivo": "auditoria_borde_una_cubre_todo.json",
@@ -161,10 +159,9 @@
       "I2"
     ],
     "tamano_voraz": 1,
-    "tiempo_ms": 0.004240000271238387,
+    "tiempo_ms": 0.006959959864616394,
     "optimo": 1,
-    "cumple_cota": true,
-    "comprobacion_ok": true
+    "cumple_cota": true
   },
   {
     "archivo": "auditoria_ejemplo.json",
@@ -179,10 +176,9 @@
       "I4"
     ],
     "tamano_voraz": 2,
-    "tiempo_ms": 0.004559999797493219,
+    "tiempo_ms": 0.016140006482601166,
     "optimo": 2,
-    "cumple_cota": true,
-    "comprobacion_ok": true
+    "cumple_cota": true
   },
   {
     "archivo": "auditoria_no_factible.json",
@@ -191,8 +187,7 @@
     "tipo": "auditoria",
     "n": 5,
     "r": 5,
-    "factible": false,
-    "comprobacion_ok": true
+    "factible": false
   },
   {
     "archivo": "auditoria_voraz_falla.json",
@@ -208,10 +203,9 @@
       "Beto"
     ],
     "tamano_voraz": 3,
-    "tiempo_ms": 0.004880000778939575,
+    "tiempo_ms": 0.008200015872716904,
     "optimo": 2,
-    "cumple_cota": true,
-    "comprobacion_ok": true
+    "cumple_cota": true
   },
   {
     "archivo": "borde_costo_cero.json",
@@ -224,8 +218,7 @@
     ],
     "costo_usado": 0,
     "duracion_final": 7,
-    "tiempo_ms": 0.003159999323543161,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.007980037480592728
   },
   {
     "archivo": "borde_nada_cabe.json",
@@ -236,8 +229,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.0027400004910305142,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.004759989678859711
   },
   {
     "archivo": "borde_presupuesto_cero.json",
@@ -248,8 +240,7 @@
     "etapas_aceleradas": [],
     "costo_usado": 0,
     "duracion_final": 9,
-    "tiempo_ms": 0.0028399997972883284,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.004099961370229721
   },
   {
     "archivo": "borde_sin_reduccion.json",
@@ -262,8 +253,7 @@
     ],
     "costo_usado": 2,
     "duracion_final": 5,
-    "tiempo_ms": 0.0034800003049895167,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.005539972335100174
   },
   {
     "archivo": "borde_todo_cabe.json",
@@ -278,8 +268,7 @@
     ],
     "costo_usado": 6,
     "duracion_final": 5,
-    "tiempo_ms": 0.024539999139960855,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.04519997164607048
   },
   {
     "archivo": "combinado_con_perdida.json",
@@ -295,8 +284,7 @@
     "duracion_final_voraz": 21,
     "perdida": 2,
     "perdida_teorica_max": 6,
-    "tiempo_ms": 0.04094000032637268,
-    "comprobacion_ok": true
+    "tiempo_ms": 0.12504002079367638
   },
   {
     "archivo": "combinado_infactible.json",
@@ -312,8 +300,7 @@
     "duracion_final_voraz": null,
     "perdida": null,
     "perdida_teorica_max": null,
-    "tiempo_ms": 0.014360000204760581,
-    "comprobacion_ok": true
+    "tiempo_ms": 0.029360037297010422
   },
   {
     "archivo": "combinado_sin_perdida.json",
@@ -329,8 +316,7 @@
     "duracion_final_voraz": 18,
     "perdida": 0,
     "perdida_teorica_max": 1,
-    "tiempo_ms": 0.030140001035761088,
-    "comprobacion_ok": true
+    "tiempo_ms": 0.05628000944852829
   },
   {
     "archivo": "dag_cadena_heuristica_falla.json",
@@ -343,9 +329,8 @@
     "duracion_original": 280,
     "duracion_heuristica": 120,
     "duracion_exacta": 60,
-    "tiempo_heuristica_ms": 0.014679999731015414,
-    "tiempo_exacto_ms": 0.01630000042496249,
-    "comprobacion_ok": true
+    "tiempo_heuristica_ms": 0.03126002848148346,
+    "tiempo_exacto_ms": 0.027200207114219666
   },
   {
     "archivo": "dag_cadena_igual_parte1.json",
@@ -358,9 +343,8 @@
     "duracion_original": 22,
     "duracion_heuristica": 15,
     "duracion_exacta": 15,
-    "tiempo_heuristica_ms": 0.011999999696854502,
-    "tiempo_exacto_ms": 0.01290000363951549,
-    "comprobacion_ok": true
+    "tiempo_heuristica_ms": 0.04437994211912155,
+    "tiempo_exacto_ms": 0.022099819034337997
   },
   {
     "archivo": "dag_ramas.json",
@@ -373,9 +357,8 @@
     "duracion_original": 11,
     "duracion_heuristica": 8,
     "duracion_exacta": 7,
-    "tiempo_heuristica_ms": 0.012299999070819467,
-    "tiempo_exacto_ms": 0.01479999627918005,
-    "comprobacion_ok": true
+    "tiempo_heuristica_ms": 0.030159950256347656,
+    "tiempo_exacto_ms": 0.027499627321958542
   },
   {
     "archivo": "ejemplo_almuerzo.json",
@@ -389,8 +372,7 @@
     ],
     "costo_usado": 5,
     "duracion_final": 6,
-    "tiempo_ms": 0.004220000118948519,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.008120015263557434
   },
   {
     "archivo": "ejemplo_tres_etapas.json",
@@ -404,8 +386,78 @@
     ],
     "costo_usado": 9,
     "duracion_final": 15,
-    "tiempo_ms": 0.00484000047435984,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.011439993977546692
+  },
+  {
+    "archivo": "monitor_g3_variante_1.json",
+    "estado": "ok",
+    "id": "variante_1",
+    "tipo": "auditoria",
+    "n": 10,
+    "r": 8,
+    "factible": true,
+    "voraz": [
+      "E01",
+      "E06",
+      "E05"
+    ],
+    "tamano_voraz": 3,
+    "tiempo_ms": 0.01625996083021164,
+    "optimo": 3,
+    "cumple_cota": true,
+    "voraz_ponderado": [
+      "E03",
+      "E01",
+      "E05",
+      "E09"
+    ],
+    "costo_voraz_ponderado": 14,
+    "costo_optimo_ponderado": 13,
+    "cumple_cota_ponderada": true
+  },
+  {
+    "archivo": "monitor_g3_variante_2.json",
+    "estado": "ok",
+    "id": "variante_2",
+    "tipo": "combinado",
+    "B": 30,
+    "estado_exacta": "ok",
+    "estado_voraz": "ok",
+    "a_exacta": 7,
+    "a_voraz": 10,
+    "duracion_final_exacta": 89,
+    "duracion_final_voraz": 93,
+    "perdida": 4,
+    "perdida_teorica_max": 9,
+    "tiempo_ms": 0.44478001073002815
+  },
+  {
+    "archivo": "monitor_g3_variante_3.json",
+    "estado": "ok",
+    "id": "variante_3",
+    "tipo": "dag",
+    "n": 10,
+    "m": 11,
+    "B": 20,
+    "duracion_original": 69,
+    "duracion_heuristica": 57,
+    "duracion_exacta": 48,
+    "tiempo_heuristica_ms": 0.07001999765634537,
+    "tiempo_exacto_ms": 0.9820000268518925
+  },
+  {
+    "archivo": "monitor_g3_variante_4.json",
+    "estado": "ok",
+    "id": "variante_4",
+    "tipo": "dag",
+    "n": 10,
+    "m": 16,
+    "B": 24,
+    "duracion_original": 75,
+    "duracion_heuristica": 52,
+    "duracion_exacta": 49,
+    "tiempo_heuristica_ms": 0.10383995249867439,
+    "tiempo_exacto_ms": 2.0190002396702766
   },
   {
     "archivo": "ponderada_ejemplo.json",
@@ -420,7 +472,7 @@
       "I4"
     ],
     "tamano_voraz": 2,
-    "tiempo_ms": 0.004600000102072954,
+    "tiempo_ms": 0.014279969036579132,
     "optimo": 2,
     "cumple_cota": true,
     "voraz_ponderado": [
@@ -430,8 +482,7 @@
     ],
     "costo_voraz_ponderado": 5,
     "costo_optimo_ponderado": 5,
-    "cumple_cota_ponderada": true,
-    "comprobacion_ok": true
+    "cumple_cota_ponderada": true
   },
   {
     "archivo": "ponderada_voraz_falla.json",
@@ -445,7 +496,7 @@
       "X"
     ],
     "tamano_voraz": 1,
-    "tiempo_ms": 0.002720000338740647,
+    "tiempo_ms": 0.004500057548284531,
     "optimo": 1,
     "cumple_cota": true,
     "voraz_ponderado": [
@@ -454,8 +505,7 @@
     ],
     "costo_voraz_ponderado": 45,
     "costo_optimo_ponderado": 44,
-    "cumple_cota_ponderada": true,
-    "comprobacion_ok": true
+    "cumple_cota_ponderada": true
   },
   {
     "archivo": "voraz_por_razon_falla.json",
@@ -469,7 +519,6 @@
     ],
     "costo_usado": 50,
     "duracion_final": 60,
-    "tiempo_ms": 0.011100000119768083,
-    "coincide_con_fuerza_bruta": true
+    "tiempo_ms": 0.028039980679750443
   }
 ]

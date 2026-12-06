@@ -1,0 +1,153 @@
+{
+  "id": "variante_3",
+  "tipo": "dag",
+  "n": 10,
+  "m": 11,
+  "B": 20,
+  "heuristica": {
+    "aceleradas": [
+      "E02",
+      "E07",
+      "E03",
+      "E06"
+    ],
+    "indices": [
+      2,
+      7,
+      3,
+      6
+    ],
+    "costo": 17,
+    "duracion": 57,
+    "duracion_original": 69,
+    "ruta_critica": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E10"
+    ],
+    "pasos": [
+      {
+        "paso": 1,
+        "ruta_critica": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E10"
+        ],
+        "duracion": 69,
+        "candidatas": {
+          "E01": "3/4 = 0.750",
+          "E02": "8/5 = 1.600",
+          "E03": "4/3 = 1.333",
+          "E04": "7/6 = 1.167",
+          "E10": "10/8 = 1.250"
+        },
+        "elegida": "E02",
+        "presupuesto_restante": 15
+      },
+      {
+        "paso": 2,
+        "ruta_critica": [
+          "E01",
+          "E05",
+          "E06",
+          "E07",
+          "E10"
+        ],
+        "duracion": 65,
+        "candidatas": {
+          "E01": "3/4 = 0.750",
+          "E05": "5/4 = 1.250",
+          "E06": "9/7 = 1.286",
+          "E07": "4/2 = 2.000",
+          "E10": "10/8 = 1.250"
+        },
+        "elegida": "E07",
+        "presupuesto_restante": 13
+      },
+      {
+        "paso": 3,
+        "ruta_critica": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E10"
+        ],
+        "duracion": 61,
+        "candidatas": {
+          "E01": "3/4 = 0.750",
+          "E03": "4/3 = 1.333",
+          "E04": "7/6 = 1.167",
+          "E10": "10/8 = 1.250"
+        },
+        "elegida": "E03",
+        "presupuesto_restante": 10
+      },
+      {
+        "paso": 4,
+        "ruta_critica": [
+          "E01",
+          "E05",
+          "E06",
+          "E07",
+          "E10"
+        ],
+        "duracion": 61,
+        "candidatas": {
+          "E01": "3/4 = 0.750",
+          "E05": "5/4 = 1.250",
+          "E06": "9/7 = 1.286",
+          "E10": "10/8 = 1.250"
+        },
+        "elegida": "E06",
+        "presupuesto_restante": 3
+      },
+      {
+        "paso": 5,
+        "ruta_critica": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E10"
+        ],
+        "duracion": 57,
+        "candidatas": {},
+        "elegida": null,
+        "presupuesto_restante": 3
+      }
+    ]
+  },
+  "tiempo_heuristica_ms": 0.07001999765634537,
+  "exacto": {
+    "aceleradas": [
+      "E01",
+      "E02",
+      "E07",
+      "E10"
+    ],
+    "indices": [
+      1,
+      2,
+      7,
+      10
+    ],
+    "costo": 19,
+    "duracion": 48,
+    "duracion_original": 69,
+    "ruta_critica": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E10"
+    ],
+    "revisados": 1024,
+    "caben": 367
+  },
+  "tiempo_exacto_ms": 0.9820000268518925
+}

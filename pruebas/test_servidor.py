@@ -39,9 +39,12 @@ class ConCarpetaTemporal(unittest.TestCase):
         self.salida.mkdir()
         self._original = servidor.CARPETA_SUBIDOS
         servidor.CARPETA_SUBIDOS = self.subidos
+        self._resultados = servidor.CARPETA_RESULTADOS
+        servidor.CARPETA_RESULTADOS = self.temporal / "resultados_web"
 
     def tearDown(self):
         servidor.CARPETA_SUBIDOS = self._original
+        servidor.CARPETA_RESULTADOS = self._resultados
         shutil.rmtree(self.temporal, ignore_errors=True)
 
 
@@ -56,6 +59,8 @@ class TestResolverIgualQueMain(ConCarpetaTemporal):
                 codigo, r = servidor.api_resolver("ejemplos", ruta.name)
                 self.assertEqual(codigo, 200)
                 json.dumps(r)   # todo debe ser serializable (sin Fraction)
+                self.assertTrue(Path(r["log"]).is_file(), r.get("log_error"))   # log con formato de entrega
+                self.assertTrue(r["log_correcto"])
                 fila, registro = correr_main(ruta, self.salida)
                 self.assertEqual(r["tipo"], fila.get("tipo", "aceleracion"))
                 for clave in ("entrada", "resultado", "conteo", "verificacion", "tiempo_ms"):

@@ -9,7 +9,7 @@
     "X"
   ],
   "tamano_voraz": 1,
-  "tiempo_ms": 0.002720000338740647,
+  "tiempo_ms": 0.004500057548284531,
   "optimo": 1,
   "optimo_elegidas": [
     "X"
@@ -44,7 +44,7 @@
       "W"
     ],
     "costo_voraz": 45,
-    "tiempo_ms": 0.004820000322069973,
+    "tiempo_ms": 0.008940044790506363,
     "costo_optimo": 44,
     "optimo_elegidas": [
       "X"

@@ -1386,17 +1386,17 @@ Las líneas~1 crean arreglos de $n$ casillas y cuentan 1, como cualquier línea;
 \begin{algorithmic}[1]
 \State $L\gets$ \textsc{Orden-Topológico}$(n,\mathit{suc})$;\quad $t'\gets t$;\quad $\mathit{resto}\gets B$;\quad $S\gets\emptyset$
 \Loop
-  \State $(D,R)\gets$ duración y ruta crítica de \textsc{Ruta-Más-Larga}$(L,\mathit{suc},t')$
+  \State $(D,R)\gets$ duración de \textsc{Ruta-Más-Larga}$(L,\mathit{suc},t')$ y ruta crítica lexicográficamente menor
   \State $C\gets\{i\in R:\ i\notin S,\ d_i>0,\ c_i\le\mathit{resto}\}$
   \If{$C=\emptyset$} \State \Return $(S,D)$ \EndIf
-  \State $i\gets$ la etapa de $C$ con mayor $d_i/c_i$ (empate: la primera en $R$)
+  \State $i\gets$ la etapa de $C$ con mayor $d_i/c_i$ (empate: mayor $d_i$; luego menor índice)
   \State $S\gets S\cup\{i\}$;\quad $\mathit{resto}\gets\mathit{resto}-c_i$;\quad $t'_i\gets t_i-d_i$
 \EndLoop
 \end{algorithmic}
 \label{alg:dag-heur}
 \end{algorithm}
 
-\textbf{Costos.} El exacto calcula el orden una vez ($\Theta(n+m)$) y, para cada uno de los $2^n$ subconjuntos, arma $t'$ en $O(n)$ y la ruta en $\Theta(n+m)$; el costo de cada subconjunto sale del de ese mismo subconjunto sin su etapa de menor índice con una suma. En total $O(2^n(n+m))$; solo se usa con $n\le 18$. En la heurística cada vuelta cuesta $\Theta(n+m)$ (ruta, ruta crítica y candidatas) y acelera una etapa distinta, así que hay a lo sumo $n+1$ vueltas: $O(n(n+m))$. La razón $d_i/c_i$ se compara con productos cruzados ($c_i=0$ cuenta como razón infinita). La heurística nunca pasa del presupuesto, porque solo considera etapas con $c_i\le\mathit{resto}$.
+\textbf{Costos.} El exacto calcula el orden una vez ($\Theta(n+m)$) y, para cada uno de los $2^n$ subconjuntos, arma $t'$ en $O(n)$ y la ruta en $\Theta(n+m)$; el costo de cada subconjunto sale del de ese mismo subconjunto sin su etapa de menor índice con una suma. En total $O(2^n(n+m))$; solo se usa con $n\le 18$. En la heurística cada vuelta cuesta $\Theta(n+m)$ (ruta, ruta crítica y candidatas) y acelera una etapa distinta, así que hay a lo sumo $n+1$ vueltas: $O(n(n+m))$. La razón $d_i/c_i$ se compara con productos cruzados ($c_i=0$ cuenta como razón infinita); si dos razones empatan gana la de mayor $d_i$ y, si también empatan, la de menor índice. Si hay varias rutas de duración máxima, $R$ es la lexicográficamente menor (comparando la secuencia de ids): se arma con una pasada aparte sobre el orden al revés, también en $\Theta(n+m)$, sin tocar el conteo de \textsc{Ruta-Más-Larga}. La heurística nunca pasa del presupuesto, porque solo considera etapas con $c_i\le\mathit{resto}$.
 
 \textbf{Dos instancias donde la heurística no es óptima.}
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
