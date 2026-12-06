@@ -11,7 +11,7 @@
     "E05"
   ],
   "tamano_voraz": 3,
-  "tiempo_ms": 0.01625996083021164,
+  "tiempo_ms": 0.020380038768053055,
   "optimo": 3,
   "optimo_elegidas": [
     "E01",
@@ -116,7 +116,7 @@
       "E09"
     ],
     "costo_voraz": 14,
-    "tiempo_ms": 0.030399952083826065,
+    "tiempo_ms": 0.034559983760118484,
     "costo_optimo": 13,
     "optimo_elegidas": [
       "E01",

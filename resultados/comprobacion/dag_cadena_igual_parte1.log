@@ -16,7 +16,7 @@ Programación dinámica en ese orden: fin[v] = inicio más temprano de v + t_v.
   1: termina en 8 (viene de -)
   2: termina en 13 (viene de 1)
   3: termina en 22 (viene de 2)
-Ruta crítica inicial: 1 -> 2 -> 3, duración 22
+Ruta crítica inicial (la lexicográficamente menor): 1 -> 2 -> 3, duración 22
 
 --- [4] CONTEO POR LÍNEA: orden topológico y ruta más larga ---
 Cada línea ejecutada cuenta 1; la condición de un ciclo de r vueltas cuenta r+1.
@@ -61,7 +61,8 @@ Veredicto del conteo: coincide
 
 --- [5] HEURÍSTICA PASO A PASO: mayor d/c en la ruta crítica ---
 En cada paso: ruta crítica actual; entre sus etapas no aceleradas que caben en el
-presupuesto restante (y con d > 0), se acelera la de mayor d/c.
+presupuesto restante (y con d > 0), se acelera la de mayor d/c; empate: mayor d,
+luego menor índice. Con varias rutas críticas se toma la lexicográficamente menor.
   paso 1: ruta 1 -> 2 -> 3, duración 22
     candidatas 1: 3/4 = 0.750, 2: 2/3 = 0.667, 3: 4/5 = 0.800; acelera 3, quedan 5
   paso 2: ruta 1 -> 2 -> 3, duración 18

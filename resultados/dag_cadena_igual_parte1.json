@@ -67,7 +67,7 @@
       }
     ]
   },
-  "tiempo_heuristica_ms": 0.04437994211912155,
+  "tiempo_heuristica_ms": 0.02835998311638832,
   "exacto": {
     "aceleradas": [
       "1",
@@ -88,5 +88,5 @@
     "revisados": 8,
     "caben": 7
   },
-  "tiempo_exacto_ms": 0.022099819034337997
+  "tiempo_exacto_ms": 0.021199695765972137
 }
