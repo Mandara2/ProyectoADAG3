@@ -1,0 +1,81 @@
+[
+  {
+    "id": "propio_acelerar",
+    "B": 7,
+    "etapas": [
+      {
+        "t": 6,
+        "c": 2,
+        "d": 3
+      },
+      {
+        "t": 9,
+        "c": 4,
+        "d": 5
+      },
+      {
+        "t": 5,
+        "c": 3,
+        "d": 2
+      },
+      {
+        "t": 8,
+        "c": 5,
+        "d": 6
+      }
+    ]
+  },
+  {
+    "id": "mal_d",
+    "B": 7,
+    "etapas": [
+      {
+        "t": 3,
+        "c": 2,
+        "d": 5
+      }
+    ]
+  },
+  {
+    "id": "propio_auditar",
+    "tipo": "auditoria",
+    "categorias": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "interacciones": [
+      {
+        "id": "X1",
+        "cubre": [
+          "A",
+          "B"
+        ]
+      },
+      {
+        "id": "X2",
+        "cubre": [
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "id": "X3",
+        "cubre": [
+          "A",
+          "C"
+        ]
+      },
+      {
+        "id": "X4",
+        "cubre": [
+          "B",
+          "D"
+        ]
+      }
+    ]
+  }
+]

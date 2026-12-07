@@ -1,0 +1,42 @@
+{
+  "id": "propio_auditar",
+  "tipo": "auditoria",
+  "categorias": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "interacciones": [
+    {
+      "id": "X1",
+      "cubre": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "X2",
+      "cubre": [
+        "C",
+        "D",
+        "E"
+      ]
+    },
+    {
+      "id": "X3",
+      "cubre": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "id": "X4",
+      "cubre": [
+        "B",
+        "D"
+      ]
+    }
+  ]
+}

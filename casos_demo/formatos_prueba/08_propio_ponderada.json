@@ -1,0 +1,45 @@
+{
+  "id": "propio_ponderada",
+  "tipo": "auditoria",
+  "categorias": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "interacciones": [
+    {
+      "id": "X1",
+      "cubre": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "costo": 20
+    },
+    {
+      "id": "X2",
+      "cubre": [
+        "A",
+        "B"
+      ],
+      "costo": 6
+    },
+    {
+      "id": "X3",
+      "cubre": [
+        "C",
+        "D"
+      ],
+      "costo": 7
+    },
+    {
+      "id": "X4",
+      "cubre": [
+        "D"
+      ],
+      "costo": 2
+    }
+  ]
+}
