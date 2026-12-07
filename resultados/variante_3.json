@@ -6,19 +6,19 @@
   "B": 20,
   "heuristica": {
     "aceleradas": [
-      "E02",
+      "E10",
       "E07",
-      "E03",
-      "E06"
+      "E02",
+      "E01"
     ],
     "indices": [
-      2,
+      10,
       7,
-      3,
-      6
+      2,
+      1
     ],
-    "costo": 17,
-    "duracion": 57,
+    "costo": 19,
+    "duracion": 48,
     "duracion_original": 69,
     "ruta_critica": [
       "E01",
@@ -120,9 +120,38 @@
         "elegida": null,
         "presupuesto_restante": 3
       }
-    ]
+    ],
+    "reglas": {
+      "regla 1": {
+        "aceleradas": [
+          "E10",
+          "E07",
+          "E02",
+          "E01"
+        ],
+        "duracion": 48
+      },
+      "regla 2": {
+        "aceleradas": [
+          "E03",
+          "E10",
+          "E04",
+          "E07"
+        ],
+        "duracion": 51
+      },
+      "regla 3": {
+        "aceleradas": [
+          "E02",
+          "E05",
+          "E03",
+          "E01"
+        ],
+        "duracion": 57
+      }
+    }
   },
-  "tiempo_heuristica_ms": 0.08701998740434647,
+  "tiempo_heuristica_ms": 0.484820000565378,
   "exacto": {
     "aceleradas": [
       "E01",
@@ -149,5 +178,5 @@
     "revisados": 1024,
     "caben": 367
   },
-  "tiempo_exacto_ms": 1.024399884045124
+  "tiempo_exacto_ms": 0.9524000015517231
 }

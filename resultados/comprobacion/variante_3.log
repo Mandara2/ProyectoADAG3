@@ -1,0 +1,104 @@
+=== Etapas en paralelo: variante_3 ===
+
+--- [1] DATOS DEL CASO ---
+n = 10 etapas, m = 11 aristas, presupuesto B = 20
+  E01: t = 10, c = 4, d = 3
+  E02: t = 14, c = 5, d = 8
+  E03: t = 11, c = 3, d = 4
+  E04: t = 16, c = 6, d = 7
+  E05: t = 12, c = 4, d = 5
+  E06: t = 15, c = 7, d = 9
+  E07: t = 10, c = 2, d = 4
+  E08: t = 13, c = 5, d = 6
+  E09: t = 8, c = 3, d = 2
+  E10: t = 18, c = 8, d = 10
+Aristas (u -> v: v empieza cuando termina u): E01 -> E02, E02 -> E03, E03 -> E04, E04 -> E10, E01 -> E05, E05 -> E06, E06 -> E07, E07 -> E10, E01 -> E08, E08 -> E09, E09 -> E10
+
+--- [2] ORDEN TOPOLÓGICO ---
+Kahn: se empieza por las etapas sin predecesoras y se quita cada una del grafo.
+Orden topológico: E01 -> E02 -> E05 -> E08 -> E03 -> E06 -> E09 -> E04 -> E07 -> E10
+
+--- [3] RUTA CRÍTICA INICIAL: ruta más larga sin acelerar ---
+Programación dinámica en ese orden: fin[v] = inicio más temprano de v + t_v.
+  E01: termina en 10 (viene de -)
+  E02: termina en 24 (viene de E01)
+  E05: termina en 22 (viene de E01)
+  E08: termina en 23 (viene de E01)
+  E03: termina en 35 (viene de E02)
+  E06: termina en 37 (viene de E05)
+  E09: termina en 31 (viene de E08)
+  E04: termina en 51 (viene de E03)
+  E07: termina en 47 (viene de E06)
+  E10: termina en 69 (viene de E04)
+Ruta crítica inicial (la lexicográficamente menor): E01 -> E02 -> E03 -> E04 -> E10, duración 69
+
+--- [4] CONTEO POR LÍNEA: orden topológico y ruta más larga ---
+Cada línea ejecutada cuenta 1; la condición de un ciclo de r vueltas cuenta r+1.
+
+Orden topológico (sección 9)
+Línea  Instrucción                                      Fórmula Esperado  Contado
+    1  crear grado[1..n] en 0                           1              1        1
+    2  Q <- cola vacía; L <- lista vacía                1              1        1
+    3  para v <- 1 hasta n                              n+1           11       11
+    4  para cada u en suc[v]                            m+n           21       21
+    5  grado[u] <- grado[u] + 1                         m             11       11
+    6  para v <- 1 hasta n                              n+1           11       11
+    7  si grado[v] = 0                                  n             10       10
+    8  agregar v al final de Q                          z              1        1
+    9  mientras Q no esté vacía                         n+1           11       11
+   10  v <- sacar de Q; agregar v a L                   n             10       10
+   11  para cada u en suc[v]                            m+n           21       21
+   12  grado[u] <- grado[u] - 1                         m             11       11
+   13  si grado[u] = 0                                  m             11       11
+   14  agregar u al final de Q                          n-z            9        9
+   15  si |L| < n devolver «hay un ciclo»               1              1        1
+   16  devolver L                                       1              1        1
+
+Ruta más larga (sección 10)
+Línea  Instrucción                                      Fórmula Esperado  Contado
+    1  crear ini, prev, fin; mejor <- 0; u* <- ninguna  1              1        1
+    2  para k <- 1 hasta n                              n+1           11       11
+    3  v <- L[k]                                        n             10       10
+    4  fin[v] <- ini[v] + t[v]                          n             10       10
+    5  si u* = ninguna o fin[v] > mejor                 n             10       10
+    6  mejor <- fin[v]; u* <- v                         y              6        6
+    7  para cada u en suc[v]                            m+n           21       21
+    8  si fin[v] > ini[u]                               m             11       11
+    9  ini[u] <- fin[v]; prev[u] <- v                   w             10       10
+   10  devolver (mejor, u*, prev)                       1              1        1
+
+z = 1 fuentes, w = 10 veces de la línea 9, y = 6 veces de la línea 6
+Orden: contado 142, 8n + 5m + 7 = 142
+Ruta:  contado 91, 5n + 2m + 3 + w + y = 91
+Total 233 entre 13n + 7m + 10 = 217 y 14n + 8m + 10 = 238: True
+Veredicto del conteo: coincide
+
+--- [5] HEURÍSTICA PASO A PASO: mayor d/c en la ruta crítica ---
+En cada paso: ruta crítica actual; entre sus etapas no aceleradas que caben en el
+presupuesto restante (y con d > 0), se acelera la de mayor d/c; empate: mayor d,
+luego menor índice. Con varias rutas críticas se toma la lexicográficamente menor.
+  paso 1: ruta E01 -> E02 -> E03 -> E04 -> E10, duración 69
+    candidatas E01: 3/4 = 0.750, E02: 8/5 = 1.600, E03: 4/3 = 1.333, E04: 7/6 = 1.167, E10: 10/8 = 1.250; acelera E02, quedan 15
+  paso 2: ruta E01 -> E05 -> E06 -> E07 -> E10, duración 65
+    candidatas E01: 3/4 = 0.750, E05: 5/4 = 1.250, E06: 9/7 = 1.286, E07: 4/2 = 2.000, E10: 10/8 = 1.250; acelera E07, quedan 13
+  paso 3: ruta E01 -> E02 -> E03 -> E04 -> E10, duración 61
+    candidatas E01: 3/4 = 0.750, E03: 4/3 = 1.333, E04: 7/6 = 1.167, E10: 10/8 = 1.250; acelera E03, quedan 10
+  paso 4: ruta E01 -> E05 -> E06 -> E07 -> E10, duración 61
+    candidatas E01: 3/4 = 0.750, E05: 5/4 = 1.250, E06: 9/7 = 1.286, E10: 10/8 = 1.250; acelera E06, quedan 3
+  paso 5: ruta E01 -> E02 -> E03 -> E04 -> E10, duración 57
+    candidatas: ninguna cabe (presupuesto restante 3); fin
+Heurística: acelera ['E10', 'E07', 'E02', 'E01'] (costo 19 <= 20), duración 69 -> 48
+
+--- [6] EXACTO: enumeración de los 2^n subconjuntos ---
+Se revisan los 2^n = 1024 subconjuntos; 367 caben en B.
+Exacto: acelera ['E01', 'E02', 'E07', 'E10'] (costo 19), duración 69 -> 48; ruta crítica final E01 -> E02 -> E03 -> E04 -> E10
+
+--- [7] COMPARACIÓN: duración heurística contra exacta ---
+Duración heurística 48 contra exacta 48: razón 48/48 = 1.0000
+La heurística encontró la duración óptima.
+
+--- [8] VEREDICTO ---
+Heurística dentro del presupuesto (19 <= 20): True
+Exacto no peor que la heurística: True
+Ruta más larga por búsqueda exhaustiva de caminos: 69; coincide: True
+VEREDICTO: CORRECTO. La heurística es óptima en este caso.

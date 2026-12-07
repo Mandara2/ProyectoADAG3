@@ -405,7 +405,7 @@ def _texto_razon(e):
 
 
 # ▸ La heurística voraz del grafo: acelerar, vuelta por vuelta, la mejor etapa de la ruta crítica.
-def dag_heuristica(caso, con_traza=True):
+def dag_heuristica(caso, con_traza=True, regla=None, opcion=1, mitad=None):
     """En cada paso recalcula la ruta crítica (la lexicográficamente menor si
     hay varias de duración máxima; ver ruta_critica) y acelera, entre sus
     etapas aún no aceleradas con d > 0 que caben en el presupuesto restante,
@@ -421,6 +421,37 @@ def dag_heuristica(caso, con_traza=True):
     paso: "paso", "ruta_critica" (ids), "duracion", "candidatas"
     ({id: "d/c"}), "elegida" (id o None), "presupuesto_restante".
     """
+    # Sustentación
+    if regla is None:
+        # Regla 1: la heurística normal y después intento cambiar etapas.
+        r1 = dag_heuristica(caso, con_traza, regla=1)
+
+        # Regla 2: un plan con la mejor etapa y otro con la segunda mejor.
+        plan_a = dag_heuristica(caso, con_traza, regla=0, opcion=1)
+        plan_b = dag_heuristica(caso, con_traza, regla=0, opcion=2)
+        r2 = plan_a if plan_a["duracion"] <= plan_b["duracion"] else plan_b
+
+        # Regla 3: parto las etapas en dos mitades y corro la heurística en cada una.
+        n = len(caso["etapas"])
+        mitad_1 = dag_heuristica(caso, con_traza, regla=0, mitad=range(0, n // 2))
+        mitad_2 = dag_heuristica(caso, con_traza, regla=0, mitad=range(n // 2, n))
+        r3 = mitad_1 if mitad_1["duracion"] <= mitad_2["duracion"] else mitad_2
+
+        # Me quedo con la de menor duración.
+        mejor_plan = r1
+        if r2["duracion"] < mejor_plan["duracion"]:
+            mejor_plan = r2
+        if r3["duracion"] < mejor_plan["duracion"]:
+            mejor_plan = r3
+
+        # Guardo lo que dio cada regla para poder mostrarlo.
+        mejor_plan["reglas"] = {
+            "regla 1": {"aceleradas": r1["aceleradas"], "duracion": r1["duracion"]},
+            "regla 2": {"aceleradas": r2["aceleradas"], "duracion": r2["duracion"]},
+            "regla 3": {"aceleradas": r3["aceleradas"], "duracion": r3["duracion"]},
+        }
+        return mejor_plan
+
     # ▸ Las etapas y el presupuesto.
     etapas, B = caso["etapas"], caso["B"]
     # ▸ Cuántas etapas hay.
@@ -454,16 +485,24 @@ def dag_heuristica(caso, con_traza=True):
                       # ▸ …que no estén aceleradas, que ahorren algo (d > 0) y que quepan en la
                       #   plata que queda. ⟵ CAMBIO: Reglas nuevas de quién puede ser candidata van
                       #   aquí.
-                      if i not in elegida_set and etapas[i]["d"] > 0 and etapas[i]["c"] <= resto]
+                      if (mitad is None or i in mitad)   # regla 3: solo etapas de mi mitad
+                      and i not in elegida_set and etapas[i]["d"] > 0 and etapas[i]["c"] <= resto]
         # ▸ Empieza sin ganadora.
         mejor = None
+        segundo = None   # regla 2: también guardo la segunda mejor
         # ▸ Revisa cada candidata…
         for i in candidatas:
             # ▸ …y se queda con la que gane según _mejor_razon (mayor d/c, luego mayor d, luego
             #   menor índice).
             if mejor is None or _mejor_razon(etapas, i, mejor):
                 # ▸ Nueva ganadora.
+                segundo = mejor   # la que era la mejor pasa a ser la segunda
                 mejor = i
+            elif segundo is None or _mejor_razon(etapas, i, segundo):
+                segundo = i
+        # Regla 2: en el plan B acelero la segunda mejor.
+        if opcion == 2 and segundo is not None:
+            mejor = segundo
         if con_traza:
             pasos.append({
                 "paso": len(pasos) + 1,
@@ -487,6 +526,28 @@ def dag_heuristica(caso, con_traza=True):
         # ▸ …y su duración baja a t − d. En la siguiente vuelta se recalcula el camino más largo con
         #   esta duración nueva.
         tt[mejor] = etapas[mejor]["t"] - etapas[mejor]["d"]
+    # Regla 1: cambio una etapa acelerada por otra de la ruta crítica.
+    # Si cabe en B y la duración baja, me quedo con el cambio y vuelvo a intentar.
+    if regla == 1:
+        hubo_cambio = True
+        while hubo_cambio:
+            hubo_cambio = False
+            for sale in aceleradas:
+                for entra in ruta:
+                    if entra in aceleradas or etapas[entra]["d"] == 0:
+                        continue
+                    nuevas = [entra if x == sale else x for x in aceleradas]
+                    costo_nuevo = sum(etapas[x]["c"] for x in nuevas)
+                    if costo_nuevo <= B and duracion(caso, nuevas) < dur:
+                        aceleradas = nuevas
+                        resto = B - costo_nuevo
+                        tt = _duraciones(etapas, set(aceleradas))
+                        dur = ruta_mas_larga(orden, suc, tt)[0]
+                        ruta = ruta_critica(orden, suc, tt, ids)
+                        hubo_cambio = True
+                        break
+                if hubo_cambio:
+                    break
     # ▸ El resultado.
     return {
         # ▸ Los nombres de las etapas aceleradas.
