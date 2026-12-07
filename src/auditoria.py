@@ -32,22 +32,34 @@ class NoFactible(ValueError):
 # Factibilidad (sección 3)
 # ---------------------------------------------------------------------------
 
+# ▸ ¿Se puede cubrir todo? Devuelve las categorías que nadie cubre.
 def factibilidad(categorias, interacciones):
     """Devuelve las categorías que ninguna interacción cubre. Costo: O(n·r).
 
     Más preciso: O(n + r + Σ|cubre_j|), y Σ|cubre_j| <= n·r.
     Lista vacía = el caso es factible.
     """
+    # ▸ Para cada categoría, ¿alguien la cubre?
     cubierta = {}
+    # ▸ Al inicio, ninguna está cubierta…
     for c in categorias:                       # líneas 1-2
+        # ▸ …⟵ CAMBIO: Para «al menos 2 veces» sería un contador: cubierta[c] = 0.
         cubierta[c] = False
+    # ▸ Recorre todas las interacciones…
     for inter in interacciones:                # líneas 3-5
+        # ▸ …y las categorías que cubre cada una…
         for c in inter["cubre"]:
+            # ▸ …y las marca como cubiertas. ⟵ CAMBIO: Con contador: cubierta[c] += 1.
             cubierta[c] = True
+    # ▸ Aquí se juntan las que nadie cubre.
     faltantes = []                             # línea 6
+    # ▸ Revisa cada categoría…
     for c in categorias:                       # líneas 7-9
+        # ▸ …si quedó sin cubrir… ⟵ CAMBIO: Con contador: if cubierta[c] < 2.
         if not cubierta[c]:
+            # ▸ …se anota.
             faltantes.append(c)
+    # ▸ Lista vacía = el caso es factible.
     return faltantes                           # línea 10
 
 
@@ -93,12 +105,22 @@ def voraz_ponderado(categorias, interacciones, con_traza=True):
     return resultado
 
 
+# ▸ Responde: ¿la interacción j le quita el puesto a la campeona actual (mejor)? ⟵ CAMBIO: Casi todo
+#   cambio del voraz va en esta función.
 def _mejora(ponderado, interacciones, j, aporte, mejor, mejor_aporte):
     """Línea 14 del pseudocódigo. mejor = -1 significa «ninguna todavía»."""
+    # ▸ Rama de Auditar (sin costos).
     if not ponderado:
+        # ▸ Gana j si cubre MÁS categorías nuevas que la campeona. Con > estricto, en un empate se
+        #   queda la campeona (la de menor índice). ⟵ CAMBIO: Con >= ganaría la de mayor índice.
         return aporte > mejor_aporte
+    # ▸ Rama de Ponderada (con costos). j tiene que aportar algo nuevo…
     return aporte > 0 and (
+        # ▸ …y gana si todavía no hay campeona (−1 = ninguna)…
         mejor == -1
+        # ▸ …o si su costo ÷ nuevas es menor que el de la campeona. Se multiplica en cruz para no
+        #   dividir: costo_j · aporte_mejor < costo_mejor · aporte_j. ⟵ CAMBIO: Otro criterio con
+        #   costos se cambia aquí; con <= el empate lo gana la de mayor índice.
         or interacciones[j]["costo"] * mejor_aporte < interacciones[mejor]["costo"] * aporte
     )
 
@@ -112,37 +134,61 @@ def _empata(ponderado, interacciones, j, aporte, mejor, mejor_aporte):
     return interacciones[j]["costo"] * mejor_aporte == interacciones[mejor]["costo"] * aporte
 
 
+# ▸ El voraz completo. ponderado=False es Auditar, True es Ponderada.
 def _voraz(categorias, interacciones, con_traza, ponderado):
+    # ▸ Primero revisa que cada categoría la cubra alguien.
     faltantes = factibilidad(categorias, interacciones)
+    # ▸ Si alguna no la cubre nadie…
     if faltantes:
+        # ▸ …no hay solución: se detiene con «nadie cubre: …».
         raise NoFactible(f"nadie cubre: {', '.join(faltantes)}")
 
+    # ▸ Cuántas interacciones hay.
     n = len(interacciones)
+    # ▸ Contador de categorías que faltan por cubrir. ⟵ CAMBIO: Para «cubrir 2 veces» sería 2 ·
+    #   len(categorias).
     faltan = len(categorias)                   # línea 1
+    # ▸ Las interacciones elegidas, en orden.
     elegidas = []
+    # ▸ Diccionario: para cada categoría, ¿todavía falta?
     falta = {}
+    # ▸ Al inicio, todas faltan…
     for c in categorias:                       # líneas 2-3
+        # ▸ …⟵ CAMBIO: Para «cubrir 2 veces» sería falta[c] = 2.
         falta[c] = True
+    # ▸ Para cada interacción, ¿ya fue elegida? Al inicio, ninguna.
     elegida = [False] * n                      # líneas 4-5
     pasos = []
 
+    # ▸ Mientras falten categorías, hay otra vuelta: en cada vuelta se elige una interacción.
     while faltan > 0:                          # línea 6
+        # ▸ Empieza la vuelta sin campeona (−1) y con aporte 0.
         mejor, mejor_aporte = -1, 0            # línea 7 (índice -1 = ninguna)
         aportes = {} if con_traza else None
         razones = {} if con_traza and ponderado else None
         empatadas = []
+        # ▸ Revisa todas las interacciones, de la primera a la última (este orden decide los
+        #   empates).
         for j in range(n):                     # línea 8
+            # ▸ Solo las que no se han elegido.
             if not elegida[j]:                 # línea 9
+                # ▸ Cuenta cuántas categorías nuevas cubre j…
                 aporte = 0                     # línea 10
+                # ▸ …recorriendo las categorías que cubre…
                 for c in interacciones[j]["cubre"]:  # línea 11
+                    # ▸ …y sumando solo las que todavía faltan.
                     if falta[c]:               # línea 12
+                        # ▸ Una categoría nueva más.
                         aporte += 1            # línea 13
                 if con_traza:
                     aportes[interacciones[j]["id"]] = aporte
                     if ponderado:
                         razones[interacciones[j]["id"]] = (
                             f"{interacciones[j]['costo']}/{aporte}" if aporte else "-")
+                # ▸ ¿j le gana a la campeona? Lo decide _mejora. ⟵ CAMBIO: Los criterios y
+                #   desempates se cambian en _mejora, no aquí.
                 if _mejora(ponderado, interacciones, j, aporte, mejor, mejor_aporte):  # línea 14
+                    # ▸ Si gana, j pasa a ser la campeona.
                     mejor, mejor_aporte = j, aporte  # línea 15
                     empatadas = []
                 elif con_traza and _empata(ponderado, interacciones, j, aporte, mejor, mejor_aporte):
@@ -163,14 +209,23 @@ def _voraz(categorias, interacciones, con_traza, ponderado):
                 paso["costo"] = interacciones[mejor]["costo"]
             pasos.append(paso)
 
+        # ▸ Terminada la vuelta, la campeona queda elegida…
         elegida[mejor] = True                  # línea 16
+        # ▸ …se anota en la lista… ⟵ CAMBIO: Para guardar algo de cada elegida (su aporte, su
+        #   costo), se agrega junto a esta línea.
         elegidas.append(mejor)
+        # ▸ …y se recorren sus categorías…
         for c in interacciones[mejor]["cubre"]:  # línea 17
+            # ▸ …las que faltaban…
             if falta[c]:                       # línea 18
+                # ▸ …pasan a cubiertas. ⟵ CAMBIO: Para «cubrir 2 veces» sería falta[c] -= 1.
                 falta[c] = False               # línea 19
+                # ▸ Una categoría menos por cubrir.
                 faltan -= 1
 
+    # ▸ Devuelve el resultado.
     return {                                   # línea 20
+        # ▸ Los nombres de las elegidas, en el orden en que se eligieron.
         "elegidas": [interacciones[j]["id"] for j in elegidas],
         "indices": [j + 1 for j in elegidas],
         "pasos": pasos,

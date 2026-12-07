@@ -42,22 +42,40 @@ INFACTIBLE = "infactible"
 INFACTIBLE_VORAZ = "infactible con el voraz"
 
 
+# ▸ Acelera con la plata que queda después de auditar, usando la tabla ya llena.
 def _aceleracion(caso, dp, gasto_auditoria):
     """Líneas 6-10 de la sección 8: reconstruye desde la columna B - gasto."""
+    # ▸ Las etapas del caso.
     etapas = caso["etapas"]
+    # ▸ Cuántas hay (para leer la última fila).
     n = len(etapas)
+    # ▸ Lo que queda para acelerar: B menos lo que costó auditar. ⟵ CAMBIO: Reservas o topes de lo
+    #   que sobra se ponen aquí.
     sobra = caso["B"] - gasto_auditoria
+    # ▸ Reconstruye desde la columna «sobra» (la misma reconstrucción de Acelerar).
     aceleradas, pasos = reconstruir(dp, etapas, sobra)
+    # ▸ Duración sin acelerar.
     duracion_original = sum(e["t"] for e in etapas)
+    # ▸ El ahorro se lee en la última fila, en la columna de lo que sobra: no hace falta otra
+    #   mochila.
     reduccion = dp[n][sobra]
+    # ▸ Lo que costó acelerar.
     costo_aceleracion = sum(etapas[i - 1]["c"] for i in aceleradas)
+    # ▸ El resultado de esta parte.
     return {
+        # ▸ Cuánto había para acelerar.
         "presupuesto_aceleracion": sobra,
+        # ▸ Qué etapas se aceleran.
         "etapas_aceleradas": aceleradas,
+        # ▸ Cuánto costó acelerar.
         "costo_aceleracion": costo_aceleracion,
+        # ▸ Auditoría + aceleración (debe ser ≤ B).
         "gasto_total": gasto_auditoria + costo_aceleracion,
+        # ▸ Cuánto se ahorra.
         "reduccion": reduccion,
+        # ▸ Duración sin acelerar.
         "duracion_original": duracion_original,
+        # ▸ Duración al final.
         "duracion_final": duracion_original - reduccion,
         "reconstruccion": pasos,
     }
@@ -67,19 +85,32 @@ def _infactible(estado, motivo, **extra):
     return {"estado": estado, "motivo": motivo, **extra}
 
 
+# ▸ Camino exacto del presupuesto conjunto: auditar lo más barato posible y acelerar con lo que
+#   sobra.
 def _exacta(caso, dp=None):
     """Devuelve (resultado, dp). dp queda en None si no hizo falta llenarla."""
+    # ▸ Prueba todos los grupos de interacciones y encuentra la auditoría más barata (a*). ⟵ CAMBIO:
+    #   Cambiar con qué se audita es esta línea (en _voraz es la de voraz_ponderado).
     fb = fuerza_bruta_ponderada(caso["categorias"], caso["interacciones"])   # línea 1
+    # ▸ Si no hay ninguna auditoría posible…
     if fb is None:                                                           # línea 2
         faltan = factibilidad(caso["categorias"], caso["interacciones"])
+        # ▸ …el caso es infactible: alguna categoría no la cubre nadie.
         return _infactible(INFACTIBLE, f"ninguna interacción cubre {', '.join(faltan)}"), dp
+    # ▸ a* = lo que cuesta la auditoría más barata.
     a = fb["costo_optimo"]                                                   # línea 3
     base = {"a": a, "auditar": fb["elegidas"], "subconjuntos_revisados": fb["revisados"]}
+    # ▸ Si ni la más barata cabe en B… ⟵ CAMBIO: Una reserva o un tope se agrega aquí: a + RESERVA >
+    #   B.
     if a > caso["B"]:                                                        # línea 4
+        # ▸ …infactible: no alcanza ni para auditar.
         return _infactible(INFACTIBLE, f"la auditoría mínima cuesta a* = {a} > B = {caso['B']}",
                            **base), dp
+    # ▸ Si la tabla de la mochila no está llena todavía…
     if dp is None:
+        # ▸ …se llena UNA vez, con todo el presupuesto B (la misma función de Acelerar).
         dp = llenar_tabla(caso["etapas"], caso["B"])                         # línea 5
+    # ▸ Devuelve la auditoría y la aceleración con lo que sobra (eso lo calcula _aceleracion).
     return {"estado": "ok", **base, **_aceleracion(caso, dp, a)}, dp         # líneas 6-10
 
 

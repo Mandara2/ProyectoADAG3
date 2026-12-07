@@ -140,27 +140,44 @@ def contar_orden(n, suc):
 # Sección 10: ruta más larga (programación dinámica sobre el orden)
 # ---------------------------------------------------------------------------
 
+# ▸ Calcula cuánto dura el proceso (el camino más largo) recorriendo las etapas en orden. Es una PD.
 def ruta_mas_larga(orden, suc, t):
     """ini[v] = momento más temprano en que v puede empezar.
 
     Devuelve (duracion, ultima, prev, fin): duracion = máximo fin[v], ultima =
     la primera etapa en el orden con fin = duracion, prev[v] = predecesora de
+    # ▸ Termina = empieza + dura. ⟵ CAMBIO: Si una etapa tuviera un tiempo extra propio, se suma
+    #   aquí.
     v en una ruta más larga hasta v (-1 si ninguna) y fin[v] = ini[v] + t[v].
     La ruta crítica que se reporta NO sale de prev (las comparaciones
     estrictas dejan «la primera en el orden», que no siempre es la
     lexicográficamente menor): la arma ruta_critica en una pasada aparte, así
     que esta función y su conteo por línea no cambian.
     """
+    # ▸ Cuántas etapas hay.
     n = len(orden)
+    # ▸ ini[v] = cuándo puede empezar v; fin[v] = cuándo termina; mejor = la duración total; prev y
+    #   ultima sirven para reconstruir el camino.
     ini = [0] * n; prev = [-1] * n; fin = [0] * n; mejor = 0; ultima = -1   # línea 1
+    # ▸ Recorre las etapas en orden topológico: cuando llega a una, todas sus anteriores ya están
+    #   calculadas.
     for k in range(n):                                     # línea 2
+        # ▸ La etapa de este paso.
         v = orden[k]                                       # línea 3
         fin[v] = ini[v] + t[v]                             # línea 4
+        # ▸ Si esta etapa termina más tarde que todas las vistas…
         if fin[v] > mejor or ultima == -1:                 # línea 5
+            # ▸ …su fin es la duración actual del proceso.
             mejor = fin[v]; ultima = v                     # línea 6
+        # ▸ Para cada etapa u que va después de v…
         for u in suc[v]:                                   # línea 7
+            # ▸ …si v termina después de lo que u tenía como inicio… ⟵ CAMBIO: Una espera entre
+            #   etapas: fin[v] + 1 > ini[u].
             if fin[v] > ini[u]:                            # línea 8
+                # ▸ …u no puede empezar antes de que termine v: se corre su inicio y se recuerda que
+                #   viene de v. ⟵ CAMBIO: Con espera: ini[u] = fin[v] + 1.
                 ini[u] = fin[v]; prev[u] = v               # línea 9
+    # ▸ Devuelve la duración total (y lo necesario para armar el camino y los horarios).
     return mejor, ultima, prev, fin                        # línea 10
 
 
@@ -340,6 +357,8 @@ def dag_exacto(caso):
     }
 
 
+# ▸ Responde: ¿la etapa i le gana a la etapa j como candidata? ⟵ CAMBIO: Todo cambio de criterio o
+#   desempate de la heurística va en esta función.
 def _mejor_razon(etapas, i, j):
     """True si la etapa i le gana a la j como candidata de la heurística.
 
@@ -349,17 +368,32 @@ def _mejor_razon(etapas, i, j):
       2. si empatan, mayor d_i;
       3. si empatan, menor índice de etapa (orden del archivo).
     """
+    # ▸ Costos y ahorros de las dos etapas que se comparan.
     ci, cj, di, dj = etapas[i]["c"], etapas[j]["c"], etapas[i]["d"], etapas[j]["d"]
+    # ▸ Caso especial: alguna cuesta 0 (su razón d/c sería infinita).
     if ci == 0 or cj == 0:
+        # ▸ Si solo una cuesta 0…
         if ci != cj:
+            # ▸ …gana la que cuesta 0 (razón infinita).
             return ci == 0                     # solo una es infinita
+        # ▸ Si las dos cuestan 0, empatan en la razón.
         izquierda = derecha = 0                # las dos infinitas: empatan
+    # ▸ Si ninguna cuesta 0…
     else:
+        # ▸ …se compara d_i/c_i contra d_j/c_j multiplicando en cruz (d_i·c_j contra d_j·c_i), sin
+        #   decimales.
         izquierda, derecha = di * cj, dj * ci
+    # ▸ 1.º criterio: si las razones son distintas…
     if izquierda != derecha:
+        # ▸ …gana la de mayor ahorro por peso (d/c). ⟵ CAMBIO: Para usar otro criterio (por ejemplo,
+        #   solo mayor d), se cambia desde aquí.
         return izquierda > derecha
+    # ▸ 2.º criterio, si empatan en d/c…
     if di != dj:
+        # ▸ …gana la que ahorra más.
         return di > dj
+    # ▸ 3.º, si también empatan en d: gana la de menor índice (la que aparece antes en el archivo).
+    #   ⟵ CAMBIO: Con i > j ganaría la de mayor índice.
     return i < j
 
 
@@ -370,6 +404,7 @@ def _texto_razon(e):
     return f"{e['d']}/{e['c']} = {float(r):.3f}"
 
 
+# ▸ La heurística voraz del grafo: acelerar, vuelta por vuelta, la mejor etapa de la ruta crítica.
 def dag_heuristica(caso, con_traza=True):
     """En cada paso recalcula la ruta crítica (la lexicográficamente menor si
     hay varias de duración máxima; ver ruta_critica) y acelera, entre sus
@@ -386,46 +421,78 @@ def dag_heuristica(caso, con_traza=True):
     paso: "paso", "ruta_critica" (ids), "duracion", "candidatas"
     ({id: "d/c"}), "elegida" (id o None), "presupuesto_restante".
     """
+    # ▸ Las etapas y el presupuesto.
     etapas, B = caso["etapas"], caso["B"]
+    # ▸ Cuántas etapas hay.
     n = len(etapas)
+    # ▸ Para cada etapa, la lista de las que van después de ella (sale de las flechas).
     suc = sucesores(caso)
+    # ▸ Ordena las etapas para que ninguna aparezca antes que una de la que depende (Kahn).
     orden = orden_topologico(n, suc)
+    # ▸ La duración actual de cada etapa; se va acortando al acelerar.
     tt = [e["t"] for e in etapas]
+    # ▸ La plata que queda.
     resto = B
+    # ▸ Las etapas aceleradas, en el orden en que se eligieron.
     aceleradas = []
+    # ▸ Para saber rápido si una etapa ya se aceleró.
     elegida_set = set()
     pasos = []
     duracion_original = None
     ids = [e["id"] for e in etapas]
+    # ▸ Cada vuelta acelera una etapa, hasta que no quepa ninguna.
     while True:
+        # ▸ La duración actual del proceso (el camino más largo).
         dur = ruta_mas_larga(orden, suc, tt)[0]
         if duracion_original is None:
             duracion_original = dur
+        # ▸ Las etapas de ese camino más largo (si hay empate, el alfabéticamente menor).
         ruta = ruta_critica(orden, suc, tt, ids)
+        # ▸ Las candidatas salen SOLO de la ruta crítica… ⟵ CAMBIO: Para dejar elegir cualquier
+        #   etapa: for i in range(n).
         candidatas = [i for i in ruta
+                      # ▸ …que no estén aceleradas, que ahorren algo (d > 0) y que quepan en la
+                      #   plata que queda. ⟵ CAMBIO: Reglas nuevas de quién puede ser candidata van
+                      #   aquí.
                       if i not in elegida_set and etapas[i]["d"] > 0 and etapas[i]["c"] <= resto]
+        # ▸ Empieza sin ganadora.
         mejor = None
+        # ▸ Revisa cada candidata…
         for i in candidatas:
+            # ▸ …y se queda con la que gane según _mejor_razon (mayor d/c, luego mayor d, luego
+            #   menor índice).
             if mejor is None or _mejor_razon(etapas, i, mejor):
+                # ▸ Nueva ganadora.
                 mejor = i
         if con_traza:
             pasos.append({
                 "paso": len(pasos) + 1,
                 "ruta_critica": _ids(caso, ruta),
+                # ▸ La duración final.
                 "duracion": dur,
                 "candidatas": {etapas[i]["id"]: _texto_razon(etapas[i]) for i in candidatas},
                 "elegida": etapas[mejor]["id"] if mejor is not None else None,
                 "presupuesto_restante": resto - etapas[mejor]["c"] if mejor is not None else resto,
             })
+        # ▸ Si no hubo ninguna candidata…
         if mejor is None:
+            # ▸ …se termina: ya no cabe nada.
             break
+        # ▸ Se anota la ganadora…
         aceleradas.append(mejor)
+        # ▸ …se marca como acelerada…
         elegida_set.add(mejor)
+        # ▸ …se paga su costo…
         resto -= etapas[mejor]["c"]
+        # ▸ …y su duración baja a t − d. En la siguiente vuelta se recalcula el camino más largo con
+        #   esta duración nueva.
         tt[mejor] = etapas[mejor]["t"] - etapas[mejor]["d"]
+    # ▸ El resultado.
     return {
+        # ▸ Los nombres de las etapas aceleradas.
         "aceleradas": _ids(caso, aceleradas),
         "indices": [i + 1 for i in aceleradas],
+        # ▸ Lo gastado: lo que había menos lo que quedó.
         "costo": B - resto,
         "duracion": dur,
         "duracion_original": duracion_original,

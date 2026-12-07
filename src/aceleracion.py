@@ -8,35 +8,63 @@ como máximo b.
 MAX_CASILLAS_TRAZA = 500
 
 
+# ▸ Recibe la lista de etapas y el presupuesto B; devuelve la tabla completa.
 def llenar_tabla(etapas, presupuesto):
     """Llena la tabla DP de (n+1) x (B+1) casillas. Costo: O(n*B)."""
+    # ▸ n = cuántas etapas hay. La tabla tendrá n + 1 filas (la fila 0 es «ninguna etapa»).
     n = len(etapas)
+    # ▸ Crea la tabla llena de ceros: n + 1 filas y B + 1 columnas (una por cada peso, de 0 a B).
+    #   Así la fila 0 ya queda en ceros: el caso base.
     dp = [[0] * (presupuesto + 1) for _ in range(n + 1)]
 
+    # ▸ Recorre las etapas de la 1 a la n. Cada vuelta llena la fila i.
     for i in range(1, n + 1):
+        # ▸ Costo de acelerar la etapa i. Se usa i − 1 porque en la lista la primera etapa es la
+        #   posición 0.
         c = etapas[i - 1]["c"]
+        # ▸ Ahorro de la etapa i. Si piden «la etapa cuesta distinto» o «ahorra distinto», es aquí
+        #   (o mejor al inicio de resolver).
         d = etapas[i - 1]["d"]
+        # ▸ Recorre cada cantidad de plata, de 0 a B. Cada vuelta llena la casilla (i, b).
         for b in range(presupuesto + 1):
+            # ▸ Opción 1, NO acelerar: copia lo de arriba (lo mejor sin esta etapa, con la misma
+            #   plata).
             dp[i][b] = dp[i - 1][b]
+            # ▸ Opción 2, ¿acelerar? Se puede si cabe (c ≤ b) y conviene: lo mejor sin la etapa con
+            #   b − c, más su ahorro d, supera lo que ya hay. ⟵ CAMBIO: aquí van las reglas de
+            #   «quién se puede acelerar» (agregar condiciones con and).
             if c <= b and dp[i - 1][b - c] + d > dp[i][b]:
+                # ▸ Guarda el valor de acelerar. ⟵ CAMBIO: aquí cambia «cuánto vale acelerar». Si se
+                #   puede repetir la etapa, se lee de la misma fila: dp[i][b − c].
                 dp[i][b] = dp[i - 1][b - c] + d
 
+    # ▸ Devuelve la tabla. La respuesta (mejor ahorro) es dp[n][B], la última casilla.
     return dp
 
 
+# ▸ Recibe la tabla llena y devuelve qué etapas se aceleraron.
 def reconstruir(dp, etapas, presupuesto):
     """Recorre la tabla hacia atrás. Costo: O(n).
 
     Devuelve las etapas aceleradas (numeradas desde 1) y un paso de traza por
     etapa.
     """
+    # ▸ Lista donde se van anotando las etapas elegidas.
     aceleradas = []
     pasos = []
+    # ▸ Empieza con toda la plata: la última columna.
     b = presupuesto
 
+    # ▸ Recorre las etapas de la última a la primera (de abajo hacia arriba en la tabla). ⟵ CAMBIO:
+    #   Si una etapa se puede repetir, este for pasa a ser un while que no baja de fila cuando
+    #   acelera.
     for i in range(len(etapas), 0, -1):
+        # ▸ Lo mejor con las primeras i etapas y esta plata.
         con_i = dp[i][b]
+        # ▸ Lo mejor SIN la etapa i (la casilla de arriba).
         sin_i = dp[i - 1][b]
+        # ▸ Si son distintas, la etapa i sí se usó: se aceleró. Si son iguales, no. ⟵ CAMBIO: aquí
+        #   se deciden los empates: para preferir acelerar, se pregunta si acelerar da ≥ con_i.
         acelerar = con_i != sin_i
         paso = {
             "etapa": i,
@@ -45,23 +73,36 @@ def reconstruir(dp, etapas, presupuesto):
             "DP[i-1][b]": sin_i,
             "decision": "acelerar" if acelerar else "no acelerar",
         }
+        # ▸ Si se aceleró la etapa i…
         if acelerar:
+            # ▸ …se anota en la lista…
             aceleradas.append(i)
+            # ▸ …y se descuenta su costo: la siguiente etapa se mira con la plata que queda.
             b -= etapas[i - 1]["c"]
         paso["presupuesto_restante"] = b
         pasos.append(paso)
 
+    # ▸ Como se anotaron de la última a la primera, se da vuelta la lista para que quede en orden:
+    #   [1, 3].
     aceleradas.reverse()
+    # ▸ Devuelve las etapas elegidas (y la traza, que es solo para mostrar).
     return aceleradas, pasos
 
 
+# ▸ La función que llaman la terminal y la web. ⟵ CAMBIO: Para cambiar los datos ANTES de resolver
+#   (descuento, reserva), se hace aquí, en la primera línea.
 def resolver(etapas, presupuesto):
     """Resuelve el caso y devuelve el resultado con su traza."""
+    # ▸ Llena la tabla con las etapas y el presupuesto.
     dp = llenar_tabla(etapas, presupuesto)
+    # ▸ Saca de la tabla cuáles etapas se aceleran.
     aceleradas, pasos = reconstruir(dp, etapas, presupuesto)
 
+    # ▸ Duración sin acelerar: la suma de todos los t (las etapas van en fila).
     duracion_original = sum(etapa["t"] for etapa in etapas)
+    # ▸ El mayor ahorro: la última casilla de la tabla.
     reduccion = dp[len(etapas)][presupuesto]
+    # ▸ Lo gastado: la suma de los costos de las etapas aceleradas.
     costo_usado = sum(etapas[i - 1]["c"] for i in aceleradas)
 
     casillas = (len(etapas) + 1) * (presupuesto + 1)
@@ -69,12 +110,20 @@ def resolver(etapas, presupuesto):
     if casillas < MAX_CASILLAS_TRAZA:
         traza["tabla"] = dp
 
+    # ▸ El resultado que se muestra. ⟵ CAMBIO: Un dato nuevo para reportar (sobrante, porcentaje…)
+    #   es una línea más aquí.
     return {
+        # ▸ Qué etapas se aceleran.
         "etapas_aceleradas": aceleradas,
+        # ▸ Cuánto se gastó.
         "costo_usado": costo_usado,
+        # ▸ Cuánto había.
         "presupuesto": presupuesto,
+        # ▸ Cuánto tiempo se ahorra.
         "reduccion": reduccion,
+        # ▸ Cuánto duraba sin acelerar.
         "duracion_original": duracion_original,
+        # ▸ Cuánto dura al final: original − ahorro.
         "duracion_final": duracion_original - reduccion,
         "traza": traza,
     }

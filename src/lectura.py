@@ -46,22 +46,35 @@ def validar_caso(datos):
     if not isinstance(datos["etapas"], list):
         raise CasoInvalido("'etapas' debe ser una lista")
 
+    # ▸ Lee B y exige que sea un entero ≥ 0. ⟵ CAMBIO: Una regla nueva sobre B («no puede ser 0») va
+    #   justo debajo.
     presupuesto = _entero_no_negativo(datos["B"], "B")
 
+    # ▸ Aquí se guardan las etapas ya revisadas.
     etapas = []
+    # ▸ Recorre las etapas del archivo; i empieza en 1 para que los mensajes digan «etapa 1, 2…».
     for i, etapa in enumerate(datos["etapas"], start=1):
         if not isinstance(etapa, dict):
             raise CasoInvalido(f"la etapa {i} debe ser un objeto con t, c y d")
         for campo in ("t", "c", "d"):
             if campo not in etapa:
                 raise CasoInvalido(f"a la etapa {i} le falta '{campo}'")
+        # ▸ Lee t y exige entero ≥ 0.
         t = _entero_no_negativo(etapa["t"], f"t de la etapa {i}")
+        # ▸ Lee c y exige entero ≥ 0.
         c = _entero_no_negativo(etapa["c"], f"c de la etapa {i}")
+        # ▸ Lee d y exige entero ≥ 0.
         d = _entero_no_negativo(etapa["d"], f"d de la etapa {i}")
+        # ▸ Regla del problema: una etapa no puede ahorrar más de lo que dura. ⟵ CAMBIO: Las reglas
+        #   nuevas sobre t, c o d van junto a esta.
         if d > t:
+            # ▸ Rechaza el caso con este mensaje; es el texto que ve el usuario en la terminal y en
+            #   la web.
             raise CasoInvalido(f"en la etapa {i} no se cumple d <= t ({d} > {t})")
+        # ▸ Guarda la etapa ya validada.
         etapas.append({"t": t, "c": c, "d": d})
 
+    # ▸ Devuelve el nombre del caso, B y las etapas limpias para resolver.
     return datos["id"], presupuesto, etapas
 
 
