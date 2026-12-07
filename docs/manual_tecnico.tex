@@ -1,4 +1,4 @@
-% Manual técnico de la primera entrega. Mismo estilo que informe/informe.tex.
+% Manual técnico de la entrega final. Mismo estilo que informe/informe.tex.
 % Compilar con pdflatex (por ejemplo, en Overleaf).
 \documentclass[11pt,a4paper]{article}
 
@@ -19,6 +19,25 @@
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{float}
+\usepackage{longtable}
+\usepackage{calc}
+\usepackage{newunicodechar}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{✗}{\ensuremath{\times}}
+\newunicodechar{✕}{\ensuremath{\times}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{Θ}{\ensuremath{\Theta}}
+\newunicodechar{⌊}{\ensuremath{\lfloor}}
+\newunicodechar{⌋}{\ensuremath{\rfloor}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{ᵥ}{\ensuremath{_v}}
+\newunicodechar{…}{\ldots}
+
 \usepackage[colorlinks=true,linkcolor=acento,citecolor=acento,urlcolor=acento]{hyperref}
 
 % ---------- colores ----------
@@ -99,8 +118,8 @@
       {\scshape Universidad de Caldas}\\[2pt]
       {\small Análisis y Diseño de Algoritmos \,$\cdot$\, 2026-B}\\[26pt]
       {\fontsize{26}{33}\selectfont\bfseries Manual técnico}\\[8pt]
-      {\large Aceleración de la cadena bajo presupuesto}\\[6pt]
-      {\normalsize Primera entrega \,$\cdot$\, Subproyecto 3 (Grupo 3)}
+      {\large Aceleración bajo presupuesto, cobertura de auditoría y variantes}\\[6pt]
+      {\normalsize Entrega final \,$\cdot$\, Subproyecto 3 (Grupo 3)}
     \end{minipage}};
 \end{tikzpicture}
 \vspace*{10.2cm}
@@ -110,7 +129,7 @@
    & Isabela Guerrero\\[6pt]
   \textbf{\color{acento}Asignatura} & Análisis y Diseño de Algoritmos, 2026-B\\[6pt]
   \textbf{\color{acento}Institución} & Universidad de Caldas\\[6pt]
-  \textbf{\color{acento}Entrega} & Viernes 6 de noviembre de 2026\\[6pt]
+  \textbf{\color{acento}Entrega} & Lunes 7 de diciembre de 2026\\[6pt]
   \textbf{\color{acento}Repositorio} & {\small\ttfamily\href{https://github.com/Mandara2/ProyectoADAG3}{https://github.com/Mandara2/ProyectoADAG3}}\\[6pt]
   \textbf{\color{acento}Versión} & Python 3.10 o superior (probado con 3.12.10)
 \end{tabular}
@@ -120,96 +139,134 @@
 \tableofcontents
 \newpage
 
-% ======================= PRESENTACIÓN =======================
-\section*{Presentación}
-\addcontentsline{toc}{section}{Presentación}
+Este manual explica cómo está construida la solución, cómo se ejecuta, qué formatos usa, cómo se verificaron sus resultados y cuáles son sus límites. Cubre las dos partes del Subproyecto 3 y sus tres variantes:
 
-Este manual explica cómo está construida la solución, cómo se ejecuta, qué formatos usa, cómo se verificaron sus resultados y cuáles son sus límites. El análisis teórico del problema (formalización, NP-dureza y función de eficiencia) está en el informe de la entrega.
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Sección
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué cubre
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1--11 & Parte 1: aceleración de una cadena bajo presupuesto (mochila 0/1, programación dinámica) \\
+12 & Parte 2: cobertura mínima de auditoría (voraz con cota \texttt{H(d)}) \\
+13 & Variante 1: cobertura ponderada \\
+14 & Variante 2: presupuesto conjunto de aceleración y auditoría \\
+15 & Variante 3: etapas en paralelo (grafo acíclico) \\
+16 & Formato de los casos del monitor \\
+17 & Lotes de casos \\
+18 & Página web (\texttt{src/servidor.py}): abrirla, subir casos, ingresar a mano, logs, historial y comparar \\
+19 & Logs con formato de entrega y cómo correr datos nuevos en la sustentación \\
+20 & Comprobar todo con un comando y qué hacer después de cambiar el código \\
+21 & Casos de control de la guía \\
+22 & Documentos de apoyo \\
+\end{longtable}
 
-\textbf{Sobre los nombres.} En este manual, \textit{comprobación por fuerza bruta} es la verificación de la parte 1 que hace \cod{src/comprobar.py}. La palabra \textit{auditoría} se reserva para la segunda parte del Subproyecto~3, la cobertura mínima de auditoría, que no forma parte de esta entrega.
+\textbf{Sobre los nombres.} En este manual, \emph{comprobación por fuerza bruta} es la verificación de la parte 1 que hace \texttt{src/comprobar.py}. La palabra \emph{auditoría} se reserva para la segunda parte del Subproyecto 3, la cobertura mínima de auditoría (sección 12).
 
-% ======================= 1 =======================
 \section{Qué resuelve}
-\label{sec:que}
 
-Una cadena tiene $n$ etapas en serie. La etapa $i$ dura $t_i$; acelerarla cuesta $c_i$ y le quita $d_i$ unidades de tiempo, con $0\le d_i\le t_i$. Con un presupuesto entero $B$, el programa elige qué etapas acelerar para que la cadena dure lo menos posible.
+Una cadena tiene \texttt{n} etapas en serie. La etapa \texttt{i} dura \texttt{t\_i}; acelerarla cuesta \texttt{c\_i} y le quita \texttt{d\_i} unidades de tiempo (\texttt{0\ \textless{}=\ d\_i\ \textless{}=\ t\_i}). Con un presupuesto entero \texttt{B}, el programa elige qué etapas acelerar para que la cadena dure lo menos posible.
 
-Como la duración sin acelerar, $\sum t_i$, es fija, el programa maximiza la reducción $\sum d_i$ de las etapas elegidas, con la condición de que $\sum c_i\le B$. Es una mochila 0/1: el costo hace de peso y la reducción hace de valor.
+Como la duración sin acelerar, \texttt{Σ\ t\_i}, es fija, el programa maximiza la reducción \texttt{Σ\ d\_i} de las etapas elegidas, con la condición de que \texttt{Σ\ c\_i\ \textless{}=\ B}. Es una mochila 0/1: el costo hace de peso y la reducción hace de valor.
 
-% ======================= 2 =======================
 \section{Requisitos e instalación}
 
 \begin{itemize}
-  \item Python 3.10 o superior. Se probó con Python 3.12.10 en Windows 11.
-  \item No usa librerías externas, así que no hay que instalar dependencias.
+\tightlist
+\item
+  Python 3.10 o superior. Se probó con Python 3.12.10 en Windows 11.
+\item
+  No usa librerías externas, así que no hay que instalar dependencias.
 \end{itemize}
 
-\begin{lstlisting}
+\begin{verbatim}
 git clone https://github.com/Mandara2/ProyectoADAG3.git
 cd ProyectoADAG3
-\end{lstlisting}
+\end{verbatim}
 
 Todos los comandos de este manual se ejecutan desde la raíz del repositorio.
 
-% ======================= 3 =======================
 \section{Ejecución}
-\label{sec:ejecucion}
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}Xl@{}}
-\encabezado \blanco{Qué se quiere} & \blanco{Comando} \\
-Correr un solo caso, con su detalle completo & \cod{python src/main.py ruta/al/caso.json} \\
-Correr todos los casos de una carpeta & \cod{python src/main.py pruebas/casos} \\
-Lo mismo, con el detalle completo de cada caso & \cod{python src/main.py pruebas/casos -{}-detalle} \\
-Elegir dónde guardar las salidas & \cod{python src/main.py pruebas/casos otra\_carpeta} \\
-Comprobar un caso o una carpeta por fuerza bruta & \cod{python src/comprobar.py pruebas/casos} \\
-Correr las pruebas automáticas & \cod{python -m unittest discover -s pruebas} \\
-Generar un caso aleatorio & \cod{python src/generar\_casos.py <n> <semilla> [carpeta]} \\
-\bottomrule
-\end{tabularx}
-\caption{Comandos del programa.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Qué se quiere
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Comando
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Correr un solo caso, con su detalle completo & \texttt{python\ src/main.py\ ruta/al/caso.json} \\
+Correr todos los casos de una carpeta & \texttt{python\ src/main.py\ pruebas/casos} \\
+Lo mismo, con el detalle completo de cada caso & \texttt{python\ src/main.py\ pruebas/casos\ -\/-detalle} \\
+Elegir dónde guardar las salidas & \texttt{python\ src/main.py\ pruebas/casos\ otra\_carpeta} \\
+Comprobar un caso o una carpeta por fuerza bruta & \texttt{python\ src/comprobar.py\ pruebas/casos} \\
+Correr las pruebas automáticas & \texttt{python\ -m\ unittest\ discover\ -s\ pruebas} \\
+Generar un caso aleatorio & \texttt{python\ src/generar\_casos.py\ \textless{}n\textgreater{}\ \textless{}semilla\textgreater{}\ {[}carpeta{]}} \\
+Correr un caso de auditoría con sus seis bloques & \texttt{python\ src/main.py\ pruebas/casos/auditoria\_voraz\_falla.json} \\
+Correr un caso combinado (presupuesto conjunto) con sus siete bloques & \texttt{python\ src/main.py\ pruebas/casos/combinado\_con\_perdida.json} \\
+Experimentos de la Parte 1 (E1--E4) & \texttt{python\ src/experimentos.py\ -\/-parte1} \\
+Correr un caso de etapas en paralelo con sus ocho bloques & \texttt{python\ src/main.py\ pruebas/casos/dag\_ramas.json} \\
+Experimentos de las variantes (E9--E12) & \texttt{python\ src/experimentos.py\ -\/-variantes} \\
+Solo los de etapas en paralelo (E11--E12) & \texttt{python\ src/experimentos.py\ -\/-dag} \\
+Experimentos de la Parte 2 (E5--E7) & \texttt{python\ src/experimentos.py\ -\/-parte2} \\
+Correr un caso del monitor (con \texttt{parametros.variante} o sin ella) & \texttt{python\ src/main.py\ pruebas/casos/monitor\_g3\_variante\_2.json} \\
+Abrir la página web & \texttt{python\ src/servidor.py} y abrir \url{http://127.0.0.1:8000} (sección 18) \\
+Subir un lote de casos & Desde la página web, botón «Subir archivo» (sección 17) \\
+\end{longtable}
 
-Por defecto las salidas se guardan en \cod{resultados/}. Por cada caso, el programa imprime una línea en pantalla:
+Por defecto las salidas se guardan en \texttt{resultados/}. Por cada caso, el programa imprime una línea en pantalla:
 
-\begin{lstlisting}
+\begin{verbatim}
 ejemplo_tres_etapas: acelerar [1, 3], costo 9/10, duración 22 -> 15, 0.007 ms
-\end{lstlisting}
+\end{verbatim}
 
-Con un solo archivo, o con \cod{-{}-detalle}, después de esa línea se imprime el detalle del caso en cuatro bloques separados (Tabla~\ref{tab:bloques}).
+Con un solo archivo, o con \texttt{-\/-detalle}, después de esa línea se imprime el detalle del caso en cuatro bloques separados:
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-\encabezado \blanco{Bloque} & \blanco{Qué muestra} \\
-\cod{[1] DATOS DEL CASO} & $n$, $B$, la duración sin acelerar y $t$, $c$, $d$ de cada etapa. \\
-\cod{[2] PROGRAMACIÓN DINÁMICA} & La tabla DP con el camino de la reconstrucción entre corchetes, la reconstrucción paso a paso y el resultado (sección~\ref{sub:tabla}). \\
-\cod{[3] COMPROBACIÓN POR FUERZA BRUTA} & Cada combinación revisada, sin usar la DP, y las soluciones óptimas (sección~\ref{sub:comprobar}). \\
-\cod{[4] VEREDICTO} & \cod{COINCIDE}, \cod{NO COINCIDE} o \cod{SIN COMPROBAR} (si el caso tiene más de 20 etapas). \\
-\bottomrule
-\end{tabularx}
-\caption{Los cuatro bloques del detalle de un caso.}
-\label{tab:bloques}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bloque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué muestra
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{{[}1{]}\ DATOS\ DEL\ CASO} & \texttt{n}, \texttt{B}, la duración sin acelerar y \texttt{t}, \texttt{c}, \texttt{d} de cada etapa \\
+\texttt{{[}2{]}\ PROGRAMACIÓN\ DINÁMICA} & La tabla DP con el camino de la reconstrucción entre corchetes, la reconstrucción paso a paso y el resultado (sección 6.4) \\
+\texttt{{[}3{]}\ COMPROBACIÓN\ POR\ FUERZA\ BRUTA} & Cada combinación revisada, sin usar la DP, y las soluciones óptimas (sección 6.5) \\
+\texttt{{[}4{]}\ VEREDICTO} & \texttt{COINCIDE}, \texttt{NO\ COINCIDE} o \texttt{SIN\ COMPROBAR} (si el caso tiene más de 20 etapas) \\
+\end{longtable}
 
-Los bloques 3 y 4 también se guardan en \cod{resultados/comprobacion/<id>.log}, y el resumen incluye el campo \cod{coincide\_con\_fuerza\_bruta}.
+Los bloques 3 y 4 también se guardan en \texttt{resultados/comprobacion/\textless{}id\textgreater{}.log}, y el resumen incluye el campo \texttt{coincide\_con\_fuerza\_bruta}.
 
 Si un caso es inválido, el programa lo reporta y sigue con los demás:
 
-\begin{lstlisting}
+\begin{verbatim}
 roto.json: INVÁLIDO, en la etapa 1 no se cumple d <= t (3 > 2)
-\end{lstlisting}
+\end{verbatim}
 
-% ======================= 4 =======================
 \section{Formato de entrada}
-\label{sec:entrada}
 
-Cada caso es un archivo \cod{.json}:
+Cada caso es un archivo \texttt{.json}:
 
-\begin{lstlisting}
+\begin{verbatim}
 {
   "id": "ejemplo_tres_etapas",
   "B": 10,
@@ -219,209 +276,271 @@ Cada caso es un archivo \cod{.json}:
     { "t": 9, "c": 5, "d": 4 }
   ]
 }
-\end{lstlisting}
+\end{verbatim}
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}llX@{}}
-\encabezado \blanco{Campo} & \blanco{Tipo} & \blanco{Significado} \\
-\cod{id} & texto & Nombre del caso. También es el nombre del archivo de salida. \\
-\cod{B} & entero $\ge 0$ & Presupuesto total. \\
-\cod{etapas} & lista & Una entrada por etapa, en el orden de la cadena. \\
-\cod{t} & entero $\ge 0$ & Duración normal de la etapa. \\
-\cod{c} & entero $\ge 0$ & Costo de acelerarla. \\
-\cod{d} & entero, $0\le d\le t$ & Tiempo que se reduce si se acelera. \\
-\cod{esperado} & opcional & Respuesta conocida. Solo la usan las pruebas automáticas; el programa la ignora. \\
-\bottomrule
-\end{tabularx}
-\caption{Campos de un caso.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Campo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tipo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Significado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{id} & texto & Nombre del caso. También es el nombre del archivo de salida. \\
+\texttt{B} & entero \texttt{\textgreater{}=\ 0} & Presupuesto total. \\
+\texttt{etapas} & lista & Una entrada por etapa, en el orden de la cadena. \\
+\texttt{t} & entero \texttt{\textgreater{}=\ 0} & Duración normal de la etapa. \\
+\texttt{c} & entero \texttt{\textgreater{}=\ 0} & Costo de acelerarla. \\
+\texttt{d} & entero, \texttt{0\ \textless{}=\ d\ \textless{}=\ t} & Tiempo que se reduce si se acelera. \\
+\texttt{esperado} & opcional & Respuesta conocida. Solo la usan las pruebas automáticas; el programa la ignora. \\
+\end{longtable}
 
-Las etapas se numeran desde 1 según su posición en la lista. Un caso se rechaza si:
-\begin{itemize}
-  \item No es JSON válido.
-  \item Le falta \cod{id}, \cod{B} o \cod{etapas}.
-  \item \cod{etapas} no es una lista, o una etapa no tiene \cod{t}, \cod{c} y \cod{d}.
-  \item Algún número no es un entero mayor o igual a 0.
-  \item En alguna etapa $d > t$.
-\end{itemize}
+Las etapas se numeran desde 1 según su posición en la lista.
 
-\textbf{Sobre el caso del monitor.} El monitor compartió un caso de referencia, el archivo \cod{entrada\_G3\_mochila\_20\_nodos.json} de la carpeta \cod{casos/}, en otro formato: trae, además de los datos de aceleración, datos de auditoría y de variantes de entregas posteriores. Como esta entrega cubre solo la aceleración, el programa usa el formato de esta sección y no lee ese archivo; si se le pasa, lo reporta como inválido.
+Un caso se rechaza si:
+- No es JSON válido.
+- Le falta \texttt{id}, \texttt{B} o \texttt{etapas}.
+- \texttt{etapas} no es una lista, o una etapa no tiene \texttt{t}, \texttt{c} y \texttt{d}.
+- Algún número no es un entero mayor o igual a 0.
+- En alguna etapa \texttt{d\ \textgreater{}\ t}.
 
-% ======================= 5 =======================
+\textbf{Sobre el caso del monitor.} El monitor compartió un caso de referencia (\texttt{casos/entrada\_G3\_mochila\_20\_nodos.json}) en otro formato. El programa también lee ese formato y lo convierte al de esta sección antes de validarlo; ver la sección 16.
+
 \section{Formato de salida}
-\label{sec:salida}
 
-Por cada caso se crea \cod{resultados/<id>.json} con los campos de la Tabla~\ref{tab:salida}.
+Por cada caso se crea \texttt{resultados/\textless{}id\textgreater{}.json}:
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-\encabezado \blanco{Campo} & \blanco{Significado} \\
-\cod{id}, \cod{n} & Nombre del caso y número de etapas. \\
-\cod{tiempo\_ms} & Tiempo promedio de 5 ejecuciones del algoritmo, en milisegundos. No incluye la lectura del archivo. \\
-\cod{etapas\_aceleradas} & Etapas elegidas, en orden. \\
-\cod{costo\_usado}, \cod{presupuesto} & Lo que se gastó y lo que había. \\
-\cod{reduccion} & Tiempo total quitado: $\DP{n}{B}$. \\
-\cod{duracion\_original}, \cod{duracion\_final} & Duración antes y después de acelerar. \\
-\cod{traza.casillas\_tabla} & Tamaño de la tabla: $(n+1)(B+1)$. \\
-\cod{traza.reconstruccion} & Una fila por etapa, de la última a la primera: \cod{etapa}, \cod{b}, \cod{DP[i][b]}, \cod{DP[i-1][b]}, \cod{decision} y \cod{presupuesto\_restante}. \\
-\cod{traza.tabla} & La tabla DP completa. Solo aparece si tiene menos de 500 casillas. \\
-\bottomrule
-\end{tabularx}
-\caption{Campos de \cod{resultados/<id>.json}.}
-\label{tab:salida}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Campo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Significado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{id}, \texttt{n} & Nombre del caso y número de etapas \\
+\texttt{tiempo\_ms} & Tiempo promedio de 5 ejecuciones del algoritmo, en milisegundos. No incluye la lectura del archivo. \\
+\texttt{etapas\_aceleradas} & Etapas elegidas, en orden \\
+\texttt{costo\_usado}, \texttt{presupuesto} & Lo que se gastó y lo que había \\
+\texttt{reduccion} & Tiempo total quitado: \texttt{DP{[}n{]}{[}B{]}} \\
+\texttt{duracion\_original}, \texttt{duracion\_final} & Duración antes y después de acelerar \\
+\texttt{traza.casillas\_tabla} & Tamaño de la tabla: \texttt{(n+1)(B+1)} \\
+\texttt{traza.reconstruccion} & Una fila por etapa, de la última a la primera: \texttt{etapa}, \texttt{b}, \texttt{DP{[}i{]}{[}b{]}}, \texttt{DP{[}i-1{]}{[}b{]}}, \texttt{decision} y \texttt{presupuesto\_restante} \\
+\texttt{traza.tabla} & La tabla DP completa. Solo aparece si tiene menos de 500 casillas. \\
+\end{longtable}
 
-Además se crea \cod{resultados/resumen.json}, con una fila por caso. Cuando se corre con detalle (un solo archivo o \cod{-{}-detalle}), cada fila incluye \cod{coincide\_con\_fuerza\_bruta}: \cod{true}, \cod{false} o \cod{null} si el caso es demasiado grande para comprobarlo. Al correr un solo archivo, \cod{resumen.json} queda solo con ese caso; para tenerlo completo hay que correr la carpeta.
+Además se crea \texttt{resultados/resumen.json}, con una fila por caso. Cuando se corre con detalle (un solo archivo o \texttt{-\/-detalle}), cada fila incluye \texttt{coincide\_con\_fuerza\_bruta}: \texttt{true}, \texttt{false} o \texttt{null} si el caso es demasiado grande para comprobarlo. Al correr un solo archivo, \texttt{resumen.json} queda solo con ese caso; para tenerlo completo hay que correr la carpeta.
 
-Con detalle también se crea \cod{resultados/comprobacion/<id>.log}, con el registro de la comprobación por fuerza bruta (sección~\ref{sub:comprobar}).
+Con detalle también se crea \texttt{resultados/comprobacion/\textless{}id\textgreater{}.log}, con el registro de la comprobación por fuerza bruta (sección 6.5).
 
-\textbf{Relación con la guía de la primera entrega.} Para el G3, la guía pide entregar, por cada caso, el resultado, el tiempo y una traza con los estados y decisiones de la programación dinámica, las etapas aceleradas y los costos. La Tabla~\ref{tab:guia} muestra qué campo cubre cada punto.
+\textbf{Relación con la guía de la primera entrega.} Para el G3, la guía pide entregar, por cada caso, el resultado, el tiempo y una traza con los estados y decisiones de la programación dinámica, las etapas aceleradas y los costos. Cada \texttt{resultados/\textless{}id\textgreater{}.json} cubre esos puntos así:
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-\encabezado \blanco{Lo que pide la guía} & \blanco{Campo de la salida} \\
-Resultado & \cod{etapas\_aceleradas}, \cod{reduccion}, \cod{duracion\_original}, \cod{duracion\_final} \\
-Tiempo por caso & \cod{tiempo\_ms} \\
-Estados y decisiones de la DP & \cod{traza.reconstruccion} y, si es pequeña, \cod{traza.tabla} \\
-Etapas aceleradas & \cod{etapas\_aceleradas} \\
-Costos & \cod{costo\_usado} y \cod{presupuesto} \\
-Traza identificada por caso & El archivo se llama igual que el \cod{id} del caso \\
-\bottomrule
-\end{tabularx}
-\caption{Requisitos de la guía y campos que los cubren.}
-\label{tab:guia}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Lo que pide la guía
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Campo de la salida
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Resultado & \texttt{etapas\_aceleradas}, \texttt{reduccion}, \texttt{duracion\_original}, \texttt{duracion\_final} \\
+Tiempo por caso & \texttt{tiempo\_ms} \\
+Estados y decisiones de la DP & \texttt{traza.reconstruccion} y, si es pequeña, \texttt{traza.tabla} \\
+Etapas aceleradas & \texttt{etapas\_aceleradas} \\
+Costos & \texttt{costo\_usado} y \texttt{presupuesto} \\
+Traza identificada por caso & El archivo se llama igual que el \texttt{id} del caso \\
+\end{longtable}
 
-La cobertura de auditoría que menciona la guía no aplica, porque esta entrega cubre solo el primer problema del Subproyecto~3. La sección~6 del informe muestra la traza del caso \cod{ejemplo\_tres\_etapas} e indica dónde está la de cada caso.
+La cobertura de auditoría que menciona la guía no aplica, porque esta entrega cubre solo el primer problema del Subproyecto 3. La sección 6 del informe muestra la traza del caso \texttt{ejemplo\_tres\_etapas} e indica dónde está la de cada caso.
 
-% ======================= 6 =======================
 \section{Estructura del código}
-\label{sec:estructura}
 
-\begin{lstlisting}
+\begin{verbatim}
 src/
-|-- lectura.py         lee y valida los casos
-|-- aceleracion.py     algoritmo: tabla, reconstrucción y traza
-|-- main.py            corre los casos, mide el tiempo y escribe las salidas
-|-- tabla.py           dibuja en la terminal la tabla DP y la reconstrucción
-|-- comprobar.py       comprueba por fuerza bruta y compara con la DP
-`-- generar_casos.py   crea casos aleatorios reproducibles
+|-- lectura.py           lee y valida los casos (formato propio y del monitor)
+|-- aceleracion.py       Parte 1: tabla, reconstrucción, traza, conteo y dos filas
+|-- auditoria.py         Parte 2 y variante ponderada: voraz, conteo, fuerza bruta, H(d)
+|-- combinado.py         variante presupuesto conjunto
+|-- dag.py               variante etapas en paralelo
+|-- detalle_auditoria.py, detalle_combinado.py, detalle_dag.py   bloques del detalle
+|-- main.py              corre los casos, mide el tiempo y escribe las salidas
+|-- tabla.py             dibuja en la terminal la tabla DP y la reconstrucción
+|-- conteo.py            bloque «Conteo por línea» de la Parte 1
+|-- comprobar.py         comprueba por fuerza bruta y compara con la DP
+|-- experimentos.py      experimentos E1–E12
+|-- generar_casos.py     crea casos aleatorios reproducibles
+`-- servidor.py          servidor local de la página web (sección 18)
+web/                     página: index.html, app.js, estilos.css, descripciones.js,
+                         pseudocodigo.js, claves.js (no calcula nada)
 pruebas/
-|-- test_aceleracion.py
-`-- casos/             casos propios, con respuesta esperada cuando n <= 16
+|-- test_aceleracion.py, test_auditoria.py, test_combinado.py, test_dag.py
+|-- test_monitor.py, test_lote.py, test_servidor.py
+`-- casos/               casos propios, con respuesta esperada
+casos/                   caso de referencia del monitor, sin modificar (sección 16)
+casos_demo/              archivos para mostrar la subida en la web (sección 17)
+casos_web/               casos subidos desde la web (Git los ignora)
 resultados/
-|-- <id>.json          resultado, tiempo y traza de cada caso
-|-- resumen.json       una fila por caso
-`-- comprobacion/      registro de la comprobación por fuerza bruta de cada caso
-casos/                 caso de referencia del monitor (otro formato; ver sección 4)
+|-- <id>.json            resultado, tiempo y traza de cada caso
+|-- resumen.json         una fila por caso
+|-- comprobacion/        registros del conteo y de la fuerza bruta
+`-- experimentos/        CSV de E1–E12
+figuras/                 gráficas de los experimentos
 docs/
-|-- manual_tecnico.tex este manual, en LaTeX
-|-- MANUAL_TECNICO.md  versión en Markdown, para leerla en GitHub
-`-- MANUAL_TECNICO.pdf versión en PDF
+|-- manual_tecnico.tex   manual de la primera entrega, en LaTeX
+|-- MANUAL_TECNICO.md    este manual, en Markdown
+|-- MANUAL_TECNICO_FINAL.pdf  este manual, en PDF
+|-- GUIA_WEB.md          guía detallada de la página web
+`-- PSEUDOCODIGO.md, REPORTE_*.md
 informe/
-`-- informe.tex        informe de la entrega
-\end{lstlisting}
+`-- informe.tex          informe de la entrega (se compila con pdflatex dos veces → informe.pdf)
+\end{verbatim}
 
-\subsection{\cod{lectura.py}}
+\subsection{\texorpdfstring{\texttt{lectura.py}}{lectura.py}}
 
 Es el único archivo que conoce el formato de entrada. Si los casos llegan en otro formato, solo cambia este archivo.
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-\encabezado \blanco{Función} & \blanco{Qué hace} \\
-\cod{validar\_caso(datos)} & Revisa un caso ya cargado y devuelve \cod{(id, B, etapas)}. Lanza \cod{CasoInvalido} con un mensaje claro si algo falla. \\
-\cod{leer\_caso(ruta)} & Abre el archivo, lo convierte de JSON y llama a \cod{validar\_caso}. \\
-\cod{listar\_casos(ruta)} & Si \cod{ruta} es un archivo, devuelve solo ese; si es una carpeta, devuelve sus \cod{.json} en orden alfabético. \\
-\bottomrule
-\end{tabularx}
-\caption{Funciones de \cod{lectura.py}.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{validar\_caso(datos)} & Revisa un caso ya cargado y devuelve \texttt{(id,\ B,\ etapas)}. Lanza \texttt{CasoInvalido} con un mensaje claro si algo falla. \\
+\texttt{leer\_caso(ruta)} & Abre el archivo, lo convierte de JSON y llama a \texttt{validar\_caso}. \\
+\texttt{listar\_casos(ruta)} & Si \texttt{ruta} es un archivo, devuelve solo ese; si es una carpeta, devuelve sus \texttt{.json} en orden alfabético. \\
+\end{longtable}
 
-\subsection{\cod{aceleracion.py}}
+\subsection{\texorpdfstring{\texttt{aceleracion.py}}{aceleracion.py}}
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lXl@{}}
-\encabezado \blanco{Función} & \blanco{Qué hace} & \blanco{Costo} \\
-\cod{llenar\_tabla(etapas, B)} & Construye la tabla DP de $(n+1)\times(B+1)$. & $O(n\cdot B)$ \\
-\cod{reconstruir(dp, etapas, B)} & Recorre la tabla hacia atrás y decide qué etapas se aceleraron. & $O(n)$ \\
-\cod{resolver(etapas, B)} & Llama a las dos anteriores y arma el resultado con su traza. & $O(n\cdot B)$ \\
-\bottomrule
-\end{tabularx}
-\caption{Funciones de \cod{aceleracion.py}.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Costo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{llenar\_tabla(etapas,\ B)} & Construye la tabla DP de \texttt{(n+1)\ x\ (B+1)} & \texttt{O(n·B)} \\
+\texttt{reconstruir(dp,\ etapas,\ B)} & Recorre la tabla hacia atrás y decide qué etapas se aceleraron & \texttt{O(n)} \\
+\texttt{resolver(etapas,\ B)} & Llama a las dos anteriores y arma el resultado con su traza & \texttt{O(n·B)} \\
+\end{longtable}
 
-\subsection{\cod{main.py}}
+\subsection{\texorpdfstring{\texttt{main.py}}{main.py}}
 
 \begin{enumerate}
-  \item Recibe un archivo o una carpeta.
-  \item Para cada caso: lo lee con \cod{leer\_caso}, ejecuta \cod{resolver} 5 veces midiendo con \cod{time.perf\_counter()} y promedia el tiempo.
-  \item Escribe \cod{resultados/<id>.json} e imprime la línea resumen.
-  \item Si es un solo archivo o se pidió \cod{-{}-detalle}, imprime los cuatro bloques con \cod{tabla.py} y las funciones de \cod{comprobar.py}, y guarda el registro de la comprobación.
-  \item Al final escribe \cod{resultados/resumen.json}.
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Recibe un archivo o una carpeta.
+\item
+  Para cada caso: lo lee con \texttt{leer\_caso}, ejecuta \texttt{resolver} 5 veces midiendo con \texttt{time.perf\_counter()} y promedia el tiempo.
+\item
+  Escribe \texttt{resultados/\textless{}id\textgreater{}.json} e imprime la línea resumen.
+\item
+  Si es un solo archivo o se pidió \texttt{-\/-detalle}, imprime los cuatro bloques con \texttt{tabla.py} y las funciones de \texttt{comprobar.py}, y guarda el registro de la comprobación.
+\item
+  Al final escribe \texttt{resultados/resumen.json}.
 \end{enumerate}
 
-\subsection{\cod{tabla.py}}
-\label{sub:tabla}
+\subsection{\texorpdfstring{\texttt{tabla.py}}{tabla.py}}
 
 Dibuja en la terminal lo que hizo la DP con un caso: es el bloque 2 del detalle.
+
 \begin{itemize}
-  \item \textbf{La tabla DP}, con una fila por etapa (etiquetada con su $c$ y su $d$) y una columna por presupuesto $b$. Las casillas por las que pasa la reconstrucción van entre corchetes. Solo se dibuja si tiene hasta 31 columnas ($B\le 30$) y menos de 500 casillas; si no, se avisa y se omite.
-  \item \textbf{La reconstrucción}, de la última etapa a la primera, con la decisión de cada paso.
-  \item \textbf{El resultado}, en una línea.
+\tightlist
+\item
+  \textbf{La tabla DP}, con una fila por etapa (etiquetada con su \texttt{c} y su \texttt{d}) y una columna por presupuesto \texttt{b}. Las casillas por las que pasa la reconstrucción van entre corchetes. Solo se dibuja si tiene hasta 31 columnas (\texttt{B\ \textless{}=\ 30}) y menos de 500 casillas; si no, se avisa y se omite.
+\item
+  \textbf{La reconstrucción}, de la última etapa a la primera, con la decisión de cada paso.
+\item
+  \textbf{El resultado} en una línea.
 \end{itemize}
 
-\begin{lstlisting}
+\begin{verbatim}
 Etapas \ b   |  0   1   2   3   4   5   6   7   8   9  10
-----------------------------------------------------------
+---------------------------------------------------------
 0 ninguna    |  0  [0]  0   0   0   0   0   0   0   0   0
 1 (c=4, d=3) |  0   0   0   0   3  [3]  3   3   3   3   3
 2 (c=3, d=2) |  0   0   0   2   3  [3]  3   5   5   5   5
 3 (c=5, d=4) |  0   0   0   2   3   4   4   5   6   7  [7]
-\end{lstlisting}
+\end{verbatim}
 
-\subsection{\cod{comprobar.py}}
-\label{sub:comprobar}
+\subsection{\texorpdfstring{\texttt{comprobar.py}}{comprobar.py}}
 
 Comprueba la DP de forma independiente: busca el óptimo sin usar la tabla, probando todas las combinaciones.
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-\encabezado \blanco{Función} & \blanco{Qué hace} \\
-\cod{escribir\_datos(B, etapas, escribir)} & Escribe los datos del caso (bloque 1 del detalle). \\
-\cod{fuerza\_bruta(etapas, B, escribir)} & Prueba los $2^n$ subconjuntos y registra cada uno. Devuelve la reducción máxima y todas las soluciones óptimas. \\
-\cod{comprobar(etapas, B, escribir)} & Llama a \cod{fuerza\_bruta} y escribe el óptimo (bloque 3). Devuelve \cod{None} si el caso tiene más de 20 etapas. \\
-\cod{veredicto(dp, fuerza, escribir)} & Compara la DP con la fuerza bruta y escribe \cod{COINCIDE}, \cod{NO COINCIDE} o \cod{SIN COMPROBAR} (bloque 4). \\
-\cod{comprobar\_caso(id, B, etapas, escribir)} & Hace todo lo anterior para un caso; es lo que usa el comando \cod{python src/comprobar.py}. \\
-\bottomrule
-\end{tabularx}
-\caption{Funciones de \cod{comprobar.py}.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{escribir\_datos(B,\ etapas,\ escribir)} & Escribe los datos del caso (bloque 1 del detalle). \\
+\texttt{fuerza\_bruta(etapas,\ B,\ escribir)} & Prueba los \texttt{2\^{}n} subconjuntos y registra cada uno. Devuelve la reducción máxima y todas las soluciones óptimas. \\
+\texttt{comprobar(etapas,\ B,\ escribir)} & Llama a \texttt{fuerza\_bruta} y escribe el óptimo (bloque 3). Devuelve \texttt{None} si el caso tiene más de 20 etapas. \\
+\texttt{veredicto(dp,\ fuerza,\ escribir)} & Compara la DP con la fuerza bruta y escribe \texttt{COINCIDE}, \texttt{NO\ COINCIDE} o \texttt{SIN\ COMPROBAR} (bloque 4). \\
+\texttt{comprobar\_caso(id,\ B,\ etapas,\ escribir)} & Hace todo lo anterior para un caso; es lo que usa el comando \texttt{python\ src/comprobar.py}. \\
+\end{longtable}
 
-Para cada caso de hasta 20 etapas prueba los $2^n$ subconjuntos en orden de tamaño. De cada uno registra:
+Para cada caso de hasta 20 etapas prueba los \texttt{2\^{}n} subconjuntos en orden de tamaño. De cada uno registra:
+
 \begin{itemize}
-  \item Qué etapas se aceleran y cuánto cuesta.
-  \item Si cabe en el presupuesto. Si no cabe, lo anota y no lo evalúa.
-  \item La reducción y la duración resultantes.
-  \item Si es un nuevo mejor o empata con el mejor.
+\tightlist
+\item
+  Qué etapas se aceleran y cuánto cuesta.
+\item
+  Si cabe en el presupuesto. Si no cabe, lo anota y no lo evalúa.
+\item
+  La reducción y la duración resultantes.
+\item
+  Si es un nuevo mejor o empata con el mejor.
 \end{itemize}
 
-Al final lista todas las soluciones óptimas, corre la DP y escribe \cod{COINCIDE} si la DP eligió una de ellas, o \cod{NO COINCIDE} si no. El registro se imprime y se guarda en \cod{resultados/comprobacion/<id>.log}. Con más de 1\,024 combinaciones (más de 10 etapas) solo se escriben las que mejoran el resultado, para que el archivo no sea enorme. Termina con código 1 si algún caso no coincide.
+Al final lista todas las soluciones óptimas, corre la DP y escribe \texttt{COINCIDE} si la DP eligió una de ellas, o \texttt{NO\ COINCIDE} si no. El registro se imprime y se guarda en \texttt{resultados/comprobacion/\textless{}id\textgreater{}.log}. Con más de 1.024 combinaciones (más de 10 etapas) solo se escriben las que mejoran el resultado, para que el archivo no sea enorme. Termina con código 1 si algún caso no coincide.
 
-Fragmento del registro de \cod{ejemplo\_tres\_etapas}:
+Fragmento del registro de \texttt{ejemplo\_tres\_etapas}:
 
-\begin{lstlisting}
+\begin{verbatim}
     #  Etapas aceleradas       Costo  Cabe Reducción Duración  Nota
     6  {1, 3}                      9  sí           7       15  nuevo mejor
     7  {2, 3}                      8  sí           6       16
@@ -429,140 +548,1229 @@ Fragmento del registro de \cod{ejemplo\_tres\_etapas}:
 
 Programación dinámica: acelera {1, 3}, reducción 7, costo 9.
 Resultado: COINCIDE. La DP encontró una de las soluciones óptimas.
-\end{lstlisting}
+\end{verbatim}
 
-\subsection{\cod{generar\_casos.py}}
+\subsection{\texorpdfstring{\texttt{generar\_casos.py}}{generar\_casos.py}}
 
-Crea un caso aleatorio a partir de $n$ y una semilla. La misma semilla siempre produce el mismo caso. Cada etapa tiene $t$ entre 1 y 20, $d$ entre 0 y $t$, y $c$ entre 1 y 15. El presupuesto es la mitad de la suma de los costos, para que no todas las etapas quepan.
+Crea un caso aleatorio a partir de \texttt{n} y una semilla. La misma semilla siempre produce el mismo caso. Cada etapa tiene \texttt{t} entre 1 y 20, \texttt{d} entre 0 y \texttt{t} y \texttt{c} entre 1 y 15. El presupuesto es la mitad de la suma de los costos, para que no todas las etapas quepan.
 
-% ======================= 7 =======================
 \section{El algoritmo, paso a paso}
-\label{sec:algoritmo}
 
-$\DP{i}{b}$ es la mayor reducción que se puede lograr usando solo las primeras $i$ etapas y gastando como máximo $b$:
-\begin{equation*}
-  \DP{i}{b}=
-  \begin{cases}
-    \max\bigl(\DP{i-1}{b},\ \DP{i-1}{b-c_i}+d_i\bigr) & \text{si } c_i\le b,\\
-    \DP{i-1}{b} & \text{si } c_i>b,
-  \end{cases}
-  \qquad \DP{0}{b}=0.
-\end{equation*}
-La respuesta es $\DP{n}{B}$.
+\texttt{DP{[}i{]}{[}b{]}} es la mayor reducción que se puede lograr usando solo las primeras \texttt{i} etapas y gastando como máximo \texttt{b}.
 
-\textbf{Reconstrucción.} Se empieza en $i=n$, $b=B$. Si $\DP{i}{b}\ne\DP{i-1}{b}$, la etapa $i$ se usó: se acelera y $b$ baja en $c_i$. Si son iguales, no se aceleró. Luego se pasa a $i-1$.
+\begin{itemize}
+\tightlist
+\item
+  \texttt{DP{[}0{]}{[}b{]}\ =\ 0}: sin etapas no hay reducción.
+\item
+  Si \texttt{c\_i\ \textgreater{}\ b}, la etapa \texttt{i} no cabe: \texttt{DP{[}i{]}{[}b{]}\ =\ DP{[}i-1{]}{[}b{]}}.
+\item
+  Si \texttt{c\_i\ \textless{}=\ b}, se toma la mejor opción entre no acelerarla, \texttt{DP{[}i-1{]}{[}b{]}}, y acelerarla, \texttt{DP{[}i-1{]}{[}b\ -\ c\_i{]}\ +\ d\_i}.
+\end{itemize}
 
-\textbf{Ejemplo} (\cod{ejemplo\_tres\_etapas}, con $B=10$ y etapas $(t,c,d)$: $(8,4,3)$, $(5,3,2)$ y $(9,5,4)$):
+La respuesta es \texttt{DP{[}n{]}{[}B{]}}.
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{cccccc}
-\encabezado \blanco{Etapa} & \blanco{$b$} & \blanco{$\DP{i}{b}$} & \blanco{$\DP{i-1}{b}$} & \blanco{Decisión} & \blanco{Presupuesto restante} \\
+\textbf{Reconstrucción.} Se empieza en \texttt{i\ =\ n}, \texttt{b\ =\ B}. Si \texttt{DP{[}i{]}{[}b{]}} es distinto de \texttt{DP{[}i-1{]}{[}b{]}}, la etapa \texttt{i} se usó: se acelera y \texttt{b} baja en \texttt{c\_i}. Si son iguales, no se aceleró. Luego se pasa a \texttt{i\ -\ 1}.
+
+\textbf{Ejemplo} (\texttt{ejemplo\_tres\_etapas}, con \texttt{B\ =\ 10} y etapas \texttt{(t,\ c,\ d)}: \texttt{(8,\ 4,\ 3)}, \texttt{(5,\ 3,\ 2)} y \texttt{(9,\ 5,\ 4)}):
+
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+Etapa & b & DP{[}i{]}{[}b{]} & DP{[}i-1{]}{[}b{]} & Decisión & Presupuesto restante \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
 3 & 10 & 7 & 5 & acelerar & 5 \\
 2 & 5 & 3 & 3 & no acelerar & 5 \\
 1 & 5 & 3 & 0 & acelerar & 1 \\
-\bottomrule
-\end{tabular}
-\caption{Reconstrucción del caso \cod{ejemplo\_tres\_etapas}.}
-\end{table}
+\end{longtable}
 
 Se aceleran las etapas 1 y 3, con costo 9. La reducción es 7 y la duración pasa de 22 a 15.
 
-\textbf{Por qué no hace falta guardar las decisiones.} La comparación al llenar la tabla es estricta ($>$): si acelerar empata con no acelerar, se queda el valor de no acelerar. Por eso $\DP{i}{b}\ne\DP{i-1}{b}$ ocurre exactamente cuando la etapa $i$ se aceleró, y la reconstrucción no necesita una segunda tabla.
+\textbf{Por qué no hace falta guardar las decisiones.} La comparación al llenar la tabla es estricta (\texttt{\textgreater{}}): si acelerar empata con no acelerar, se queda el valor de no acelerar. Por eso \texttt{DP{[}i{]}{[}b{]}\ !=\ DP{[}i-1{]}{[}b{]}} ocurre exactamente cuando la etapa \texttt{i} se aceleró, y la reconstrucción no necesita una segunda tabla.
 
-\textbf{Memoria.} La tabla completa ocupa $O(n\cdot B)$ enteros, y la reconstrucción la necesita entera. Una variante que solo guarda dos filas de valores y un bit por casilla con la decisión reduciría la memoria sin cambiar el orden $O(n\cdot B)$; queda para la entrega de experimentación.
+\textbf{Memoria.} La tabla completa ocupa \texttt{O(n·B)} enteros, y la reconstrucción la necesita entera. Una variante que solo guarda dos filas de valores y un bit por casilla con la decisión reduciría la memoria sin cambiar el orden \texttt{O(n·B)}; queda para la entrega de experimentación.
 
-% ======================= 8 =======================
 \section{Casos de prueba propios}
-\label{sec:casos}
 
-Están en \cod{pruebas/casos/}. La respuesta esperada se calculó por fuerza bruta, probando todos los subconjuntos, sin usar la DP.
+Están en \texttt{pruebas/casos/}. La respuesta esperada se calculó por fuerza bruta, probando todos los subconjuntos, sin usar la DP.
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lXr@{}}
-\encabezado \blanco{Caso} & \blanco{Qué prueba} & \blanco{Reducción esperada} \\
-\cod{ejemplo\_tres\_etapas} & Caso básico con traza conocida & 7 \\
-\cod{ejemplo\_almuerzo} & El presupuesto se usa completo & 22 \\
-\cod{voraz\_por\_razon\_falla} & Elegir por la mejor razón $d/c$ daría 160; el óptimo es 220 & 220 \\
-\cod{borde\_presupuesto\_cero} & $B=0$ & 0 \\
-\cod{borde\_costo\_cero} & Una etapa con costo 0 se acelera sin gastar & 2 \\
-\cod{borde\_nada\_cabe} & Ninguna etapa cabe en el presupuesto & 0 \\
-\cod{borde\_todo\_cabe} & Todas caben & 11 \\
-\cod{borde\_sin\_reduccion} & Una etapa con $d=0$ & 4 \\
-\cod{aleatorio\_n15\_s7} & Caso generado con 15 etapas & 87 \\
-\cod{aleatorio\_n200\_s1} & Caso grande: 200 etapas, $B=824$ & --- \\
-\bottomrule
-\end{tabularx}
-\caption{Casos de prueba propios. El de 200 etapas no tiene respuesta esperada: sirve para medir el tiempo.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Reducción esperada
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ejemplo\_tres\_etapas} & Caso básico con traza conocida & 7 \\
+\texttt{ejemplo\_almuerzo} & El presupuesto se usa completo & 22 \\
+\texttt{voraz\_por\_razon\_falla} & Elegir por mejor razón \texttt{d/c} daría 160; el óptimo es 220 & 220 \\
+\texttt{borde\_presupuesto\_cero} & \texttt{B\ =\ 0} & 0 \\
+\texttt{borde\_costo\_cero} & Una etapa con costo 0 se acelera sin gastar & 2 \\
+\texttt{borde\_nada\_cabe} & Ninguna etapa cabe en el presupuesto & 0 \\
+\texttt{borde\_todo\_cabe} & Todas caben & 11 \\
+\texttt{borde\_sin\_reduccion} & Una etapa con \texttt{d\ =\ 0} & 4 \\
+\texttt{aleatorio\_n15\_s7} & Caso generado con 15 etapas & 87 \\
+\texttt{aleatorio\_n200\_s1} & Caso grande: 200 etapas, \texttt{B\ =\ 824} & sin respuesta esperada; mide tiempo \\
+\end{longtable}
 
-% ======================= 9 =======================
 \section{Pruebas automáticas}
-\label{sec:pruebas}
 
-\cod{python -m unittest discover -s pruebas} corre 19 pruebas:
+\texttt{python\ -m\ unittest\ discover\ -s\ pruebas} corre 124 pruebas:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Archivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pruebas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué cubre
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{pruebas/test\_aceleracion.py} & 23 & Parte 1 (lista abajo) \\
+\texttt{pruebas/test\_auditoria.py} & 24 & Parte 2 y variante ponderada (secciones 12.5 y 13) \\
+\texttt{pruebas/test\_combinado.py} & 14 & Presupuesto conjunto (sección 14.4) \\
+\texttt{pruebas/test\_dag.py} & 19 & Etapas en paralelo (sección 15.4) \\
+\texttt{pruebas/test\_monitor.py} & 17 & Lectura del formato del monitor (sección 16) \\
+\texttt{pruebas/test\_lote.py} & 18 & Subida de lotes y del monitor completo (sección 17) \\
+\texttt{pruebas/test\_servidor.py} & 9 & Las rutas de la API del servidor (sección 18) \\
+\end{longtable}
+
+Las de la Parte 1 son:
+
 \begin{itemize}
-  \item Los ejemplos con resultado y traza conocidos.
-  \item Los casos borde.
-  \item Todos los casos de \cod{pruebas/casos}, comparados con su campo \cod{esperado}.
-  \item 300 casos aleatorios con semilla fija, comparados contra fuerza bruta.
-  \item La validación: $d>t$, presupuesto no entero, \cod{etapas} que no es lista y JSON mal escrito.
-  \item La comprobación por fuerza bruta: coincide con la DP en los casos propios, registra las 8 combinaciones del ejemplo y no intenta comprobar casos de más de 20 etapas.
-  \item La vista de la tabla: marca con corchetes el camino de la reconstrucción y no dibuja tablas de más de 31 columnas.
+\tightlist
+\item
+  Los ejemplos con resultado y traza conocidos.
+\item
+  Los casos borde.
+\item
+  Todos los casos de \texttt{pruebas/casos}, comparados con su campo \texttt{esperado}.
+\item
+  300 casos aleatorios con semilla fija, comparados contra fuerza bruta.
+\item
+  La validación: \texttt{d\ \textgreater{}\ t}, presupuesto no entero, \texttt{etapas} que no es lista y JSON mal escrito.
+\item
+  La comprobación por fuerza bruta: coincide con la DP en los casos propios, registra las 8 combinaciones del ejemplo y no intenta comprobar casos de más de 20 etapas.
+\item
+  La vista de la tabla: marca con corchetes el camino de la reconstrucción y no dibuja tablas de más de 31 columnas.
 \end{itemize}
 
-% ======================= 10 =======================
 \section{Resultados verificados}
-\label{sec:verificados}
 
-Estos son los resultados de la versión entregada. Se obtienen con \cod{python src/main.py pruebas/casos -{}-detalle}, y cada uno se verificó de tres formas: contra su respuesta esperada, contra la comprobación por fuerza bruta del programa y contra una fuerza bruta escrita aparte.
+Estos son los resultados de la versión entregada. Se obtienen con \texttt{python\ src/main.py\ pruebas/casos\ -\/-detalle}, y cada uno se verificó de tres formas: contra su respuesta esperada, contra la comprobación por fuerza bruta del programa y contra una fuerza bruta escrita aparte.
 
-\begin{table}[H]
-\centering\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}lrrrrX@{}}
-\encabezado \blanco{Caso} & \blanco{$n$} & \blanco{$B$} & \blanco{Reducción} & \blanco{Esperada} & \blanco{Comprobación por fuerza bruta} \\
-\cod{ejemplo\_tres\_etapas} & 3 & 10 & 7 & 7 & \cod{COINCIDE} \\
-\cod{ejemplo\_almuerzo} & 3 & 5 & 22 & 22 & \cod{COINCIDE} \\
-\cod{voraz\_por\_razon\_falla} & 3 & 50 & 220 & 220 & \cod{COINCIDE} \\
-\cod{borde\_presupuesto\_cero} & 2 & 0 & 0 & 0 & \cod{COINCIDE} \\
-\cod{borde\_costo\_cero} & 2 & 0 & 2 & 2 & \cod{COINCIDE} \\
-\cod{borde\_nada\_cabe} & 2 & 2 & 0 & 0 & \cod{COINCIDE} \\
-\cod{borde\_todo\_cabe} & 3 & 100 & 11 & 11 & \cod{COINCIDE} \\
-\cod{borde\_sin\_reduccion} & 2 & 5 & 4 & 4 & \cod{COINCIDE} (hay 2 soluciones óptimas) \\
-\cod{aleatorio\_n15\_s7} & 15 & 33 & 87 & 87 & \cod{COINCIDE} (32\,768 combinaciones) \\
-\cod{aleatorio\_n200\_s1} & 200 & 824 & 942 & --- & \cod{SIN COMPROBAR} ($2^{200}$ combinaciones) \\
-\bottomrule
-\end{tabularx}
-\caption{Resultados de la versión entregada.}
-\end{table}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+B
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Reducción
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Esperada
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Comprobación por fuerza bruta
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ejemplo\_tres\_etapas} & 3 & 10 & 7 & 7 & COINCIDE \\
+\texttt{ejemplo\_almuerzo} & 3 & 5 & 22 & 22 & COINCIDE \\
+\texttt{voraz\_por\_razon\_falla} & 3 & 50 & 220 & 220 & COINCIDE \\
+\texttt{borde\_presupuesto\_cero} & 2 & 0 & 0 & 0 & COINCIDE \\
+\texttt{borde\_costo\_cero} & 2 & 0 & 2 & 2 & COINCIDE \\
+\texttt{borde\_nada\_cabe} & 2 & 2 & 0 & 0 & COINCIDE \\
+\texttt{borde\_todo\_cabe} & 3 & 100 & 11 & 11 & COINCIDE \\
+\texttt{borde\_sin\_reduccion} & 2 & 5 & 4 & 4 & COINCIDE (hay 2 soluciones óptimas) \\
+\texttt{aleatorio\_n15\_s7} & 15 & 33 & 87 & 87 & COINCIDE (32.768 combinaciones) \\
+\texttt{aleatorio\_n200\_s1} & 200 & 824 & 942 & --- & SIN COMPROBAR (\texttt{2\^{}200} combinaciones) \\
+\end{longtable}
 
 El caso de 200 etapas no se puede comprobar por fuerza bruta. Su resultado se verificó con una programación dinámica distinta, de una sola fila, que también da 942.
 
 Para repetir la verificación:
 
-\begin{lstlisting}
+\begin{verbatim}
 python -m unittest discover -s pruebas
 python src/main.py pruebas/casos --detalle
-\end{lstlisting}
+\end{verbatim}
 
-El primer comando debe terminar con \cod{Ran 19 tests} y \cod{OK}. El segundo debe mostrar 9 veces \cod{Resultado: COINCIDE} y 1 vez \cod{Resultado: SIN COMPROBAR}.
+El primer comando debe terminar con \texttt{Ran\ 124\ tests} y \texttt{OK}. El segundo debe mostrar, para la Parte 1, 9 veces \texttt{Resultado:\ COINCIDE} y 1 vez \texttt{Resultado:\ SIN\ COMPROBAR}; para la Parte 2, los resultados de la sección 12.6.
 
-% ======================= 11 =======================
 \section{Limitaciones}
-\label{sec:limitaciones}
 
 \begin{itemize}
-  \item \textbf{Pseudo-polinomial:} el tiempo y la memoria crecen con el valor de $B$. Con un $B$ de millones, la tabla tiene millones de casillas por etapa y puede no caber en memoria.
-  \item Solo acepta valores enteros. Un $B$ con decimales se rechaza.
-  \item Si hay varias soluciones óptimas, devuelve una sola. Por cómo funciona la reconstrucción, cuando hay empate prefiere no acelerar la etapa de número mayor.
-  \item La tabla completa solo se guarda en la traza si tiene menos de 500 casillas, para que los archivos de salida no sean enormes.
-  \item La comprobación por fuerza bruta solo alcanza casos de hasta 20 etapas.
-  \item No lee el formato del caso de referencia del monitor (sección~\ref{sec:entrada}).
-  \item No incluye la segunda parte del Subproyecto~3, la cobertura mínima de auditoría, por indicación del curso.
+\tightlist
+\item
+  \textbf{Pseudo-polinomial:} el tiempo y la memoria crecen con el valor de \texttt{B}. Con un \texttt{B} de millones, la tabla tiene millones de casillas por etapa y puede no caber en memoria.
+\item
+  Solo acepta valores enteros. Un \texttt{B} con decimales se rechaza.
+\item
+  Si hay varias soluciones óptimas, devuelve una sola. Por cómo funciona la reconstrucción, cuando hay empate prefiere no acelerar la etapa de número mayor.
+\item
+  La tabla completa solo se guarda en la traza si tiene menos de 500 casillas, para que los archivos de salida no sean enormes.
+\item
+  La comprobación por fuerza bruta solo alcanza casos de hasta 20 etapas.
+\item
+  Del formato del monitor no usa \texttt{importancia} ni las variaciones de auditoría \texttt{"parcial"} (sección 16). Por consola, un archivo completo del monitor sin variante se lee solo como aceleración; para sacar los cinco problemas hay que subirlo en la web (sección 17).
+\item
+  Los lotes solo se leen desde la web; \texttt{src/main.py} corre un archivo por caso o una carpeta.
+\item
+  La fuerza bruta de la auditoría solo alcanza casos de hasta 20 interacciones; con más, el voraz se corre pero no se compara con el óptimo.
+\item
+  En el presupuesto conjunto, \texttt{combinada\_exacta} usa esa fuerza bruta (hasta 20 interacciones); \texttt{combinada\_voraz} no tiene ese límite. La fuerza bruta conjunta del veredicto solo corre con \texttt{m\ +\ n\ \textless{}=\ 22}.
+\item
+  En las etapas en paralelo, \texttt{dag\_exacto} solo corre con \texttt{n\ \textless{}=\ 18}; con más etapas solo se corre la heurística.
 \end{itemize}
+
+\section{Parte 2: cobertura mínima de auditoría}
+
+Hay \texttt{n} interacciones candidatas a auditar y \texttt{r} categorías de riesgo. Cada interacción, si se audita, cubre un subconjunto de categorías. Se busca el menor número de interacciones que cubra todas las categorías. Es \emph{Set Cover}, NP-difícil, así que se resuelve con un voraz que usa a lo sumo \texttt{H(d)} veces el óptimo, y en casos pequeños se compara con el óptimo real calculado por fuerza bruta. El pseudocódigo con la numeración de líneas está en \href{PSEUDOCODIGO.md}{\texttt{docs/PSEUDOCODIGO.md}} (secciones 3, 4 y 5).
+
+\subsection{Formato de entrada}
+
+\begin{verbatim}
+{
+  "id": "auditoria_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": ["S", "P", "F", "A", "T", "L"],
+  "interacciones": [
+    { "id": "Ana",  "cubre": ["S", "P", "F"] },
+    { "id": "Beto", "cubre": ["A", "T", "L"] },
+    { "id": "Caro", "cubre": ["S", "P", "A", "T"] }
+  ],
+  "esperado": { "factible": true, "voraz": ["Caro", "Ana", "Beto"], "optimo": 2 }
+}
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Campo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Significado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{tipo} & Debe ser \texttt{"auditoria"}. Un caso sin \texttt{tipo} (o con \texttt{"aceleracion"}) es de la Parte 1. \\
+\texttt{categorias} & Nombres de las \texttt{r} categorías, sin repetir. \\
+\texttt{interacciones} & Una entrada por interacción, con \texttt{id} (texto, sin repetir) y \texttt{cubre} (lista de categorías, sin repetir). \\
+\texttt{esperado} & Opcional; solo lo usan las pruebas. \\
+\end{longtable}
+
+Un caso se rechaza (INVÁLIDO) si le falta un campo, si una categoría o un \texttt{id} está repetido, o si una interacción cubre una categoría que no está en \texttt{categorias}. Un caso donde nadie cubre alguna categoría \textbf{no} es inválido: se lee bien y el programa reporta que no es factible.
+
+\texttt{src/lectura.py} decide el tipo con \texttt{tipo\_de\_caso}. \texttt{leer\_caso} sigue leyendo solo casos de aceleración, \texttt{leer\_auditoria} lee los de auditoría y \texttt{leer\_cualquiera} lee ambos. \texttt{listar\_casos(carpeta)} devuelve solo los de aceleración (como antes); \texttt{main.py} usa \texttt{listar\_casos(carpeta,\ incluir\_auditoria=True)}.
+
+\subsection{Ejecución y salida}
+
+\begin{verbatim}
+python src/main.py pruebas/casos/auditoria_voraz_falla.json
+\end{verbatim}
+
+En la línea de resumen se ve la selección del voraz, el óptimo y la razón:
+
+\begin{verbatim}
+auditoria_voraz_falla: auditar ['Caro', 'Ana', 'Beto'] (3 de 3), óptimo 2, razón 1.500 <= H(4) = 2.083, 0.004 ms
+\end{verbatim}
+
+Con un solo archivo, o con \texttt{-\/-detalle}, se imprimen seis bloques, que también quedan en \texttt{resultados/comprobacion/\textless{}id\textgreater{}.log}:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bloque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué muestra
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{{[}1{]}\ DATOS\ DEL\ CASO} & \texttt{n}, \texttt{r} y lo que cubre cada interacción \\
+\texttt{{[}2{]}\ FACTIBILIDAD} & Si alguna categoría no la cubre nadie, dice cuál y se salta al veredicto \\
+\texttt{{[}3{]}\ VORAZ\ PASO\ A\ PASO} & En cada paso: categorías que faltan, aporte de cada interacción no elegida, la elegida y si hubo empate \\
+\texttt{{[}4{]}\ CONTEO\ POR\ LÍNEA} & Veces esperadas y contadas de cada línea 1--20, las cantidades \texttt{k,\ N,\ P,\ Q,\ U,\ S}, el total contra \texttt{3r\ +\ 2n\ +\ 5\ +\ 2kn\ +\ 5k\ +\ 3N\ +\ 2P\ +\ Q\ +\ U\ +\ 2S} y la comprobación de \texttt{N\ =\ kn\ −\ k(k−1)/2} \\
+\texttt{{[}5{]}\ FUERZA\ BRUTA} & Óptimo real (solo \texttt{n\ \textless{}=\ 20}), \texttt{d}, \texttt{H(d)} y la razón voraz/óptimo \\
+\texttt{{[}6{]}\ VEREDICTO} & \texttt{ÓPTIMO}, \texttt{DENTRO\ DE\ LA\ COTA}, \texttt{NO\ FACTIBLE}, \texttt{SIN\ COMPARAR} o \texttt{FALLA} \\
+\end{longtable}
+
+\texttt{resultados/\textless{}id\textgreater{}.json} guarda \texttt{tipo}, \texttt{n}, \texttt{r}, \texttt{factible}, \texttt{faltantes}, \texttt{voraz}, \texttt{tamano\_voraz}, \texttt{tiempo\_ms} (promedio de 5 ejecuciones), y si \texttt{n\ \textless{}=\ 20} también \texttt{optimo}, \texttt{optimo\_elegidas}, \texttt{d}, \texttt{H\_d}, \texttt{razon} y \texttt{cumple\_cota}. El campo \texttt{traza} tiene un elemento por paso del voraz.
+
+\subsection{Código}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Archivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{src/auditoria.py} & \texttt{factibilidad} (O(n·r)), \texttt{voraz} (con traza; \texttt{con\_traza=False} para medir), \texttt{contar\_voraz\_por\_linea} y la tabla \texttt{LINEAS\_VORAZ}, \texttt{formula\_voraz}, \texttt{fuerza\_bruta} (máscaras de bits, \texttt{n\ \textless{}=\ 20}), \texttt{armonico}, \texttt{cota} y \texttt{es\_cobertura} \\
+\texttt{src/detalle\_auditoria.py} & Escribe los seis bloques del detalle \\
+\texttt{src/main.py} & Si el caso es de auditoría, llama a \texttt{correr\_auditoria} y \texttt{mostrar\_detalle\_auditoria} \\
+\texttt{src/experimentos.py} & \texttt{-\/-parte2}: E5, E6 y E7 \\
+\end{longtable}
+
+\subsection{Función de eficiencia del voraz}
+
+Contando una unidad por línea ejecutada (la condición de un ciclo de \texttt{m} vueltas cuenta \texttt{m\ +\ 1}):
+
+\texttt{T(n,\ r)\ =\ 3r\ +\ 2n\ +\ 5\ +\ 2kn\ +\ 5k\ +\ 3N\ +\ 2P\ +\ Q\ +\ U\ +\ 2S}
+
+donde \texttt{k} son las interacciones elegidas, \texttt{N\ =\ kn\ −\ k(k−1)/2} las interacciones no elegidas revisadas, \texttt{P} las categorías revisadas al calcular aportes, \texttt{Q} las que todavía faltaban, \texttt{U} las veces que cambia la mejor de una vuelta y \texttt{S} la suma de \texttt{\textbar{}cubre\textbar{}} de las elegidas. Como \texttt{k\ \textless{}=\ mín(n,\ r)} y cada vuelta cuesta \texttt{O(n·r)}, \texttt{T(n,\ r)\ =\ O(n·r·mín(n,\ r))}.
+
+\subsection{Casos y pruebas}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Voraz
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Óptimo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{auditoria\_ejemplo} & Caso básico: elige \texttt{I1} y luego \texttt{I4} & 2 & 2 \\
+\texttt{auditoria\_voraz\_falla} & Ana, Beto y Caro: el voraz no es óptimo, \texttt{3/2\ \textless{}=\ H(4)} & 3 & 2 \\
+\texttt{auditoria\_no\_factible} & Nadie cubre \texttt{T} & --- & --- \\
+\texttt{auditoria\_borde\_una\_cubre\_todo} & Una interacción cubre todo & 1 & 1 \\
+\end{longtable}
+
+\texttt{pruebas/test\_auditoria.py} revisa esos casos y su \texttt{esperado}; 500 casos aleatorios (semilla 5050) donde el conteo coincide con la fórmula y \texttt{N\ =\ kn\ −\ k(k−1)/2}; 300 casos pequeños (semilla 3030) donde el voraz siempre da una cobertura válida y \texttt{voraz/óptimo\ \textless{}=\ H(d)}; \texttt{H(d)}, y la validación del formato.
+
+\subsection{Resultados verificados}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+r
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Voraz
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Óptimo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Conteo = fórmula
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Veredicto
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{auditoria\_ejemplo} & 5 & 5 & I1, I4 & 2 & 148 = 148 & ÓPTIMO \\
+\texttt{auditoria\_voraz\_falla} & 3 & 6 & Caro, Ana, Beto & 2 & 155 = 155 & DENTRO DE LA COTA \\
+\texttt{auditoria\_no\_factible} & 5 & 5 & --- & --- & --- & NO FACTIBLE (falta \texttt{T}) \\
+\texttt{auditoria\_borde\_una\_cubre\_todo} & 3 & 5 & I2 & 1 & 85 = 85 & ÓPTIMO \\
+\end{longtable}
+
+\subsection{\texorpdfstring{Experimentos (\texttt{python\ src/experimentos.py\ -\/-parte2})}{Experimentos (python src/experimentos.py -\/-parte2)}}
+
+Mismas reglas que la Parte 1: semillas fijas, generación fuera del tiempo, \texttt{gc} desactivado, 1 calentamiento + 7 repeticiones, mediana, mínimo y máximo. Salen \texttt{resultados/experimentos/E5\_voraz\_vs\_n.csv}, \texttt{E6\_voraz\_vs\_r.csv}, \texttt{E7\_razon\_voraz\_optimo.csv} y en \texttt{figuras/} las gráficas \texttt{E5\_*.png}, \texttt{E6\_*.png} (tiempo, cociente, log-log y operaciones) y \texttt{E7\_razon.png}.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{E5:} \texttt{n} = 200, 400, 800, 1600, 3200 con \texttt{r\ =\ 50}.
+\item
+  \textbf{E6:} \texttt{r} = 25, 50, 100, 200, 400 con \texttt{n\ =\ 500}.
+\item
+  \textbf{E6b:} los mismos \texttt{r} con \texttt{n\ =\ 500} en una familia de peor caso (\texttt{generar\_peor\_caso}): \texttt{k\ =\ r/2\ +\ 1} elecciones con interacciones de unas \texttt{r/2} categorías, que alcanza el orden de \texttt{n·r·mín(n,\ r)}. Se corre sola con \texttt{python\ src/experimentos.py\ -\/-e6b} (compara con el CSV de E6 ya guardado). Salen \texttt{E6b\_voraz\_peor\_caso.csv} y \texttt{figuras/E6b\_*.png}.
+\item
+  \textbf{E7:} 300 casos con \texttt{n\ \textless{}=\ 18}: razón voraz/óptimo contra \texttt{H(d)}.
+\end{itemize}
+
+Los números y su lectura están en el informe (sección de la Parte 2) y en \href{REPORTE_AUDITORIA.md}{\texttt{docs/REPORTE\_AUDITORIA.md}}.
+
+\section{Variante 1: cobertura ponderada}
+
+Auditar la interacción \texttt{j} cuesta \texttt{a\_j} (entero ≥ 0) y se busca cubrir todas las categorías con \textbf{costo total mínimo}. El voraz ponderado es el mismo voraz de la sección 12 con una sola línea distinta, la 14:
+
+\texttt{si\ nuevas\ \textgreater{}\ 0\ y\ (mejor\ =\ 0\ o\ a{[}j{]}·maxNuevas\ \textless{}\ a{[}mejor{]}·nuevas)}
+
+Elige la interacción de menor costo por categoría nueva (productos cruzados, sin decimales; en un empate, la de menor índice). Usa a lo sumo \texttt{H(d)} veces el costo óptimo (Chvátal, 1979). Pseudocódigo: secciones 6 y 7 de \href{PSEUDOCODIGO.md}{\texttt{docs/PSEUDOCODIGO.md}}.
+
+\subsection{Formato}
+
+Cada interacción trae \texttt{"costo"}. Si una lo trae, todas deben traerlo; un costo negativo o no entero se rechaza.
+
+\begin{verbatim}
+{
+  "id": "ponderada_voraz_falla",
+  "tipo": "auditoria",
+  "categorias": ["S", "P", "F", "A"],
+  "interacciones": [
+    { "id": "X", "cubre": ["S", "P", "F", "A"], "costo": 44 },
+    { "id": "Y", "cubre": ["S", "P", "F"], "costo": 30 },
+    { "id": "W", "cubre": ["A"], "costo": 15 }
+  ]
+}
+\end{verbatim}
+
+\subsection{Ejecución y salida}
+
+\begin{verbatim}
+python src/main.py pruebas/casos/ponderada_voraz_falla.json
+\end{verbatim}
+
+\begin{verbatim}
+ponderada_voraz_falla: auditar ['X'] (1 de 3), óptimo 1, razón 1.000 <= H(4) = 2.083, 0.003 ms
+ponderada_voraz_falla (ponderado): auditar ['Y', 'W'], costo 45, óptimo 44, razón 1.023 <= H(4) = 2.083, 0.005 ms
+\end{verbatim}
+
+Con costos, el detalle tiene nueve bloques: los {[}1{]}--{[}5{]} de la sección 12.2 (el {[}1{]} muestra el costo de cada interacción), y además:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bloque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué muestra
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{{[}6{]}\ VORAZ\ PONDERADO\ PASO\ A\ PASO} & En cada paso: lo que falta, \texttt{costo/nuevas} de cada candidata (\texttt{-} si no aporta), la elegida con su costo y si hubo empate; al final el costo total y lo que costaría la selección del voraz sin costos \\
+\texttt{{[}7{]}\ CONTEO\ POR\ LÍNEA} & Igual que el {[}4{]}, para el ponderado (misma fórmula) \\
+\texttt{{[}8{]}\ FUERZA\ BRUTA\ PONDERADA} & Costo óptimo real (los \texttt{2\^{}n} subconjuntos, solo \texttt{n\ \textless{}=\ 20}), \texttt{d}, \texttt{H(d)} y \texttt{costo(voraz)/costo(óptimo)} \\
+\texttt{{[}9{]}\ VEREDICTO} & El de la versión sin costos y el de la ponderada \\
+\end{longtable}
+
+\texttt{resultados/\textless{}id\textgreater{}.json} agrega \texttt{"ponderado"} con \texttt{voraz}, \texttt{costo\_voraz}, \texttt{tiempo\_ms}, \texttt{traza} y, si \texttt{n\ \textless{}=\ 20}, \texttt{costo\_optimo}, \texttt{optimo\_elegidas}, \texttt{d}, \texttt{H\_d}, \texttt{razon} y \texttt{cumple\_cota}.
+
+\subsection{Código}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función (\texttt{src/auditoria.py})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{voraz\_ponderado} & Voraz con la línea 14 ponderada; devuelve además \texttt{costo\_total} y la traza con \texttt{razones} \\
+\texttt{contar\_ponderado\_por\_linea} & Conteo línea por línea; misma fórmula que el voraz \\
+\texttt{fuerza\_bruta\_ponderada} & Costo mínimo revisando los \texttt{2\^{}n} subconjuntos en \texttt{O(2\^{}n)}; \texttt{n\ \textless{}=\ 20} \\
+\texttt{cota\_ponderada} & \texttt{costo(voraz)/costo(óptimo)} contra \texttt{H(d)} \\
+\end{longtable}
+
+\texttt{voraz} y \texttt{voraz\_ponderado} comparten el cuerpo (\texttt{\_voraz}); solo la línea 14 (\texttt{\_mejora}) depende de la variante. Lo mismo \texttt{contar\_voraz\_por\_linea} y \texttt{contar\_ponderado\_por\_linea} (\texttt{\_contar}).
+
+\subsection{Casos, pruebas y resultados}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Voraz sin costos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Voraz ponderado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Costo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Óptimo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Conteo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Veredicto ponderado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ponderada\_ejemplo} & I1, I4 (costaría 11) & I2, I3, I5 & 5 & 5 & 193 = 193 & ÓPTIMO \\
+\texttt{ponderada\_voraz\_falla} & X & Y, W & 45 & 44 & 108 = 108 & DENTRO DE LA COTA (45/44 ≤ H(4)) \\
+\end{longtable}
+
+Pruebas (clase \texttt{VariantePonderada}): los dos casos y su \texttt{esperado}; 300 casos aleatorios con costos (semilla 6060) con cobertura válida y \texttt{costo(voraz)\ \textless{}=\ H(d)·óptimo}; 500 casos (semilla 7070) donde el conteo coincide con la fórmula; costos iguales dan lo mismo que el voraz sin costos; la fuerza bruta ponderada contra una enumeración aparte; y la validación del costo.
+
+\subsection{Experimento E8}
+
+\texttt{python\ src/experimentos.py\ -\/-e8} (o \texttt{-\/-parte2}). Tiempo del voraz ponderado con \texttt{n} = 200, 400, 800, 1600, 3200 y \texttt{r\ =\ 50} (costos entre 1 y 100), y razón \texttt{costo(voraz)/costo(óptimo)} contra \texttt{H(d)} en 300 casos con \texttt{n\ \textless{}=\ 18} (costos entre 1 y 20). Salen \texttt{resultados/experimentos/E8\_ponderado\_vs\_n.csv}, \texttt{E8\_razon\_ponderada.csv} y \texttt{figuras/E8\_*.png}. Los números están en el informe y en \href{REPORTE_PONDERADA.md}{\texttt{docs/REPORTE\_PONDERADA.md}}.
+
+\section{Variante 2: presupuesto conjunto}
+
+Hay un único presupuesto \texttt{B} para auditar interacciones y acelerar etapas (enunciado §4.4, viñeta 2). La auditoría debe cubrir \textbf{todas} las categorías y lo que sobra se usa para acelerar. Notación: \texttt{n} etapas, \texttt{m} interacciones (cada una con costo), \texttt{r} categorías, \texttt{d} = máximo de categorías de una interacción. Pseudocódigo: sección 8 de \href{PSEUDOCODIGO.md}{\texttt{docs/PSEUDOCODIGO.md}}.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Exacta:} \texttt{a*} = costo mínimo de una cobertura (fuerza bruta ponderada, sección 13). Si \texttt{a*\ \textgreater{}\ B}, el caso es \texttt{infactible}. Si no, se llena la tabla DP \textbf{una sola vez} con presupuesto \texttt{B} y se reconstruye desde la columna \texttt{B\ −\ a*}.
+\item
+  \textbf{Voraz:} \texttt{a\_v} = costo del voraz ponderado (\texttt{a\_v\ \textless{}=\ H(d)·a*}). Si \texttt{a\_v\ \textgreater{}\ B}, el estado es \texttt{infactible\ con\ el\ voraz} (puede pasar aunque \texttt{a*\ \textless{}=\ B}). Se reconstruye desde \texttt{B\ −\ a\_v} en la \textbf{misma} tabla.
+\item
+  \textbf{Pérdida real:} \texttt{DP{[}n{]}{[}B\ −\ a*{]}\ −\ DP{[}n{]}{[}B\ −\ a\_v{]}}. \textbf{Pérdida máxima teórica:} \texttt{DP{[}n{]}{[}B\ −\ a*{]}\ −\ DP{[}n{]}{[}B\ −\ mín(B,\ ⌊H(d)·a*⌋){]}}. Las dos se leen de la última fila de la tabla, que ya tiene la mejor reducción para todos los presupuestos \texttt{0..B}.
+\end{itemize}
+
+Por qué la exacta es óptima: \texttt{DP{[}n{]}{[}b{]}} no decrece en \texttt{b}, y cualquier solución gasta al menos \texttt{a*} en auditar, así que le quedan a lo sumo \texttt{B\ −\ a*} para acelerar y su reducción es a lo sumo \texttt{DP{[}n{]}{[}B\ −\ a*{]}}, que es justo lo que logra la exacta.
+
+\subsection{Formato}
+
+\begin{verbatim}
+{
+  "id": "combinado_con_perdida",
+  "tipo": "combinado",
+  "B": 50,
+  "etapas": [{ "t": 10, "c": 6, "d": 6 }, { "t": 8, "c": 5, "d": 4 }, { "t": 7, "c": 1, "d": 1 }],
+  "categorias": ["S", "P", "F", "A"],
+  "interacciones": [
+    { "id": "X", "cubre": ["S", "P", "F", "A"], "costo": 44 },
+    { "id": "Y", "cubre": ["S", "P", "F"], "costo": 30 },
+    { "id": "W", "cubre": ["A"], "costo": 15 }
+  ]
+}
+\end{verbatim}
+
+Las etapas se validan como en un caso de aceleración (sección 4) y las interacciones como en uno de auditoría (sección 12.1); además todas deben traer \texttt{"costo"}. Lo valida \texttt{lectura.validar\_combinado}. \texttt{listar\_casos} sin \texttt{incluir\_auditoria} no devuelve los casos combinados (igual que los de auditoría), así \texttt{comprobar.py} sigue viendo solo los de aceleración.
+
+\subsection{Ejecución y salida}
+
+\begin{verbatim}
+python src/main.py pruebas/casos/combinado_con_perdida.json
+\end{verbatim}
+
+\begin{verbatim}
+combinado_con_perdida: exacta a* = 44, acelerar [1], duración 25 -> 19; voraz a_v = 45, acelerar [2], duración 25 -> 21; pérdida 2 (máx. teórica 6), 0.042 ms
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bloque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué muestra
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{{[}1{]}\ DATOS\ DEL\ CASO} & \texttt{B}, las etapas con \texttt{t}, \texttt{c}, \texttt{d} y las interacciones con lo que cubren y su costo \\
+\texttt{{[}2{]}\ AUDITORÍA\ EXACTA} & La cobertura de costo mínimo, \texttt{a*} y los subconjuntos revisados; o por qué es infactible \\
+\texttt{{[}3{]}\ AUDITORÍA\ VORAZ} & El voraz ponderado paso a paso (\texttt{costo/nuevas} de cada candidata), \texttt{a\_v} y \texttt{a\_v/a*} contra \texttt{H(d)} \\
+\texttt{{[}4{]}\ PRESUPUESTO\ QUE\ SOBRA} & \texttt{B\ −\ a*} y \texttt{B\ −\ a\_v} \\
+\texttt{{[}5{]}\ ACELERACIÓN} & El tamaño de la única tabla, la reconstrucción de cada versión desde su columna, las etapas aceleradas, la reducción, la duración final y el gasto total \\
+\texttt{{[}6{]}\ PÉRDIDA} & La última fila \texttt{DP{[}n{]}{[}0..B{]}} (si tiene hasta 80 casillas), si no decrece, el tope \texttt{mín(B,\ ⌊H(d)·a*⌋)}, la pérdida máxima teórica y la real \\
+\texttt{{[}7{]}\ VEREDICTO} & Que las dos soluciones cubren todo y caben en \texttt{B}, \texttt{0\ \textless{}=\ pérdida\ \textless{}=\ máxima\ teórica} y la comparación con la fuerza bruta conjunta (si \texttt{m\ +\ n\ \textless{}=\ 22}) \\
+\end{longtable}
+
+Todo se guarda en \texttt{resultados/comprobacion/\textless{}id\textgreater{}.log}. \texttt{resultados/\textless{}id\textgreater{}.json} trae \texttt{exacta} y \texttt{voraz} (estado, \texttt{a}, \texttt{auditar}, \texttt{presupuesto\_aceleracion}, \texttt{etapas\_aceleradas}, \texttt{costo\_aceleracion}, \texttt{gasto\_total}, \texttt{reduccion}, \texttt{duracion\_original}, \texttt{duracion\_final}, \texttt{reconstruccion}), \texttt{d}, \texttt{H\_d}, \texttt{tope}, \texttt{perdida}, \texttt{perdida\_teorica\_max} y \texttt{tiempo\_ms}.
+
+\subsection{Código}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función (\texttt{src/combinado.py})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Costo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{combinada\_exacta(caso,\ dp=None)} & \texttt{a*} por fuerza bruta ponderada; si cabe, la tabla con \texttt{B} y la reconstrucción desde \texttt{B\ −\ a*} & \texttt{O(2\^{}m\ +\ m·r\ +\ n·B)}, \texttt{m\ \textless{}=\ 20} \\
+\texttt{combinada\_voraz(caso,\ dp=None)} & \texttt{a\_v} por el voraz ponderado; reconstrucción desde \texttt{B\ −\ a\_v} & \texttt{O(m·r·mín(m,\ r)\ +\ n·B)} \\
+\texttt{comparar(caso)} & Las dos sobre la misma tabla (se llena una vez), la pérdida real y la máxima teórica & la suma de las dos, con una sola tabla \\
+\texttt{tope\_teorico(B,\ a*,\ d)} & \texttt{mín(B,\ ⌊H(d)·a*⌋)}, exacto con fracciones & \texttt{O(d)} \\
+\texttt{no\_decrece(fila)} & Comprueba que \texttt{DP{[}n{]}{[}b{]}\ \textless{}=\ DP{[}n{]}{[}b+1{]}} & \texttt{O(B)} \\
+\texttt{fuerza\_bruta\_conjunta(caso)} & Todas las coberturas (no solo la más barata) por todos los subconjuntos de etapas que caben con ellas; no usa la DP & \texttt{O(2\^{}m·(m\ +\ 2\^{}n)\ +\ 2\^{}n·n)} \\
+\texttt{es\_valida(caso,\ resultado)} & La solución cubre todo, cabe en \texttt{B} y su reducción es la suma de sus \texttt{d} & \texttt{O(m·r\ +\ n)} \\
+\end{longtable}
+
+Si se pasa \texttt{dp} (una tabla ya llenada con presupuesto \texttt{B}), las dos primeras la reutilizan. Los bloques del detalle están en \texttt{src/detalle\_combinado.py}.
+
+\subsection{Casos, pruebas y resultados}
+
+Los tres casos usan las etapas \texttt{(t,\ c,\ d)} = (10, 6, 6), (8, 5, 4), (7, 1, 1), con duración sin acelerar 25.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Auditoría
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\texttt{B}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\texttt{a*} / \texttt{a\_v}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Exacta
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Voraz
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pérdida (máx. teórica)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{combinado\_sin\_perdida} & la de \texttt{ponderada\_ejemplo} & 15 & 5 / 5 & acelera \{1, 3\}, 25 → 18 & acelera \{1, 3\}, 25 → 18 & 0 (1) \\
+\texttt{combinado\_con\_perdida} & la de \texttt{ponderada\_voraz\_falla} & 50 & 44 / 45 & acelera \{1\}, 25 → 19 & acelera \{2\}, 25 → 21 & 2 (6) \\
+\texttt{combinado\_infactible} & la de \texttt{ponderada\_voraz\_falla} & 40 & 44 / 45 & infactible & infactible con el voraz & --- \\
+\end{longtable}
+
+Pruebas (\texttt{pruebas/test\_combinado.py}): los tres casos contra su \texttt{esperado}; el caso con \texttt{B\ =\ 44}, donde la exacta cabe sin acelerar nada y el voraz no; una categoría sin cubrir; que pasar la misma tabla da lo mismo; el tope teórico; 200 casos aleatorios pequeños (semilla 2026, hasta 6 etapas y 6 interacciones) donde la exacta coincide con la fuerza bruta conjunta, las dos soluciones son válidas, \texttt{DP{[}n{]}{[}·{]}} no decrece y \texttt{0\ \textless{}=\ pérdida\ \textless{}=\ máxima\ teórica}; 200 tablas aleatorias cuyas filas no decrecen; y la lectura del nuevo tipo.
+
+\subsection{Experimentos E9 y E10}
+
+\texttt{python\ src/experimentos.py\ -\/-variantes}.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{E9:} para \texttt{n} = 5, 10, 20, 40, 80, 160 etapas, 200 casos aleatorios cada uno (6 a 14 interacciones con costos de 1 a 30, 4 a 10 categorías, \texttt{B\ =\ a\_v\ +\ Σc/2}). Guarda la pérdida real y la máxima teórica de cada caso (\texttt{E9\_perdida\_casos.csv}), su promedio y máximo por \texttt{n} (\texttt{E9\_perdida\_vs\_n.csv}) y \texttt{figuras/E9\_perdida.png}.
+\item
+  \textbf{E10:} tiempo de \texttt{combinada\_voraz} con \texttt{n} = 100, 200, 400, 800, 1600 (n etapas, n interacciones, \texttt{r\ =\ 50}), dividido entre las líneas contadas por los contadores ya validados: \texttt{T\_DP(n,\ B)} del Algoritmo 4 más \texttt{T\_voraz} del voraz ponderado. Sale \texttt{E10\_combinada\_voraz\_vs\_n.csv} y \texttt{figuras/E10\_*.png}.
+\end{itemize}
+
+Los números están en el informe y en \href{REPORTE_COMBINADA.md}{\texttt{docs/REPORTE\_COMBINADA.md}}.
+
+\section{Variante 3: etapas en paralelo}
+
+El flujo es un grafo acíclico dirigido con \texttt{n} etapas y \texttt{m} aristas de precedencia (enunciado §4.4, viñeta 3). La arista \texttt{{[}u,\ v{]}} dice que \texttt{v} empieza cuando termina \texttt{u}. La duración del flujo es la de la \textbf{ruta más larga} (la ruta crítica). Acelerar una etapa cuesta \texttt{c} y le quita \texttt{d}, como en la Parte 1. Pseudocódigo: secciones 9, 10 y 11 de \href{PSEUDOCODIGO.md}{\texttt{docs/PSEUDOCODIGO.md}}.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Duración:} orden topológico (Kahn) y programación dinámica sobre ese orden: \texttt{fin{[}v{]}\ =\ t{[}v{]}\ +\ máx\ fin{[}u{]}} sobre las predecesoras \texttt{u}. Conteo línea por línea: \texttt{8n\ +\ 5m\ +\ 7} para el orden y \texttt{5n\ +\ 2m\ +\ 3\ +\ w\ +\ y} para la ruta (\texttt{w} = veces que mejora un inicio, \texttt{y} = veces que mejora la duración); en total entre \texttt{13n\ +\ 7m\ +\ 10} y \texttt{14n\ +\ 8m\ +\ 10}, es decir \texttt{Θ(n\ +\ m)}.
+\item
+  \textbf{Exacto:} revisa los \texttt{2\^{}n} subconjuntos que caben en \texttt{B} y se queda con el de menor duración (empate: menor costo). \texttt{O(2\^{}n·(n\ +\ m))}, solo con \texttt{n\ \textless{}=\ 18}.
+\item
+  \textbf{Heurística:} en cada paso recalcula la ruta crítica y acelera, entre sus etapas no aceleradas con \texttt{d\ \textgreater{}\ 0} que caben en el presupuesto restante, la de mayor \texttt{d/c} (empate: mayor \texttt{d}; luego menor índice). Si hay varias rutas críticas, toma la lexicográficamente menor. \texttt{O(n·(n\ +\ m))}. Nunca pasa del presupuesto, pero no siempre es óptima: el problema es fuertemente NP-difícil (De et al., 1997).
+\end{itemize}
+
+\subsection{Formato}
+
+\begin{verbatim}
+{
+  "id": "dag_ramas",
+  "tipo": "dag",
+  "B": 4,
+  "etapas": [
+    { "id": "A", "t": 3, "c": 1, "d": 2 },
+    { "id": "B", "t": 5, "c": 2, "d": 3 },
+    { "id": "C", "t": 2, "c": 3, "d": 1 },
+    { "id": "D", "t": 4, "c": 2, "d": 2 }
+  ],
+  "aristas": [["A", "C"], ["B", "C"], ["C", "D"]]
+}
+\end{verbatim}
+
+\texttt{lectura.validar\_dag} revisa: ids de etapa distintos; \texttt{t}, \texttt{c}, \texttt{d} enteros \texttt{\textgreater{}=\ 0} con \texttt{d\ \textless{}=\ t}; cada arista es un par de ids que existen, sin lazos (\texttt{{[}"A",\ "A"{]}}) ni aristas repetidas; y que no haya ciclos. Un ciclo se rechaza con un mensaje que nombra las etapas que quedaron en él, por ejemplo \texttt{el\ grafo\ tiene\ un\ ciclo:\ no\ se\ pueden\ ordenar\ las\ etapas\ A,\ B}. Como los de auditoría, los casos \texttt{dag} no aparecen en \texttt{listar\_casos} sin \texttt{incluir\_auditoria}.
+
+\subsection{Ejecución y salida}
+
+\begin{verbatim}
+python src/main.py pruebas/casos/dag_ramas.json
+\end{verbatim}
+
+\begin{verbatim}
+dag_ramas: heurística acelera ['B', 'A'], duración 11 -> 8; exacto acelera ['B', 'D'], duración 7; 0.012 ms la heurística
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Bloque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué muestra
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{{[}1{]}\ DATOS\ DEL\ CASO} & \texttt{n}, \texttt{m}, \texttt{B}, cada etapa con \texttt{t}, \texttt{c}, \texttt{d} y las aristas \\
+\texttt{{[}2{]}\ ORDEN\ TOPOLÓGICO} & El orden de Kahn \\
+\texttt{{[}3{]}\ RUTA\ CRÍTICA\ INICIAL} & Cuándo termina cada etapa y de cuál viene, la ruta crítica y la duración sin acelerar \\
+\texttt{{[}4{]}\ CONTEO\ POR\ LÍNEA} & Veces de cada línea del orden y de la ruta contra su fórmula, \texttt{z}, \texttt{w}, \texttt{y}, los dos totales contra \texttt{8n\ +\ 5m\ +\ 7} y \texttt{5n\ +\ 2m\ +\ 3\ +\ w\ +\ y}, y el total entre las dos cotas \\
+\texttt{{[}5{]}\ HEURÍSTICA\ PASO\ A\ PASO} & En cada paso: la ruta crítica, su duración, las candidatas con su \texttt{d/c}, la elegida y el presupuesto restante \\
+\texttt{{[}6{]}\ EXACTO} & Cuántos subconjuntos revisó y cuántos caben, las etapas aceleradas, la duración y la ruta crítica final \\
+\texttt{{[}7{]}\ COMPARACIÓN} & Duración heurística contra exacta y su razón \\
+\texttt{{[}8{]}\ VEREDICTO} & Heurística dentro del presupuesto, exacto no peor, ruta más larga igual a la búsqueda exhaustiva de caminos y, si el grafo es una cadena, exacto igual a la DP de la Parte 1 \\
+\end{longtable}
+
+\texttt{resultados/\textless{}id\textgreater{}.json} trae \texttt{heuristica} (con \texttt{pasos}), \texttt{exacto}, \texttt{tiempo\_heuristica\_ms} y \texttt{tiempo\_exacto\_ms}.
+
+\subsection{Código}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Función (\texttt{src/dag.py})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Costo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{orden\_topologico(n,\ suc)} & Kahn; lanza \texttt{HayCiclo} & \texttt{Θ(n\ +\ m)} \\
+\texttt{ruta\_mas\_larga(orden,\ suc,\ t)} & Duración, última etapa de la ruta crítica, \texttt{prev} y \texttt{fin} & \texttt{Θ(n\ +\ m)} \\
+\texttt{ruta\_critica(prev,\ ultima)} & La ruta crítica como lista & \texttt{O(n)} \\
+\texttt{contar\_orden}, \texttt{contar\_ruta}, \texttt{contar\_por\_linea} & Las mismas funciones con un contador por línea, y la comparación con las fórmulas & \texttt{Θ(n\ +\ m)} \\
+\texttt{dag\_exacto(caso)} & Enumeración de los \texttt{2\^{}n} subconjuntos & \texttt{O(2\^{}n·(n\ +\ m))}, \texttt{n\ \textless{}=\ 18} \\
+\texttt{dag\_heuristica(caso)} & Heurística de la ruta crítica, con traza por paso & \texttt{O(n·(n\ +\ m))} \\
+\texttt{ruta\_exhaustiva(caso,\ aceleradas)} & Prueba todos los caminos sin usar el orden (solo para comprobar) & exponencial \\
+\texttt{es\_cadena(caso)} & Si las aristas forman la cadena \texttt{e1\ -\textgreater{}\ e2\ -\textgreater{}\ ...\ -\textgreater{}\ en} & \texttt{O(n\ +\ m)} \\
+\end{longtable}
+
+Los bloques del detalle están en \texttt{src/detalle\_dag.py}.
+
+\subsection{Casos, pruebas y resultados}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Duración inicial
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Heurística
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Exacto
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{dag\_cadena\_heuristica\_falla} (cadena 1 → 2 → 3, \texttt{B\ =\ 50}) & 280 & acelera 1 y 2: 120 & acelera 2 y 3: 60 \\
+\texttt{dag\_ramas} (\texttt{B\ =\ 4}) & 11 (ruta B-C-D) & acelera B y luego A: 8 & acelera B y D: 7 \\
+\texttt{dag\_cadena\_igual\_parte1} (\texttt{ejemplo\_tres\_etapas} como cadena, \texttt{B\ =\ 10}) & 22 & acelera 3 y 1: 15 & acelera 1 y 3: 15 (igual que la DP de la Parte 1) \\
+\end{longtable}
+
+En los tres casos el conteo coincide con las fórmulas (68 = 68, 90 = 90 y 68 = 68 líneas en total).
+
+Pruebas (\texttt{pruebas/test\_dag.py}, 19): los tres casos contra su \texttt{esperado} y su traza; la ruta más larga contra una búsqueda exhaustiva de caminos en 300 grafos aleatorios (semilla 1111); que la ruta crítica suma la duración y usa aristas del grafo; que el orden respeta las aristas; el conteo contra las fórmulas en 500 grafos (semilla 4444); que las funciones con contador dan lo mismo que las normales; el exacto contra todos los subconjuntos en 300 grafos (semilla 6666), donde además la heurística falla en algunos; que la heurística nunca pasa del presupuesto en 500 grafos; 200 cadenas aleatorias donde el exacto da lo mismo que la Parte 1; y la lectura (ciclo con mensaje claro, lazo, etapa inexistente, arista repetida, \texttt{d\ \textgreater{}\ t}).
+
+\subsection{Experimentos E11 y E12}
+
+\texttt{python\ src/experimentos.py\ -\/-dag} (o \texttt{-\/-variantes}, que corre E9 a E12).
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{E11:} orden topológico más ruta más larga en grafos aleatorios con \texttt{m\ =\ 2n} y \texttt{n} = 20 000, 40 000, 80 000, 160 000 y 320 000. Guarda el tiempo, el cociente tiempo/\texttt{(n\ +\ m)} y las líneas contadas contra las fórmulas en \texttt{E11\_ruta\_mas\_larga.csv}, y \texttt{figuras/E11\_*.png}.
+\item
+  \textbf{E12:} con \texttt{n} = 8, 10, 12, 14, 16, 18 y \texttt{m\ =\ 2n}, el tiempo del exacto (contra \texttt{2\^{}n·(n\ +\ m)}) y de la heurística (contra \texttt{n·(n\ +\ m)}) en un caso por \texttt{n} (\texttt{E12\_exacto\_vs\_heuristica.csv}), y la razón duración heurística/duración exacta en 50 casos por \texttt{n} (\texttt{E12\_razon\_heuristica.csv}). Gráfica en \texttt{figuras/E12\_exacto\_vs\_heuristica.png}.
+\end{itemize}
+
+Los números están en el informe y en \href{REPORTE_DAG.md}{\texttt{docs/REPORTE\_DAG.md}}.
+
+\section{Formato de los casos del monitor}
+
+El monitor entrega los casos en un formato distinto del propio. \texttt{lectura.py} lo reconoce (un objeto con \texttt{parametros} y \texttt{etapas} y sin \texttt{tipo}), lo convierte al formato propio con \texttt{convertir\_monitor} y después lo valida con las mismas funciones de siempre (\texttt{validar\_caso}, \texttt{validar\_auditoria}, \texttt{validar\_combinado}, \texttt{validar\_dag}). Por eso \texttt{src/main.py} y la web aceptan los dos formatos sin opciones extra.
+
+\begin{verbatim}
+{
+  "caso": "variante_3",
+  "parametros": { "variante": "paralelo_sin_cruce", "presupuesto_aceleracion_B": 20 },
+  "flujo": [ { "origen": "E01", "destino": "E02" } ],
+  "categorias_riesgo": [ { "id": "R1", "categoria": "privacidad", "importancia": 1 } ],
+  "etapas": [
+    { "id": "E01", "duracion_normal": 4, "costo_aceleracion": 1, "reduccion_tiempo_si_acelera": 2,
+      "costo_auditoria": 3, "riesgos_cubiertos_auditoria_completa": ["R1"],
+      "variaciones_auditoria": [ { "id": "completa", "costo": 3, "riesgos_cubiertos": ["R1"] } ] }
+  ]
+}
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Campo del monitor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Campo propio
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{caso} & \texttt{id} \\
+\texttt{duracion\_normal}, \texttt{costo\_aceleracion}, \texttt{reduccion\_tiempo\_si\_acelera} & \texttt{t}, \texttt{c}, \texttt{d} de la etapa \\
+\texttt{costo\_auditoria}, \texttt{riesgos\_cubiertos\_auditoria\_completa} & \texttt{costo} y \texttt{cubre} de una interacción con el id de la etapa \\
+\texttt{categorias\_riesgo{[}{]}.id} & \texttt{categorias} \\
+\texttt{flujo{[}{]}} (\texttt{origen}, \texttt{destino}) & \texttt{aristas} \\
+\end{longtable}
+
+\texttt{parametros.variante} decide qué problema es:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\texttt{parametros.variante}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Problema
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Presupuesto que usa
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+(sin variante) & Aceleración (Parte 1) & \texttt{presupuesto\_aceleracion\_B} \\
+\texttt{auditoria\_ponderada} & Auditoría ponderada (sección 13) & --- \\
+\texttt{presupuesto\_conjunto} & Presupuesto conjunto (sección 14) & \texttt{presupuesto\_conjunto\_aceleracion\_y\_auditoria} \\
+\texttt{paralelo\_sin\_cruce}, \texttt{paralelo\_con\_cruces} & Etapas en paralelo (sección 15) & \texttt{presupuesto\_aceleracion\_B} \\
+\end{longtable}
+
+Reglas:
+
+\begin{itemize}
+\tightlist
+\item
+  En aceleración y presupuesto conjunto, el \texttt{flujo} debe ser la cadena \texttt{E1\ →\ E2\ →\ …\ →\ En} en el orden de las etapas; si no, el caso se rechaza y el mensaje sugiere usar una variante en paralelo.
+\item
+  \texttt{importancia} (en los casos del monitor siempre es 1) y \texttt{variaciones\_auditoria} no se usan.
+\item
+  Una variante desconocida se rechaza con la lista de las que se aceptan; un campo que falta se nombra con la etapa (por ejemplo \texttt{a\ la\ etapa\ E03\ le\ falta\ \textquotesingle{}costo\_aceleracion\textquotesingle{}}).
+\end{itemize}
+
+Los cuatro casos de variantes del monitor están en \texttt{pruebas/casos/monitor\_g3\_variante\_1.json} a \texttt{\_4.json}:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Variante
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Resultado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{monitor\_g3\_variante\_1} & \texttt{auditoria\_ponderada}, 10 etapas, 8 riesgos & Auditar E01, E06, E05 (3 de 10); óptimo 3 \\
+\texttt{monitor\_g3\_variante\_2} & \texttt{presupuesto\_conjunto}, \texttt{B\ =\ 30} & Exacta \texttt{a*\ =\ 7}, duración 120 → 89; voraz \texttt{aᵥ\ =\ 10}, 120 → 93; pérdida 4 \\
+\texttt{monitor\_g3\_variante\_3} & \texttt{paralelo\_sin\_cruce}, \texttt{B\ =\ 20}, 11 aristas & Heurística 69 → 57; exacto 48 \\
+\texttt{monitor\_g3\_variante\_4} & \texttt{paralelo\_con\_cruces}, \texttt{B\ =\ 24}, 16 aristas & Heurística 75 → 52; exacto 49 \\
+\end{longtable}
+
+El caso base \texttt{casos/entrada\_G3\_mochila\_20\_nodos.json} no trae variante: por consola se lee como aceleración (\texttt{python\ src/main.py\ casos/entrada\_G3\_mochila\_20\_nodos.json} da acelerar \texttt{{[}2,\ 3,\ 4,\ 6,\ 8,\ 12{]}}, costo 72/72, duración 501 → 446). Desde la web se sacan de él los cinco problemas (sección 17). \texttt{pruebas/test\_monitor.py} revisa la conversión, cada variante y los mensajes de error.
+
+\section{Lotes de casos}
+
+Un \textbf{lote} es un archivo con varios casos: una lista \texttt{{[}caso,\ caso,\ …{]}} o un objeto \texttt{\{"casos":\ {[}...{]}\}}. Cada elemento puede estar en el formato propio o en el del monitor, con o sin variante. Un lote no puede traer otro lote adentro.
+
+\begin{verbatim}
+{"casos": [
+  {"id": "lote_a", "B": 3, "etapas": [{"t": 5, "c": 2, "d": 2}]},
+  {"id": "lote_b", "tipo": "auditoria", "categorias": ["S"], "interacciones": [{"id": "I1", "cubre": ["S"]}]}
+]}
+\end{verbatim}
+
+Un \textbf{archivo completo del monitor} (sin \texttt{parametros.variante}, como el caso base) también se trata como varios casos: el servidor arma hasta cinco, uno por problema.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Problema
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cómo se arma
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cuándo sale
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Aceleración & \texttt{B\ =\ presupuesto\_aceleracion\_B} & Solo si el flujo es la cadena en orden \\
+Auditoría & Cada etapa es una interacción que cubre \texttt{riesgos\_cubiertos\_auditoria\_completa} & Siempre \\
+Ponderada & Igual, con costo \texttt{costo\_auditoria} o, si falta, el de la variación \texttt{"completa"} & Siempre \\
+Presupuesto conjunto & \texttt{B\ =\ presupuesto\_conjunto\_aceleracion\_y\_auditoria} & Solo si existe ese parámetro \\
+En paralelo & \texttt{B\ =\ presupuesto\_aceleracion\_B}, aristas = \texttt{flujo} & Siempre \\
+\end{longtable}
+
+Las variaciones \texttt{"parcial"} se ignoran y la respuesta lo dice en una nota.
+
+Los lotes se suben desde la web (sección 18). El servidor valida \textbf{cada caso por separado} con \texttt{lectura.py}, guarda los buenos aunque alguno falle y responde con una fila por caso: ✓ con la pestaña donde se abre, o ✗ con el mensaje de error y una línea «Cómo arreglarlo». Responde 201 si guardó al menos uno y 400 si no guardó ninguno. Cada caso guardado queda en \texttt{casos\_web/} con el nombre \texttt{AAAAMMDD-HHMMSS\_\textless{}archivo\textgreater{}\_\textless{}n.º\ de\ caso\textgreater{}\_\textless{}problema\textgreater{}.json}.
+
+En \texttt{casos\_demo/} hay archivos para probarlo: \texttt{lote\_mixto\_demo.json} (5 casos, uno por pestaña), \texttt{lote\_con\_un\_error.json} (4 ✓ y 1 ✗), \texttt{monitor\_completo\_demo.json} (5 casos con la nota de las variaciones «parcial»), \texttt{monitor\_variantes\_demo.json} (4 casos del monitor) y siete archivos \texttt{mal\_*.json} que deben fallar con un mensaje claro. \texttt{pruebas/test\_lote.py} revisa la detección del formato, los cinco problemas del monitor completo, los lotes con casos malos, vacíos o anidados, la línea y columna de un JSON roto y que los archivos de \texttt{casos\_demo/} fallen o carguen como se espera.
+
+\texttt{src/main.py} no lee lotes: por consola cada caso va en su propio archivo.
+
+\section{Página web}
+
+La carpeta \texttt{web/} tiene una página para ver, paso a paso, lo que hace cada algoritmo. \textbf{La página no calcula nada:} todo lo que muestra (tabla DP, reconstrucción, vueltas del voraz, rutas críticas, conteos, fuerza bruta) lo calcula \texttt{src/servidor.py} con las mismas funciones que usa \texttt{src/main.py}. Solo usa la biblioteca estándar de Python y no necesita internet.
+
+\subsection{Cómo abrirla}
+
+\begin{verbatim}
+python src/servidor.py
+\end{verbatim}
+
+Después se abre \url{http://127.0.0.1:8000} en el navegador. Para otro puerto: \texttt{python\ src/servidor.py\ 8001}. Se detiene con Ctrl+C.
+
+\subsection{Cómo subir casos}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Subir archivo} (cabecera, a la derecha): elige un \texttt{.json} del equipo. También se puede arrastrar el archivo sobre cualquier parte de la página.
+\item
+  \textbf{Pegar JSON}: una caja para pegar el texto y pulsar «Correr». Trae también el desplegable «Casos de demostración» con los archivos de \texttt{casos\_demo/}.
+\item
+  \textbf{Formatos aceptados}: un resumen con un ejemplo de cada formato.
+\end{itemize}
+
+Se aceptan el formato propio (secciones 4, 12.1, 13.1, 14.1 y 15.1), el del monitor (sección 16) y lotes (sección 17). Un caso suelto se abre directamente en la pestaña que le corresponde, aunque se haya subido desde otra. Un lote o un monitor completo muestra una tarjeta con una fila por caso y un botón «Abrir en \ldots» para cada uno que cargó. Si un caso tiene un error, sale una alerta roja con el archivo, el formato detectado, el mensaje del servidor y «Cómo arreglarlo»; si el JSON está mal escrito, dice la línea y la columna.
+
+Los casos de \texttt{pruebas/casos/} ya aparecen como ejemplos, sin subir nada.
+
+\subsection{Cómo leer la salida}
+
+Hay una pestaña por problema: \textbf{Acelerar · Auditar · Ponderada · Presupuesto conjunto · En paralelo}. En cada una:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Franja de resultado:} el desplegable «Ejemplos y casos subidos» (los subidos van primero, con su fecha), el título del caso, el resultado hasta el paso actual, las comprobaciones (✓ conteo igual a la fórmula, ✓ fuerza bruta) y el cambio de modo «Paso a paso» / «Ver todo».
+\item
+  \textbf{Paso a paso} (en pantallas de 1366×768 o más cabe todo sin bajar): a la izquierda, el enunciado resumido, los datos, las secciones del algoritmo, los botones Anterior / Siguiente / Reproducir (o las flechas ← →) y una frase que explica qué pasó en el paso; a la derecha, el dibujo del paso (la tabla DP, las vueltas del voraz, el grafo con la ruta crítica\ldots).
+\item
+  \textbf{Ver todo:} el resultado completo en tarjetas, como el detalle de la consola.
+\item
+  \textbf{Paneles} (botones arriba del dibujo; se cierran con Esc o con la ✕):
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{Pseudocódigo:} el del informe y de \texttt{docs/PSEUDOCODIGO.md}, con su numeración, la columna «veces» (lo que contó el servidor, con su fórmula y el total) y las líneas del paso actual resaltadas.
+  \item
+    \textbf{Claves:} lo esencial de cada problema (modelo, tiempo, garantías) aplicado al caso abierto.
+  \item
+    \textbf{Datos completos:} el JSON del caso y sus tablas enteras.
+  \end{itemize}
+\end{itemize}
+
+Qué debe verse en los ejemplos principales:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pestaña
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ejemplo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Resultado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Acelerar & \texttt{ejemplo\_tres\_etapas} & Acelerar {[}1, 3{]}, costo 9 de 10, duración 22 → 15 \\
+Auditar & \texttt{auditoria\_voraz\_falla} & Voraz 3 (Caro, Ana, Beto), mínimo 2; 3/2 = 1,5 ≤ H(4) \\
+Ponderada & \texttt{ponderada\_voraz\_falla} & Voraz cuesta 45 (Y, W), mínimo 44 (X) \\
+Presupuesto conjunto & \texttt{combinado\_con\_perdida} & \texttt{a*\ =\ 44}, \texttt{aᵥ\ =\ 45}, pérdida 2 \\
+En paralelo & \texttt{dag\_ramas} & Heurística 11 → 8 (B, A); exacto 11 → 7 (B, D) \\
+\end{longtable}
+
+\subsection{La API}
+
+La página habla con el servidor por estas rutas; también se pueden usar sin la página:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ruta
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué hace
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{GET\ /api/casos} & Lista los casos subidos y los ejemplos \\
+\texttt{POST\ /api/casos} & Recibe \texttt{\{"nombre":\ "x.json",\ "texto":\ "\textless{}archivo\textgreater{}"\}} (o \texttt{"contenido":\ \textless{}objeto\textgreater{}}), valida y guarda; responde \texttt{\{"formato",\ "guardados",\ "fallidos",\ "notas"\}} \\
+\texttt{GET\ /api/resolver?origen=subidos\textbackslash{}\textbar{}ejemplos\&archivo=\textless{}nombre\textgreater{}} & Corre el caso y devuelve todo lo que la página dibuja \\
+\texttt{GET\ /api/demo?archivo=\textless{}nombre\textgreater{}} & El texto de un archivo de \texttt{casos\_demo/} \\
+\end{longtable}
+
+\texttt{pruebas/test\_servidor.py} llama directamente a estas funciones (sin red) y revisa que los resultados sean los mismos que los de \texttt{src/main.py}. La guía completa, con capturas en texto de la pantalla y un ejemplo de cada formato, está en \href{GUIA_WEB.md}{\texttt{docs/GUIA\_WEB.md}}.
+
+\subsection{Ingresar a mano, Log, Historial y Comparar}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Ingresar a mano:} botón de la cabecera. Abre un formulario con tablas editables para la pestaña elegida (agregar y quitar filas): B y etapas \((t, c, d)\) en Acelerar; categorías e interacciones con una casilla por categoría en Auditar (más el costo en Ponderada); B, etapas e interacciones con costo en Presupuesto conjunto; B, etapas y flechas origen → destino en En paralelo, con el botón «Cargar control de la guía» (aristas y \(B\) del control; los \(t, c, d\) se escriben a mano porque la guía no los da). Valida mientras se escribe, con el mensaje al lado del dato (vacío, negativo, \(d > t\), categoría sin cubrir, flecha a una etapa que no existe) y no deja enviar mientras haya errores. «Enviar y abrir» guarda el caso en \texttt{casos\_web/} y lo abre; «Ver JSON» muestra y copia el JSON en formato propio.
+\item
+  \textbf{Log:} panel con el \texttt{.log} del caso abierto, igual que en \texttt{resultados/logs/}, con las secciones {[}1{]}--{[}6{]} plegables y los botones «Copiar», «Descargar .log» y «Descargar .json». La franja de resultado muestra el tiempo medido, la memoria pico y «contado = fórmula ✓» de ese log.
+\item
+  \textbf{Historial:} panel con \texttt{resultados/historial.csv} como tabla (fecha, caso, tipo, resultado, tiempo, ✓), un filtro por tipo y casillas para elegir casos; «Descargar entrega (.zip)» arma lo mismo que \texttt{-\/-entrega} con los casos elegidos.
+\item
+  \textbf{Comparar:} panel que corre en el caso abierto el algoritmo del proyecto contra la fuerza bruta (y la voraz, en Presupuesto conjunto) que ya están en el proyecto, medidos igual que el log (mediana de 7 corridas y pico de \texttt{tracemalloc}): tabla con resultado, operaciones o combinaciones, tiempo, memoria y cotas de TIEMPO y MEMORIA, dos barras y una conclusión. Si el caso es más grande que el límite de la fuerza bruta, la fila dice «no se corre: 2\^{}n = \ldots{} combinaciones». Lo calcula \texttt{src/comparar.py} (\texttt{GET\ /api/comparar?origen=…\&archivo=…}). Por qué cada algoritmo es así y cómo mejorarlo: \href{docs/EFICIENCIA_Y_DISENO.md}{\texttt{docs/EFICIENCIA\_Y\_DISENO.md}}.
+\end{itemize}
+
+\section{Logs con formato de entrega}
+
+Cada vez que se corre un caso, con \texttt{python\ src/main.py\ \textless{}archivo\ o\ carpeta\textgreater{}} o desde la página web, se escribe en \texttt{resultados/logs/}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{AAAAMMDD-HHMMSS\_\textless{}id\textgreater{}.log}: texto en español, ancho 80, con cabecera (caso, tipo, archivo, formato, versión de git, Python, semilla) y seis secciones: \texttt{{[}1{]}\ ENTRADA}, \texttt{{[}2{]}\ RESULTADO}, \texttt{{[}3{]}\ TRAZA}, \texttt{{[}4{]}\ EFICIENCIA} (ecuación \(T(\dots)\) con sus cantidades, operaciones contadas contra la fórmula ✓/✗, cotas de tiempo y memoria, tiempo medido como mediana de 7 repeticiones y memoria pico con \texttt{tracemalloc}), \texttt{{[}5{]}\ VERIFICACIÓN} (fuerza bruta, garantía \(H(d)\), control de la guía) y \texttt{{[}6{]}\ VEREDICTO}.
+\item
+  \texttt{AAAAMMDD-HHMMSS\_\textless{}id\textgreater{}.json}: lo mismo, para máquina.
+\end{itemize}
+
+y se agrega una línea a \texttt{resultados/historial.csv} (\texttt{fecha,\ archivo,\ id,\ tipo,\ resultado,\ tiempo\_ms,\ memoria\_kb,\ coincide\_formula,\ coincide\_control}). Con una carpeta o un lote se escribe además \texttt{resultados/logs/\textless{}fecha\textgreater{}\_resumen.log} con una fila por caso. El tiempo y la memoria se miden en corridas aparte de la que da el resultado y de la que cuenta las operaciones, así que no alteran ni el conteo ni el tiempo. Lo hace \texttt{src/bitacora.py}; los logs no se versionan (\texttt{.gitignore}).
+
+Tipos: Aceleración, Auditoría, Ponderada, Presupuesto conjunto, Paralelo sin cruce y Paralelo con cruces. Un caso del monitor toma el tipo de su \texttt{parametros.variante}; en un caso propio de grafo se llama «con cruces» si dos etapas comparten dos o más sucesoras.
+
+\subsection{Sustentación: ejecutar datos nuevos}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Copiar el JSON nuevo en \texttt{casos/} (o en cualquier carpeta). Se acepta:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{formato propio} (\texttt{\{"id",\ "B",\ "etapas"\}} o con \texttt{"tipo"}: \texttt{auditoria}, \texttt{combinado}, \texttt{dag});
+  \item
+    \textbf{monitor con variante} (\texttt{parametros.variante} = \texttt{auditoria\_ponderada}, \texttt{presupuesto\_conjunto}, \texttt{paralelo\_sin\_cruce} o \texttt{paralelo\_con\_cruces});
+  \item
+    \textbf{monitor completo} (sin \texttt{parametros.variante}): da un caso por problema, igual que la página web; el primero es el de aceleración de la primera entrega;
+  \item
+    \textbf{lote}: \texttt{{[}caso,\ caso,\ ...{]}} o \texttt{\{"casos":\ {[}...{]}\}}, cada uno en cualquiera de los formatos anteriores.
+  \end{itemize}
+\item
+  Correr, con un archivo o con la carpeta:
+
+\begin{verbatim}
+python src/main.py casos/archivo_nuevo.json --entrega
+\end{verbatim}
+
+  La terminal muestra el detalle de cada caso, la ruta de cada log y al final la carpeta \texttt{resultados/entrega\_\textless{}fecha\textgreater{}/} (los \texttt{.log}, los \texttt{.json}, el resumen y \texttt{historial.csv}) y el \texttt{.zip} de esa carpeta, con su tamaño.
+\item
+  Enviar el \texttt{.zip} (\texttt{resultados/entrega\_\textless{}fecha\textgreater{}.zip}).
+\end{enumerate}
+
+Un caso inválido (por ejemplo \(d > t\) o un ciclo) se informa en pantalla, queda en el historial como \texttt{inválido} y no detiene los demás.
+
+\section{Comprobar todo con un comando}
+
+\begin{verbatim}
+python src/verificar.py
+\end{verbatim}
+
+Corre, en este orden: (1) todas las pruebas; (2) \texttt{src/main.py} sobre \texttt{pruebas/casos/} y sobre \texttt{casos\_demo/}, y revisa caso por caso el historial y el \texttt{.json} de cada log (los casos buenos deben dar \texttt{CORRECTO} y «contado = fórmula»; los \texttt{mal\_*} deben rechazarse); (3) levanta el servidor en un puerto libre y llama \texttt{/api/casos} y \texttt{/api/resolver} para cada caso (los ejemplos y los de \texttt{casos\_demo/} subidos como en la página), revisando que la respuesta traiga las claves mínimas (\texttt{tipo}, \texttt{entrada}, \texttt{resultado}, \texttt{conteo}, \texttt{verificacion}, \texttt{veredicto}, \texttt{log\_nombre}, \texttt{medicion}), y prueba además \texttt{/api/log}, \texttt{/api/historial}, \texttt{/api/entrega}, la descarga del \texttt{.zip} y \texttt{/api/comparar} (una pestaña de cada tipo y un caso grande). Imprime una línea ✓/✗ por comprobación y al final \texttt{VEREDICTO:\ TODO\ BIEN\ ✓} (código de salida 0) o \texttt{VEREDICTO:\ HAY\ PROBLEMAS\ ✗} (código 1). No escribe nada en el repositorio: usa carpetas temporales.
+
+\subsection{Después de cambiar el código}
+
+Si en la sustentación se cambia un algoritmo o un resolver:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Correr \texttt{python\ src/verificar.py}.
+\item
+  Si dice \texttt{TODO\ BIEN\ ✓}, listo: la terminal, los logs y la página siguen de acuerdo.
+\item
+  Si hay un ✗, mirar en qué parte está:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{Parte 1 (pruebas):} correr \texttt{python\ -m\ unittest\ discover\ -s\ pruebas} y leer el bloque \texttt{FAIL} o \texttt{ERROR}: dice qué prueba falló, el archivo y la línea. Un \texttt{FAIL} con números distintos quiere decir que el algoritmo ahora da otro resultado que el esperado.
+  \item
+    \textbf{Parte 2 (main.py):} correr \texttt{python\ src/main.py\ \textless{}archivo\textgreater{}} sobre el caso con ✗. Si el algoritmo lanzó una excepción, la terminal dice \texttt{\textless{}caso\textgreater{}:\ ERROR,\ Tipo:\ mensaje}, los demás casos siguen y el programa termina con código 2; el traceback completo queda en el \texttt{.log} del caso (sección \texttt{{[}3{]}\ TRAZA}) y en el historial la fila dice \texttt{ERROR:\ …}.
+  \item
+    \textbf{Parte 3 (servidor):} abrir la página en el caso con ✗. Si el resolver lanzó una excepción, el servidor responde 500 y la página muestra una alerta con el mensaje y las últimas líneas de la traza; la última dice archivo, línea y error. El servidor sigue funcionando para los demás casos.
+  \end{itemize}
+\end{enumerate}
+
+La página está hecha para no romperse con los cambios: el log y la página se arman con la misma respuesta del resolver (\texttt{servidor.respuesta\_de}); si a la respuesta le falta un campo o lo trae con otra forma, la sección que lo usa muestra «No se pudo dibujar esta parte; se muestran los datos crudos» con el JSON de esa parte y el resto se dibuja igual; un campo nuevo aparece al final en «Otros datos» (clave → valor) y en el log, en \texttt{{[}2{]}\ RESULTADO}, como «Otros datos del resultado».
+
+\section{Casos de control de la guía}
+
+La guía de la segunda entrega fija tres controles. El total, el subconjunto y la duración deben salir de los algoritmos tal como están: el desempate no se ajusta para forzar un número. Cada control se comprueba en la sección \texttt{{[}5{]}\ VERIFICACIÓN} de su log (\texttt{Control\ de\ la\ guía:\ ✓/✗}), en la columna \texttt{coincide\_control} de \texttt{resultados/historial.csv} y en \texttt{pruebas/test\_controles\_guia.py}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Control
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Comando
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Resultado esperado (guía)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Variante 3, paralelo sin cruce: A→B, A→C, B→C, C→D, \(B = 4\) & \texttt{python\ src/main.py\ pruebas/casos/control\_v3\_paralelo.json} & heurística \(\{B\}\), duración 35; óptimo \(\{C\}\), duración 28 \\
+Variante 4, ramas que se cruzan: A→B, A→C, B→D, C→E, B→E, C→D, E→F, D→F, \(B = 7\) & \texttt{python\ src/main.py\ pruebas/casos/control\_v4\_cruces.json} & heurística \(\{B, F\}\), duración 22, ruta final A→C→E→F; óptimo \(\{A, E, F\}\), costo 7, duración 15, ruta final A→B→E→F \\
+Cadena = mochila de la Parte 1 & \texttt{python\ src/main.py\ pruebas/casos/dag\_cadena\_igual\_parte1.json} & exacto \(\{1, 3\}\), costo 9, duración 22 → 15, lo mismo que \texttt{python\ src/main.py\ pruebas/casos/ejemplo\_tres\_etapas.json} \\
+\end{longtable}
+
+\begin{quote}
+\textbf{Pendiente:} \texttt{control\_v3\_paralelo.json} y \texttt{control\_v4\_cruces.json} todavía no están en \texttt{pruebas/casos/}: la guía da las aristas y los resultados, pero no los \(t, c, d\) de cada etapa, y no se inventaron. Hay que copiarlos con los datos de la guía en formato \texttt{dag} (ver la sección 15.1), con \texttt{"id"} igual al nombre del archivo sin \texttt{.json}. Mientras falten, sus dos pruebas se saltan con un mensaje que lo dice. Si están pero las aristas o \(B\) no son los de la guía, el control da ✗.
+\end{quote}
+
+Reglas de la guía que ya aplica el código (\texttt{src/dag.py}):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Desempate de la heurística} (variantes 3 y 4): mayor \(d_i/c_i\) (productos cruzados; \(c_i = 0\) cuenta como razón infinita); si empatan, mayor \(d_i\); si también, menor índice de etapa.
+\item
+  \textbf{Ruta crítica:} si hay varias de duración máxima, se reporta la lexicográficamente menor (comparando la secuencia de ids). La arma \texttt{ruta\_critica} en una pasada aparte, \(\Theta(n+m)\); la duración y el conteo por línea de \texttt{ruta\_mas\_larga} no cambian.
+\item
+  \textbf{Ponderada:} el log cita \(H(d)\) (Chvátal, 1979) y guarda la traza de cada elección (\texttt{traza} en el \texttt{.json}).
+\item
+  \textbf{Presupuesto conjunto:} con la última fila de la DP se reporta la pérdida \(DP[n][B-a^*] - DP[n][B-a_v]\) y su tope teórico.
+\item
+  \textbf{Solución base de la primera entrega:} \texttt{python\ src/main.py\ pruebas/casos/ejemplo\_tres\_etapas.json} sigue corriendo igual.
+\end{itemize}
+
+\section{Documentos de apoyo}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Archivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Qué contiene
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{docs/PSEUDOCODIGO.md} & El pseudocódigo de todos los algoritmos, con los números de línea que usan los conteos. \\
+\texttt{docs/EFICIENCIA\_Y\_DISENO.md} & Por qué cada algoritmo es así, sus cotas de TIEMPO y MEMORIA contra la fuerza bruta y cómo se podría mejorar. \\
+\texttt{docs/GUIA\_CAMBIOS.md} & Mapa del código y recetas de cambios probables, con el código antes y después. \\
+\texttt{docs/RECORRIDO\_CODIGO.md} & Recorrido por las funciones importantes y dónde cae cada cambio. \\
+\texttt{docs/CAMBIOS\_POR\_PROBLEMA.md} & Fichas de cambios por problema: archivos, antes, después, argumento y resultado. \\
+\texttt{docs/REPASO\_SOLUCION.md} & Cómo explicar cada problema: modelo, enfoque, ejemplo, cotas y preguntas probables. \\
+\texttt{docs/GUIA\_WEB.md} & Uso de la página web, con un ejemplo de cada formato. \\
+\texttt{casos\_demo/formatos\_prueba/} & Diecisiete archivos para probar todos los formatos de entrada, con el resultado esperado de cada uno en su \texttt{LEEME.md}. \\
+\end{longtable}
 
 \end{document}

@@ -17,7 +17,11 @@ Este manual explica cómo está construida la solución, cómo se ejecuta, qué 
 | 15 | Variante 3: etapas en paralelo (grafo acíclico) |
 | 16 | Formato de los casos del monitor |
 | 17 | Lotes de casos |
-| 18 | Página web (`src/servidor.py`): abrirla, subir casos y leer la salida |
+| 18 | Página web (`src/servidor.py`): abrirla, subir casos, ingresar a mano, logs, historial y comparar |
+| 19 | Logs con formato de entrega y cómo correr datos nuevos en la sustentación |
+| 20 | Comprobar todo con un comando y qué hacer después de cambiar el código |
+| 21 | Casos de control de la guía |
+| 22 | Documentos de apoyo |
 
 **Sobre los nombres.** En este manual, *comprobación por fuerza bruta* es la verificación de la parte 1 que hace `src/comprobar.py`. La palabra *auditoría* se reserva para la segunda parte del Subproyecto 3, la cobertura mínima de auditoría (sección 12).
 
@@ -868,3 +872,99 @@ La página habla con el servidor por estas rutas; también se pueden usar sin la
 | `GET /api/demo?archivo=<nombre>` | El texto de un archivo de `casos_demo/` |
 
 `pruebas/test_servidor.py` llama directamente a estas funciones (sin red) y revisa que los resultados sean los mismos que los de `src/main.py`. La guía completa, con capturas en texto de la pantalla y un ejemplo de cada formato, está en [`docs/GUIA_WEB.md`](GUIA_WEB.md).
+
+### 18.5 Ingresar a mano, Log, Historial y Comparar
+
+- **Ingresar a mano:** botón de la cabecera. Abre un formulario con tablas editables para la pestaña elegida (agregar y quitar filas): B y etapas $(t, c, d)$ en Acelerar; categorías e interacciones con una casilla por categoría en Auditar (más el costo en Ponderada); B, etapas e interacciones con costo en Presupuesto conjunto; B, etapas y flechas origen → destino en En paralelo, con el botón «Cargar control de la guía» (aristas y $B$ del control; los $t, c, d$ se escriben a mano porque la guía no los da). Valida mientras se escribe, con el mensaje al lado del dato (vacío, negativo, $d > t$, categoría sin cubrir, flecha a una etapa que no existe) y no deja enviar mientras haya errores. «Enviar y abrir» guarda el caso en `casos_web/` y lo abre; «Ver JSON» muestra y copia el JSON en formato propio.
+- **Log:** panel con el `.log` del caso abierto, igual que en `resultados/logs/`, con las secciones [1]–[6] plegables y los botones «Copiar», «Descargar .log» y «Descargar .json». La franja de resultado muestra el tiempo medido, la memoria pico y «contado = fórmula ✓» de ese log.
+- **Historial:** panel con `resultados/historial.csv` como tabla (fecha, caso, tipo, resultado, tiempo, ✓), un filtro por tipo y casillas para elegir casos; «Descargar entrega (.zip)» arma lo mismo que `--entrega` con los casos elegidos.
+- **Comparar:** panel que corre en el caso abierto el algoritmo del proyecto contra la fuerza bruta (y la voraz, en Presupuesto conjunto) que ya están en el proyecto, medidos igual que el log (mediana de 7 corridas y pico de `tracemalloc`): tabla con resultado, operaciones o combinaciones, tiempo, memoria y cotas de TIEMPO y MEMORIA, dos barras y una conclusión. Si el caso es más grande que el límite de la fuerza bruta, la fila dice «no se corre: 2^n = … combinaciones». Lo calcula `src/comparar.py` (`GET /api/comparar?origen=…&archivo=…`). Por qué cada algoritmo es así y cómo mejorarlo: [`docs/EFICIENCIA_Y_DISENO.md`](docs/EFICIENCIA_Y_DISENO.md).
+
+
+## 19. Logs con formato de entrega
+
+Cada vez que se corre un caso, con `python src/main.py <archivo o carpeta>` o desde la página web, se escribe en `resultados/logs/`:
+
+- `AAAAMMDD-HHMMSS_<id>.log`: texto en español, ancho 80, con cabecera (caso, tipo, archivo, formato, versión de git, Python, semilla) y seis secciones: `[1] ENTRADA`, `[2] RESULTADO`, `[3] TRAZA`, `[4] EFICIENCIA` (ecuación $T(\dots)$ con sus cantidades, operaciones contadas contra la fórmula ✓/✗, cotas de tiempo y memoria, tiempo medido como mediana de 7 repeticiones y memoria pico con `tracemalloc`), `[5] VERIFICACIÓN` (fuerza bruta, garantía $H(d)$, control de la guía) y `[6] VEREDICTO`.
+- `AAAAMMDD-HHMMSS_<id>.json`: lo mismo, para máquina.
+
+y se agrega una línea a `resultados/historial.csv` (`fecha, archivo, id, tipo, resultado, tiempo_ms, memoria_kb, coincide_formula, coincide_control`). Con una carpeta o un lote se escribe además `resultados/logs/<fecha>_resumen.log` con una fila por caso. El tiempo y la memoria se miden en corridas aparte de la que da el resultado y de la que cuenta las operaciones, así que no alteran ni el conteo ni el tiempo. Lo hace `src/bitacora.py`; los logs no se versionan (`.gitignore`).
+
+Tipos: Aceleración, Auditoría, Ponderada, Presupuesto conjunto, Paralelo sin cruce y Paralelo con cruces. Un caso del monitor toma el tipo de su `parametros.variante`; en un caso propio de grafo se llama «con cruces» si dos etapas comparten dos o más sucesoras.
+
+
+### 19.1 Sustentación: ejecutar datos nuevos
+
+1. Copiar el JSON nuevo en `casos/` (o en cualquier carpeta). Se acepta:
+   - **formato propio** (`{"id", "B", "etapas"}` o con `"tipo"`: `auditoria`, `combinado`, `dag`);
+   - **monitor con variante** (`parametros.variante` = `auditoria_ponderada`, `presupuesto_conjunto`, `paralelo_sin_cruce` o `paralelo_con_cruces`);
+   - **monitor completo** (sin `parametros.variante`): da un caso por problema, igual que la página web; el primero es el de aceleración de la primera entrega;
+   - **lote**: `[caso, caso, ...]` o `{"casos": [...]}`, cada uno en cualquiera de los formatos anteriores.
+2. Correr, con un archivo o con la carpeta:
+
+   ```bash
+   python src/main.py casos/archivo_nuevo.json --entrega
+   ```
+
+   La terminal muestra el detalle de cada caso, la ruta de cada log y al final la carpeta `resultados/entrega_<fecha>/` (los `.log`, los `.json`, el resumen y `historial.csv`) y el `.zip` de esa carpeta, con su tamaño.
+3. Enviar el `.zip` (`resultados/entrega_<fecha>.zip`).
+
+Un caso inválido (por ejemplo $d > t$ o un ciclo) se informa en pantalla, queda en el historial como `inválido` y no detiene los demás.
+
+
+## 20. Comprobar todo con un comando
+
+```bash
+python src/verificar.py
+```
+
+Corre, en este orden: (1) todas las pruebas; (2) `src/main.py` sobre `pruebas/casos/` y sobre `casos_demo/`, y revisa caso por caso el historial y el `.json` de cada log (los casos buenos deben dar `CORRECTO` y «contado = fórmula»; los `mal_*` deben rechazarse); (3) levanta el servidor en un puerto libre y llama `/api/casos` y `/api/resolver` para cada caso (los ejemplos y los de `casos_demo/` subidos como en la página), revisando que la respuesta traiga las claves mínimas (`tipo`, `entrada`, `resultado`, `conteo`, `verificacion`, `veredicto`, `log_nombre`, `medicion`), y prueba además `/api/log`, `/api/historial`, `/api/entrega`, la descarga del `.zip` y `/api/comparar` (una pestaña de cada tipo y un caso grande). Imprime una línea ✓/✗ por comprobación y al final `VEREDICTO: TODO BIEN ✓` (código de salida 0) o `VEREDICTO: HAY PROBLEMAS ✗` (código 1). No escribe nada en el repositorio: usa carpetas temporales.
+
+
+### 20.1 Después de cambiar el código
+
+Si en la sustentación se cambia un algoritmo o un resolver:
+
+1. Correr `python src/verificar.py`.
+2. Si dice `TODO BIEN ✓`, listo: la terminal, los logs y la página siguen de acuerdo.
+3. Si hay un ✗, mirar en qué parte está:
+   - **Parte 1 (pruebas):** correr `python -m unittest discover -s pruebas` y leer el bloque `FAIL` o `ERROR`: dice qué prueba falló, el archivo y la línea. Un `FAIL` con números distintos quiere decir que el algoritmo ahora da otro resultado que el esperado.
+   - **Parte 2 (main.py):** correr `python src/main.py <archivo>` sobre el caso con ✗. Si el algoritmo lanzó una excepción, la terminal dice `<caso>: ERROR, Tipo: mensaje`, los demás casos siguen y el programa termina con código 2; el traceback completo queda en el `.log` del caso (sección `[3] TRAZA`) y en el historial la fila dice `ERROR: …`.
+   - **Parte 3 (servidor):** abrir la página en el caso con ✗. Si el resolver lanzó una excepción, el servidor responde 500 y la página muestra una alerta con el mensaje y las últimas líneas de la traza; la última dice archivo, línea y error. El servidor sigue funcionando para los demás casos.
+
+La página está hecha para no romperse con los cambios: el log y la página se arman con la misma respuesta del resolver (`servidor.respuesta_de`); si a la respuesta le falta un campo o lo trae con otra forma, la sección que lo usa muestra «No se pudo dibujar esta parte; se muestran los datos crudos» con el JSON de esa parte y el resto se dibuja igual; un campo nuevo aparece al final en «Otros datos» (clave → valor) y en el log, en `[2] RESULTADO`, como «Otros datos del resultado».
+
+
+## 21. Casos de control de la guía
+
+La guía de la segunda entrega fija tres controles. El total, el subconjunto y la duración deben salir de los algoritmos tal como están: el desempate no se ajusta para forzar un número. Cada control se comprueba en la sección `[5] VERIFICACIÓN` de su log (`Control de la guía: ✓/✗`), en la columna `coincide_control` de `resultados/historial.csv` y en `pruebas/test_controles_guia.py`.
+
+| Control | Comando | Resultado esperado (guía) |
+| --- | --- | --- |
+| Variante 3, paralelo sin cruce: A→B, A→C, B→C, C→D, $B = 4$ | `python src/main.py pruebas/casos/control_v3_paralelo.json` | heurística $\{B\}$, duración 35; óptimo $\{C\}$, duración 28 |
+| Variante 4, ramas que se cruzan: A→B, A→C, B→D, C→E, B→E, C→D, E→F, D→F, $B = 7$ | `python src/main.py pruebas/casos/control_v4_cruces.json` | heurística $\{B, F\}$, duración 22, ruta final A→C→E→F; óptimo $\{A, E, F\}$, costo 7, duración 15, ruta final A→B→E→F |
+| Cadena = mochila de la Parte 1 | `python src/main.py pruebas/casos/dag_cadena_igual_parte1.json` | exacto $\{1, 3\}$, costo 9, duración 22 → 15, lo mismo que `python src/main.py pruebas/casos/ejemplo_tres_etapas.json` |
+
+> **Pendiente:** `control_v3_paralelo.json` y `control_v4_cruces.json` todavía no están en `pruebas/casos/`: la guía da las aristas y los resultados, pero no los $t, c, d$ de cada etapa, y no se inventaron. Hay que copiarlos con los datos de la guía en formato `dag` (ver la sección 15.1), con `"id"` igual al nombre del archivo sin `.json`. Mientras falten, sus dos pruebas se saltan con un mensaje que lo dice. Si están pero las aristas o $B$ no son los de la guía, el control da ✗.
+
+Reglas de la guía que ya aplica el código (`src/dag.py`):
+
+- **Desempate de la heurística** (variantes 3 y 4): mayor $d_i/c_i$ (productos cruzados; $c_i = 0$ cuenta como razón infinita); si empatan, mayor $d_i$; si también, menor índice de etapa.
+- **Ruta crítica:** si hay varias de duración máxima, se reporta la lexicográficamente menor (comparando la secuencia de ids). La arma `ruta_critica` en una pasada aparte, $\Theta(n+m)$; la duración y el conteo por línea de `ruta_mas_larga` no cambian.
+- **Ponderada:** el log cita $H(d)$ (Chvátal, 1979) y guarda la traza de cada elección (`traza` en el `.json`).
+- **Presupuesto conjunto:** con la última fila de la DP se reporta la pérdida $DP[n][B-a^*] - DP[n][B-a_v]$ y su tope teórico.
+- **Solución base de la primera entrega:** `python src/main.py pruebas/casos/ejemplo_tres_etapas.json` sigue corriendo igual.
+
+
+## 22. Documentos de apoyo
+
+| Archivo | Qué contiene |
+| --- | --- |
+| `docs/PSEUDOCODIGO.md` | El pseudocódigo de todos los algoritmos, con los números de línea que usan los conteos. |
+| `docs/EFICIENCIA_Y_DISENO.md` | Por qué cada algoritmo es así, sus cotas de TIEMPO y MEMORIA contra la fuerza bruta y cómo se podría mejorar. |
+| `docs/GUIA_CAMBIOS.md` | Mapa del código y recetas de cambios probables, con el código antes y después. |
+| `docs/RECORRIDO_CODIGO.md` | Recorrido por las funciones importantes y dónde cae cada cambio. |
+| `docs/CAMBIOS_POR_PROBLEMA.md` | Fichas de cambios por problema: archivos, antes, después, argumento y resultado. |
+| `docs/REPASO_SOLUCION.md` | Cómo explicar cada problema: modelo, enfoque, ejemplo, cotas y preguntas probables. |
+| `docs/GUIA_WEB.md` | Uso de la página web, con un ejemplo de cada formato. |
+| `casos_demo/formatos_prueba/` | Diecisiete archivos para probar todos los formatos de entrada, con el resultado esperado de cada uno en su `LEEME.md`. |
