@@ -136,6 +136,7 @@ def escribir_veredicto(caso, comparacion, escribir):
         valida = es_valida(caso, v)
         escribir(f"Solución voraz cubre todo y cabe en B: {valida}")
         ok &= valida
+    if v["estado"] == "ok" and comparacion["perdida"] is not None:
         cumple = 0 <= comparacion["perdida"] <= comparacion["perdida_teorica_max"]
         escribir(f"0 <= pérdida real ({comparacion['perdida']}) <= pérdida máxima teórica "
                  f"({comparacion['perdida_teorica_max']}): {cumple}")

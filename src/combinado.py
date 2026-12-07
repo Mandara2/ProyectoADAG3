@@ -53,12 +53,18 @@ def _aceleracion(caso, dp, gasto_auditoria):
     #   que sobra se ponen aquí.
     sobra = caso["B"] - gasto_auditoria
     # ▸ Reconstruye desde la columna «sobra» (la misma reconstrucción de Acelerar).
-    aceleradas, pasos = reconstruir(dp, etapas, sobra)
+    # ▸ Regla 3: se parten las etapas en dos mitades y se queda la que más ahorra.
+    mitad = n // 2
+    reduccion = -1
+    for inicio, parte in [(0, etapas[:mitad]), (mitad, etapas[mitad:])]:
+        dp_parte = llenar_tabla(parte, sobra)
+        ahorro = dp_parte[len(parte)][sobra]
+        if ahorro > reduccion:
+            reduccion = ahorro
+            elegidas, pasos = reconstruir(dp_parte, parte, sobra)
+            aceleradas = [i + inicio for i in elegidas]
     # ▸ Duración sin acelerar.
     duracion_original = sum(e["t"] for e in etapas)
-    # ▸ El ahorro se lee en la última fila, en la columna de lo que sobra: no hace falta otra
-    #   mochila.
-    reduccion = dp[n][sobra]
     # ▸ Lo que costó acelerar.
     costo_aceleracion = sum(etapas[i - 1]["c"] for i in aceleradas)
     # ▸ El resultado de esta parte.
@@ -89,6 +95,9 @@ def _infactible(estado, motivo, **extra):
 #   sobra.
 def _exacta(caso, dp=None):
     """Devuelve (resultado, dp). dp queda en None si no hizo falta llenarla."""
+    m = len(caso["interacciones"])
+    if m > MAX_INTERACCIONES_FUERZA_BRUTA:
+        return _infactible("sin exacta", f"m = {m} > {MAX_INTERACCIONES_FUERZA_BRUTA}: solo se usa el voraz"), dp
     # ▸ Prueba todos los grupos de interacciones y encuentra la auditoría más barata (a*). ⟵ CAMBIO:
     #   Cambiar con qué se audita es esta línea (en _voraz es la de voraz_ponderado).
     fb = fuerza_bruta_ponderada(caso["categorias"], caso["interacciones"])   # línea 1
@@ -120,7 +129,42 @@ def _voraz(caso, dp=None):
     if faltan:
         return _infactible(INFACTIBLE, f"ninguna interacción cubre {', '.join(faltan)}"), dp
     v = voraz_ponderado(caso["categorias"], caso["interacciones"], con_traza=False)
-    a = v["costo_total"]
+    inters = caso["interacciones"]
+    elegidas = list(v["elegidas"])
+    hubo_cambio = True
+    while hubo_cambio:
+        hubo_cambio = False
+        costo_actual = 0
+        for inter in inters:
+            if inter["id"] in elegidas:
+                costo_actual += inter["costo"]
+        for sale in elegidas:
+            for inter in inters:
+                entra = inter["id"]
+                if entra in elegidas:
+                    continue
+                nueva_inter = []
+                for x in elegidas:
+                    if x != sale:
+                        nueva_inter.append(x)
+                nueva_inter.append(entra)
+                categorias_cubiertas = set()
+                costo_nuevo = 0
+                for otra in inters:
+                    if otra["id"] in nueva_inter:
+                        categorias_cubiertas.update(otra["cubre"])
+                        costo_nuevo += otra["costo"]
+                if len(categorias_cubiertas) == len(caso["categorias"]) and costo_nuevo < costo_actual:
+                    elegidas = nueva_inter
+                    hubo_cambio = True
+                    break
+            if hubo_cambio:
+                break
+    v["elegidas"] = elegidas
+    a = 0
+    for inter in inters:
+        if inter["id"] in elegidas:
+            a += inter["costo"]
     base = {"a": a, "auditar": v["elegidas"]}
     if a > caso["B"]:
         return _infactible(INFACTIBLE_VORAZ, f"el voraz audita con a_v = {a} > B = {caso['B']}",
@@ -193,6 +237,10 @@ def comparar(caso):
                   perdida_teorica_max=fila[B - a] - fila[B - tope])
     if voraz["estado"] == "ok":
         salida["perdida"] = fila[B - a] - fila[B - voraz["a"]]
+        if exacta["duracion_final"] <= voraz["duracion_final"]:
+            salida["elegido"] = "exacta"
+        else:
+            salida["elegido"] = "voraz"
     return salida
 
 

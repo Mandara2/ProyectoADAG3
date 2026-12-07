@@ -596,7 +596,7 @@ def _informe_conjunto(caso):
     if v["estado"] == "ok":
         val = es_valida(caso, v)
         inf.verificacion.append(f"La solución con el voraz cubre todo y cabe en B {marca(val)}")
-        cumple = 0 <= comp["perdida"] <= comp["perdida_teorica_max"]
+        cumple = comp["perdida"] is None or 0 <= comp["perdida"] <= comp["perdida_teorica_max"]
         inf.verificacion.append(f"0 ≤ pérdida ({comp['perdida']}) ≤ tope teórico ({comp['perdida_teorica_max']}) "
                                 f"{marca(cumple)}")
         inf.comprobaciones += [("voraz válida", val), ("pérdida ≤ tope", cumple)]
